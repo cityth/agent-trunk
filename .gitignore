@@ -1,0 +1,16 @@
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Local secrets & backups
+.env
+.env.*
+!.env.example
+*.bak
+
+# Local runtime / async escalation scratch
+STATE.md

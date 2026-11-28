@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.bash text eol=lf
+*.bats text eol=lf
+*.md text eol=lf
+templates/generic/hooks/* text eol=lf
+templates/cursor/hooks/* text eol=lf
+*.ps1 text eol=crlf
+*.yml text eol=lf
+*.json text eol=lf

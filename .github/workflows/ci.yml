@@ -1,0 +1,105 @@
+name: ci
+
+# No push trigger: PRs are merged only after green, so a push-to-main run would double-bill minutes.
+# No top-level paths-ignore: gitleaks must scan every PR (including README.md / README.ja.md / docs/**).
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_tests: ${{ steps.scope.outputs.run_tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks
+        run: |
+          set -euo pipefail
+          source scripts/lib/common.sh
+          install_release_tarball_binary scripts/lib/gitleaks-release.json linux-x64 "$RUNNER_TEMP" >/dev/null
+          "$RUNNER_TEMP/gitleaks" version
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .
+
+      - name: actionlint
+        run: |
+          set -euo pipefail
+          source scripts/lib/common.sh
+          install_release_tarball_binary scripts/lib/actionlint-release.json linux-x64 "$RUNNER_TEMP" >/dev/null
+          "$RUNNER_TEMP/actionlint" -version
+          "$RUNNER_TEMP/actionlint"
+
+      - name: Drift sensor
+        run: bash scripts/check-drift.sh
+
+      - name: Decide test scope
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # Only skip test suites when a PR touches exclusively README.md, README.ja.md, README.zh-CN.md, README.zh-TW.md, or docs/**;
+          # templates/**/*.md, AGENTS.md and AUDIT.md are asserted by tests.
+          run_tests=true
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
+            if git rev-parse --verify "${BASE_SHA}^{commit}" >/dev/null 2>&1 \
+               && git rev-parse --verify "${HEAD_SHA}^{commit}" >/dev/null 2>&1; then
+              has_files=false
+              non_doc=false
+              while IFS= read -r -d '' path; do
+                has_files=true
+                case "$path" in
+                  README.md|README.ja.md|README.zh-CN.md|README.zh-TW.md|docs/*) ;;
+                  *) non_doc=true; break ;;
+                esac
+              done < <(git -c core.quotepath=false diff --no-renames -z --name-only "${BASE_SHA}...${HEAD_SHA}")
+              if [ "$has_files" = true ] && [ "$non_doc" = false ]; then
+                run_tests=false
+              fi
+            fi
+          fi
+          echo "run_tests=$run_tests" >> "$GITHUB_OUTPUT"
+          echo "run_tests=$run_tests"
+
+  linux:
+    needs: gitleaks
+    if: needs.gitleaks.outputs.run_tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Bash suites
+        run: bash tests/run_bash.sh
+
+  windows:
+    # Runs in parallel with linux once gitleaks/actionlint/drift-sensor pass; skipped on doc-only PRs.
+    needs: gitleaks
+    if: needs.gitleaks.outputs.run_tests == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PowerShell 7 suites
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./tests/run_pwsh.ps1

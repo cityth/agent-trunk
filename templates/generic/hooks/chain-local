@@ -1,0 +1,15 @@
+#!/bin/sh
+# Global hook forwarder installed by agent-trunk (core.hooksPath).
+# Keeps repository-local hooks (Git LFS pre-push/post-checkout/post-merge,
+# commit-msg, prepare-commit-msg, etc.) working in both normal repos and worktrees.
+hook_name=$(basename "$0")
+common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || exit 0
+local_hook="$common_dir/hooks/$hook_name"
+if [ -f "$local_hook" ] && [ -x "$local_hook" ]; then
+  local_real="$(cd "$(dirname "$local_hook")" 2>/dev/null && pwd -P)/$(basename "$local_hook")"
+  self_real="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)/$(basename "$0")"
+  if [ "$local_real" != "$self_real" ]; then
+    exec "$local_hook" "$@"
+  fi
+fi
+exit 0

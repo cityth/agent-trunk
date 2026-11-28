@@ -1,0 +1,23 @@
+# agent-trunk declarative target catalog (SSOT for Bash & PowerShell 7 installers)
+# Columns (tab-separated, 10 fields):
+#   id	display_name	config_rel_dir	skills_rel_dir	rules_mode	rules_rel_path	supports_presets	supports_also_skills	template_dir	post_hook
+# config_rel_dir:
+#   relative to $HOME, or '@xdg/<rel>' to resolve under ${XDG_CONFIG_HOME:-$HOME/.config}/<rel>
+#   (absolute XDG_CONFIG_HOME only per XDG Base Directory spec; falls back to $HOME/.config otherwise)
+# rules_mode:
+#   dir          : link/copy *.md into <config_rel_dir>/<rules_rel_path> (tracked in manifest)
+#   managed-file : merge rules into a single managed block at <config_rel_dir>/<rules_rel_path>
+#   manual       : skip automatic rules file deployment (handled by post_hook if any)
+# Use '-' for unused optional fields (rules_rel_path when manual; template_dir / post_hook when none).
+# The first data row is the default target in non-interactive mode.
+id	display_name	config_rel_dir	skills_rel_dir	rules_mode	rules_rel_path	supports_presets	supports_also_skills	template_dir	post_hook
+antigravity	Antigravity	.gemini/config	skills	dir	rules	1	1	-	antigravity
+cursor	Cursor	.cursor	skills	manual	-	0	0	cursor	cursor
+claude	Claude Code	.claude	skills	managed-file	CLAUDE.md	1	0	claude	claude
+codex	OpenAI Codex CLI	.codex	skills	managed-file	AGENTS.md	1	0	-	-
+opencode	OpenCode	@xdg/opencode	skills	managed-file	AGENTS.md	1	0	-	-
+copilot	GitHub Copilot CLI	.copilot	skills	managed-file	copilot-instructions.md	1	0	-	-
+gemini	Gemini CLI	.gemini	skills	managed-file	GEMINI.md	1	0	-	-
+qwen	Qwen Code	.qwen	skills	managed-file	QWEN.md	1	0	-	-
+kimi	Kimi Code CLI	.kimi-code	skills	managed-file	AGENTS.md	1	0	-	-
+kiro	Kiro	.kiro	skills	managed-file	steering/AGENTS.md	1	0	-	-

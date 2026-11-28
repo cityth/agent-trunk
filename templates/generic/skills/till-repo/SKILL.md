@@ -1,0 +1,67 @@
+---
+name: till-repo
+description: Inspects a target repository's tech stack, verification commands, directory structure, and domain traits to configure project-specific AGENTS.md (absolute rules and verified commands), topic-based .agents/rules/*.md files, and a minimal deterministic sensor harness aligned with the Gardener Model.
+---
+
+# till-repo
+
+Set up **project-specific rules and a deterministic verification harness** for the current repository so agents can operate autonomously with low rework. Decide everything observable from code without asking; use a one-question-at-a-time interview only for tacit decision criteria absent from the codebase.
+
+## Execution Rules (Strict)
+
+- **Ask only for tacit knowledge**: Decide file layout, naming, and verification procedures following existing patterns and summarize them in the completion report.
+- **Do not break existing files**: When `AGENTS.md`, `AUDIT.md`, or `.agents/rules/` already exist, never overwrite and discard existing entries; append and merge non-destructively.
+- **Never write unverified commands**: Under `## Verification Commands (run top-to-bottom in primary verification)` in `AGENTS.md`, include only commands that exist in `package.json` or config files and have **actually been run and confirmed passing**. Explicitly mark unconfigured stages as `(not configured)`.
+- **Keep approval-required external additions as proposals**: Never auto-install external skills, MCP servers, editor extensions, or new dependency packages; present them as recommendations in the completion report.
+- **Safety boundaries**: Never run `git push`, modify production/customer DBs, or write API keys or plaintext `.env` files.
+
+## Phases
+
+### Phase 1: Codebase Reconnaissance
+Investigate the 4 angles below (in parallel where supported) and record findings with `path/to/file:line` evidence.
+
+1. **Tech stack**: Languages, frameworks, runtimes, package manager (identified from lockfiles), and core libraries.
+2. **Build / test setup**: Presence of typecheck / lint / test / build / mutation / smoke commands, test frameworks, E2E coverage, and CI configuration.
+3. **Directory structure**: Entry points, layer boundaries, generated/vendor code locations, and do-not-edit areas.
+4. **Domain profile**: Project type (web app / game / CLI / native integration / library), domain terminology, and data/migration handling.
+
+Synthesize findings to identify rework-prone areas and gaps lacking mechanical verification.
+
+### Phase 2: One-Question-at-a-Time Interview (Tacit Knowledge Only)
+Ask only when code and configuration cannot determine a decision criterion that affects absolute rules or project conventions.
+
+- Ask **only 1 question per stop**, paired with 2 concrete options ("option A or B").
+- Never ask about verification commands, directory paths, or existing terminology already determinable from the repository.
+
+### Phase 3: Rules and Deterministic Sensor Harness Setup
+
+1. **Update `AGENTS.md` (<= 40-line map)**
+   - Populate project-root `AGENTS.md` with observed facts using the standard map sections (`## Project Overview`, `## Absolute Rules`, `## Verification Commands (run top-to-bottom in primary verification)`, `## Audit Scope`, `## References`), strictly keeping the file **<= 40 lines** and moving detailed conventions to `.agents/rules/*.md`:
+     - **`## Project Overview`**: 1-2 lines summarizing the project purpose and core stack.
+     - **`## Absolute Rules`**: 3-7 project-specific prohibitions and mandatory procedures that prevent costly mistakes.
+     - **`## Verification Commands (run top-to-bottom in primary verification)`**: Executed and confirmed `typecheck` / `lint` / `test` / `build` / `smoke` commands ordered lightweight -> heavyweight. When CI already skips heavy suites for doc-only paths, add one `Fast Path` line mirroring those exact path filters (never broader).
+     - **`## Audit Scope`**: Propose one `Audit-Exempt Paths` (or `Audit-Target Paths`) line limited to non-executable docs/assets; never exempt code, tests, hooks, schemas, CI, or agent contract prompts.
+     - **`## References`**: Include one-line descriptions linking to `.agents/rules/*.md` files as needed.
+2. **Topic-based detailed rules (`.agents/rules/*.md`)**
+   - Create topic files (e.g., `architecture.md`, `domain.md`, `conventions.md`, `verification.md`) only when substantial project-specific knowledge exists.
+   - Omit generic advice (that belongs in global rules / `AGENTS.md`); write only real paths, commands, and domain terms backed by evidence.
+3. **Minimal deterministic sensor harness (Gardener Layer 1)**
+   - Following `principles.md` (Gardener Model), prefer deterministic per-change PR sensors (lint, static invariant checks, smoke tests) built using existing dependencies only. Propose Layer 2/3 sweeps (full mutation runs, dead-code checks) or new external dependencies as recommendations only.
+
+### Phase 4: Primary Verification and Completion Report
+Execute the configured verification commands and report unmodified Execution Proof (command, exit code, trailing output) along with the summary below.
+
+```markdown
+# Till Repo Report
+
+## Detected Tech Stack & Verification Commands
+- Stack: ...
+- Verified commands (with Execution Proof): ...
+
+## Created / Updated Files
+- `AGENTS.md` -- project-specific additions/updates
+- `.agents/rules/...` -- created detailed rule files (if any)
+
+## Remaining Gaps & Recommended Additions (Pending Approval)
+- Unconfigured verification stages, Layer 2/3 gardener sweeps (mutation / dead-code), recommended tools/dependencies (`None` if none)
+```

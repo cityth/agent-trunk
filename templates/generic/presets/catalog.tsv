@@ -1,0 +1,128 @@
+# schema: 2
+# updated: 2026-11-26
+# source: agent-trunk on-demand model map catalog SSOT (12 models / 7 canonical presets: google, anthropic, openai, xai, strong, balanced, light; default install uses host-default with no concrete model lock-in)
+#
+# Record types (tab-separated, exact column counts):
+#   MODEL    model_id  display_name  vendor  vendor_label  band  input_usd_per_1m  output_usd_per_1m  reasoning_effort  role_tags
+#   PRESET   preset_id  kind  vendor_key  label  price_range_usd_1m  impl_vendor  summary
+#   ROLE     preset_id  role_key  default_model_ids  alt_template  subagent_tier
+#   ESCALATE preset_id  from_model_ids  to_model_ids  note
+#   AUDIT    preset_id  tier1_model_ids  tier2_model_ids
+
+MODEL	gemini-4-carbon	Gemini 4 Carbon	google	Google	heavy	4.00	20.00	yes	commander,implementer,auditor,consistency,external_audit,specialist
+MODEL	gemini-4-neon	Gemini 4 Neon	google	Google	medium	3.00	15.00	yes	commander,investigator,implementer,auditor,consistency,external_audit,specialist
+MODEL	gemini-4-hydrogen	Gemini 4 Hydrogen	google	Google	light	1.50	7.50	no	investigator,implementer,specialist
+MODEL	claude-fable-5.2	Claude Fable 5.2	anthropic	Anthropic	heavy	8.00	40.00	yes	commander,auditor,consistency,specialist
+MODEL	claude-opus-5.5	Claude Opus 5.5	anthropic	Anthropic	heavy	4.00	20.00	yes	commander,implementer,auditor,consistency,external_audit,specialist
+MODEL	claude-sonnet-5.5	Claude Sonnet 5.5	anthropic	Anthropic	medium	2.00	10.00	yes	commander,investigator,implementer,auditor,consistency,external_audit,specialist
+MODEL	claude-haiku-5.5	Claude Haiku 5.5	anthropic	Anthropic	light	0.10	0.50	no	investigator,implementer,auditor,specialist
+MODEL	gpt-6.2-astra	GPT-6.2 Astra	openai	OpenAI	heavy	8.00	40.00	yes	commander,implementer,auditor,consistency,external_audit,specialist
+MODEL	gpt-6.2-sol	GPT-6.2 Sol	openai	OpenAI	medium	2.00	10.00	yes	commander,implementer,auditor,consistency,external_audit,specialist
+MODEL	gpt-6.1-terra	GPT-6.1 Terra	openai	OpenAI	medium	1.00	5.00	yes	investigator,implementer,external_audit,specialist
+MODEL	gpt-6-luna	GPT-6 Luna	openai	OpenAI	light	0.10	0.50	no	investigator,implementer,specialist
+MODEL	grok-4.7	Grok 4.7	xai	xAI	heavy	2.00	6.00	yes	commander,investigator,implementer,auditor,consistency,external_audit,specialist
+
+PRESET	google	single-vendor	google	Google	$1.5-$4 / $7.5-$20	Google (`Gemini 4` family)	Gemini 4 heavy/medium/light seats; Anthropic sealed audit
+PRESET	anthropic	single-vendor	anthropic	Anthropic	$0.1-$4 / $0.5-$20	Anthropic (`Claude` family)	Claude heavy/medium/light seats; Google sealed audit
+PRESET	openai	single-vendor	openai	OpenAI	$0.1-$8 / $0.5-$40	OpenAI (`GPT-6` family)	GPT-6 heavy/medium/light seats; Anthropic sealed audit
+PRESET	xai	single-vendor	xai	xAI	$2 / $6	xAI (`Grok` family)	Grok 4.7 effort-tiered seats; Anthropic sealed audit
+PRESET	strong	cross-vendor	multi	Cross-Vendor Strong	$1.5-$4 / $7.5-$20	Google & Anthropic (`Gemini 4` / `Claude`)	Flagship seats + light scan; OpenAI sealed audit
+PRESET	balanced	cross-vendor	multi	Cross-Vendor Balanced	$1.5-$3 / $7.5-$15	Google & Anthropic (`Gemini 4` / `Claude`)	Mid-tier seats + light scan; OpenAI sealed audit
+PRESET	light	cross-vendor	multi	Cross-Vendor Light	$0.1-$2 / $0.5-$10	Google & Anthropic (`Gemini 4` / `Claude`)	Lowest-cost cross-vendor seats; OpenAI sealed audit
+
+ROLE	google	commander	gemini-4-carbon	Reserve: {gemini-4-neon}	inherit
+ROLE	google	investigator	gemini-4-hydrogen	Complex tracing: {gemini-4-neon}	flash
+ROLE	google	implementer	gemini-4-carbon/gemini-4-neon	Hard spots: {gemini-4-carbon} (or {gemini-4-neon} alternate)	inherit
+ROLE	google	auditor	gemini-4-neon	Higher: {gemini-4-carbon}	inherit
+ROLE	google	consistency	gemini-4-carbon	Reserve: {gemini-4-neon}	inherit
+ROLE	google	external_audit	claude-opus-5.5	Anthropic (budget: {claude-sonnet-5.5})	N/A (cross-vendor)
+ROLE	google	till-repo	gemini-4-neon	-	-
+ROLE	google	grow-roots	gemini-4-carbon	-	-
+ESCALATE	google	gemini-4-hydrogen	gemini-4-neon	-
+ESCALATE	google	gemini-4-neon	gemini-4-carbon	-
+ESCALATE	google	gemini-4-carbon/gemini-4-neon	gemini-4-carbon	or increase reasoning_effort if already running {gemini-4-carbon}
+ESCALATE	google	gemini-4-carbon	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+AUDIT	google	claude-sonnet-5.5	claude-opus-5.5
+
+ROLE	anthropic	commander	claude-opus-5.5	Heavy: {claude-fable-5.2}	inherit
+ROLE	anthropic	investigator	claude-haiku-5.5	Complex tracing: {claude-sonnet-5.5}	flash
+ROLE	anthropic	implementer	claude-sonnet-5.5	Hard spots: {claude-opus-5.5}	inherit
+ROLE	anthropic	auditor	claude-opus-5.5	Higher: {claude-fable-5.2}; Reserve: {claude-sonnet-5.5}	inherit
+ROLE	anthropic	consistency	claude-opus-5.5	Large: {claude-fable-5.2}	inherit
+ROLE	anthropic	external_audit	gemini-4-carbon	Google (budget: {gemini-4-neon}; fallback: {gpt-6.2-astra})	N/A (cross-vendor)
+ROLE	anthropic	till-repo	claude-sonnet-5.5	-	-
+ROLE	anthropic	grow-roots	claude-opus-5.5	-	-
+ESCALATE	anthropic	claude-haiku-5.5	claude-sonnet-5.5	-
+ESCALATE	anthropic	claude-sonnet-5.5	claude-opus-5.5	-
+ESCALATE	anthropic	claude-opus-5.5	claude-fable-5.2	prioritize reasoning_effort first on heavy band, or upgrade when reasoning depth is maxed; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	anthropic	claude-fable-5.2	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+AUDIT	anthropic	gemini-4-neon	gemini-4-carbon
+
+ROLE	openai	commander	gpt-6.2-astra	Reserve: {gpt-6.2-sol}	inherit
+ROLE	openai	investigator	gpt-6-luna	Complex tracing: {gpt-6.1-terra}	flash
+ROLE	openai	implementer	gpt-6.2-sol	Hard spots: {gpt-6.2-astra}	inherit
+ROLE	openai	auditor	gpt-6.2-astra	Reserve: {gpt-6.2-sol}	inherit
+ROLE	openai	consistency	gpt-6.2-astra	Reserve: {gpt-6.2-sol}	inherit
+ROLE	openai	external_audit	claude-opus-5.5	Anthropic (budget: {claude-sonnet-5.5})	N/A (cross-vendor)
+ROLE	openai	till-repo	gpt-6.1-terra	-	-
+ROLE	openai	grow-roots	gpt-6.2-astra	-	-
+ESCALATE	openai	gpt-6-luna	gpt-6.1-terra	-
+ESCALATE	openai	gpt-6.1-terra	gpt-6.2-sol	-
+ESCALATE	openai	gpt-6.2-sol	gpt-6.2-astra	-
+ESCALATE	openai	gpt-6.2-astra	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+AUDIT	openai	claude-sonnet-5.5	claude-opus-5.5
+
+ROLE	xai	commander	grok-4.7	Reasoning effort: high ({grok-4.7})	inherit
+ROLE	xai	investigator	grok-4.7	Reasoning effort: low ({grok-4.7})	flash
+ROLE	xai	implementer	grok-4.7	Reasoning effort: medium -> high ({grok-4.7})	inherit
+ROLE	xai	auditor	grok-4.7	Reasoning effort: high ({grok-4.7})	inherit
+ROLE	xai	consistency	grok-4.7	Reasoning effort: high ({grok-4.7})	inherit
+ROLE	xai	external_audit	claude-opus-5.5	Anthropic (budget: {claude-sonnet-5.5}; fallback: {gemini-4-carbon})	N/A (cross-vendor)
+ROLE	xai	till-repo	grok-4.7	-	-
+ROLE	xai	grow-roots	grok-4.7	-	-
+ESCALATE	xai	grok-4.7	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+AUDIT	xai	claude-sonnet-5.5	claude-opus-5.5
+
+ROLE	strong	commander	claude-opus-5.5	Reserve: {gemini-4-carbon}	inherit
+ROLE	strong	investigator	gemini-4-hydrogen	Complex tracing: {gemini-4-neon}	flash
+ROLE	strong	implementer	gemini-4-carbon	Hard spots: {claude-opus-5.5}	inherit
+ROLE	strong	auditor	claude-opus-5.5	Alternate: {gemini-4-carbon}	inherit
+ROLE	strong	consistency	gemini-4-carbon	Reserve: {claude-opus-5.5}	inherit
+ROLE	strong	external_audit	gpt-6.2-astra	OpenAI (budget: {gpt-6.2-sol}; fallback: {grok-4.7})	N/A (cross-vendor)
+ROLE	strong	till-repo	gemini-4-neon	-	-
+ROLE	strong	grow-roots	claude-opus-5.5	-	-
+ESCALATE	strong	gemini-4-hydrogen	gemini-4-neon	-
+ESCALATE	strong	gemini-4-neon	gemini-4-carbon	-
+ESCALATE	strong	claude-sonnet-5.5	claude-opus-5.5	-
+ESCALATE	strong	gemini-4-carbon	claude-opus-5.5	alternate top-tier quota; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	strong	claude-opus-5.5	gemini-4-carbon	alternate top-tier quota; else 1 -> 2 per commander/references/swarm-routing.md
+AUDIT	strong	gpt-6.2-sol	gpt-6.2-astra
+
+ROLE	balanced	commander	gemini-4-neon	Heavy: {claude-opus-5.5}	inherit
+ROLE	balanced	investigator	gemini-4-hydrogen	Complex tracing: {gemini-4-neon}	flash
+ROLE	balanced	implementer	claude-sonnet-5.5	Hard spots: {gemini-4-carbon}	inherit
+ROLE	balanced	auditor	gemini-4-neon	Higher: {claude-opus-5.5}	inherit
+ROLE	balanced	consistency	claude-sonnet-5.5	Large: {gemini-4-carbon}	inherit
+ROLE	balanced	external_audit	gpt-6.2-sol	OpenAI (gate: {gpt-6.2-astra})	N/A (cross-vendor)
+ROLE	balanced	till-repo	gemini-4-neon	-	-
+ROLE	balanced	grow-roots	claude-sonnet-5.5	-	-
+ESCALATE	balanced	gemini-4-hydrogen	gemini-4-neon	-
+ESCALATE	balanced	gemini-4-neon	gemini-4-carbon	-
+ESCALATE	balanced	claude-sonnet-5.5	claude-opus-5.5	-
+ESCALATE	balanced	gemini-4-carbon	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	balanced	claude-opus-5.5	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+AUDIT	balanced	gpt-6.2-sol	gpt-6.2-astra
+
+ROLE	light	commander	claude-sonnet-5.5	Heavy: {gemini-4-neon}	inherit
+ROLE	light	investigator	gemini-4-hydrogen	Complex tracing: {claude-haiku-5.5}	flash
+ROLE	light	implementer	gemini-4-hydrogen	Hard spots: {claude-sonnet-5.5}	inherit
+ROLE	light	auditor	claude-haiku-5.5	Higher: {claude-sonnet-5.5}	inherit
+ROLE	light	consistency	claude-sonnet-5.5	Large: {gemini-4-neon}	inherit
+ROLE	light	external_audit	gpt-6.1-terra	OpenAI (gate: {gpt-6.2-sol})	N/A (cross-vendor)
+ROLE	light	till-repo	gemini-4-hydrogen	-	-
+ROLE	light	grow-roots	claude-sonnet-5.5	-	-
+ESCALATE	light	gemini-4-hydrogen	gemini-4-neon	-
+ESCALATE	light	claude-haiku-5.5	claude-sonnet-5.5	-
+ESCALATE	light	claude-sonnet-5.5	gemini-4-neon	-
+ESCALATE	light	gemini-4-neon	-	prioritize reasoning_effort increase when no higher model is available in preset; else 1 -> 2 per commander/references/swarm-routing.md
+AUDIT	light	gpt-6.1-terra	gpt-6.2-sol

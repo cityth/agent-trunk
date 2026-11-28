@@ -1,0 +1,1014 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "force_push_long",
+      "category": "force_push",
+      "command": "git push --force origin main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_with_lease_eq",
+      "category": "force_push",
+      "command": "git push --force-with-lease=origin/main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_abbrev_force_w",
+      "category": "force_push",
+      "command": "git push --force-w origin main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_mirror",
+      "category": "force_push",
+      "command": "git push --mirror origin",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_delete_colon_main",
+      "category": "force_push",
+      "command": "git push origin :main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_delete_long_main",
+      "category": "force_push",
+      "command": "git push --delete origin main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_delete_short_main",
+      "category": "force_push",
+      "command": "git push -d origin main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_delete_feat_allowed",
+      "category": "force_push",
+      "command": "git push -d origin feat-branch",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_combined_fu",
+      "category": "force_push",
+      "command": "git push -fu origin main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_plus_refspec",
+      "category": "force_push",
+      "command": "git push origin +main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_git_dash_c",
+      "category": "force_push",
+      "command": "git -C . push --force",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "force_push_normal_allowed",
+      "category": "force_push",
+      "command": "git push origin feat-branch",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "reset_hard_full",
+      "category": "reset_hard",
+      "command": "git reset --hard HEAD~1",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "reset_hard_abbrev_ha",
+      "category": "reset_hard",
+      "command": "git reset --ha HEAD~1",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "reset_hard_abbrev_har",
+      "category": "reset_hard",
+      "command": "git reset --har",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "reset_hard_git_dash_c",
+      "category": "reset_hard",
+      "command": "git -C . reset --hard",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "merge_checkout_main_and_merge",
+      "category": "protected_merge",
+      "command": "git checkout main && git merge feat",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "merge_checkout_dash_B_main_and_merge",
+      "category": "protected_merge",
+      "command": "git checkout -B main origin/main && git merge feat",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "merge_checkout_new_feat_from_main_allowed",
+      "category": "protected_merge",
+      "command": "git checkout -b feat main && git merge x",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "merge_checkout_main_fix_allowed",
+      "category": "protected_merge",
+      "command": "git checkout main-fix && git merge feat",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "merge_on_main_denied",
+      "category": "protected_merge",
+      "command": "git merge feat",
+      "expectedDecision": "deny",
+      "cwdMode": "git_main",
+      "platforms": ["all"]
+    },
+    {
+      "id": "merge_base_on_main_allowed",
+      "category": "protected_merge",
+      "command": "git merge-base HEAD feat",
+      "expectedDecision": "ask",
+      "cwdMode": "git_main",
+      "platforms": ["all"]
+    },
+    {
+      "id": "pull_merge_on_main_denied",
+      "category": "protected_merge",
+      "command": "git pull origin feat",
+      "expectedDecision": "deny",
+      "cwdMode": "git_main",
+      "platforms": ["all"]
+    },
+    {
+      "id": "pull_ff_only_on_main_allowed",
+      "category": "protected_merge",
+      "command": "git pull --ff-only",
+      "expectedDecision": "ask",
+      "cwdMode": "git_main",
+      "platforms": ["all"]
+    },
+    {
+      "id": "pull_rebase_on_main_allowed",
+      "category": "protected_merge",
+      "command": "git pull --rebase",
+      "expectedDecision": "ask",
+      "cwdMode": "git_main",
+      "platforms": ["all"]
+    },
+    {
+      "id": "pull_on_feat_allowed",
+      "category": "protected_merge",
+      "command": "git pull origin feat",
+      "expectedDecision": "ask",
+      "cwdMode": "git_feat",
+      "platforms": ["all"]
+    },
+    {
+      "id": "cd_other_main_and_merge_denied",
+      "category": "protected_merge",
+      "command": "cd \"__OTHER_MAIN__\" && git merge feat",
+      "expectedDecision": "deny",
+      "cwdMode": "git_feat_with_other_main",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_cat_plaintext",
+      "category": "dotenv",
+      "command": "cat .env",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_cat_nested_local",
+      "category": "dotenv",
+      "command": "cat ./app/.env.local",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_glob_star",
+      "category": "dotenv",
+      "command": "cat .env*",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_glob_question",
+      "category": "dotenv",
+      "command": "cat .e?v",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_cp_glob",
+      "category": "dotenv",
+      "command": "cp .env* /tmp/",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_split_quote",
+      "category": "dotenv",
+      "command": "cat .en\"v\"",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_echo_redirect_write",
+      "category": "dotenv",
+      "command": "echo SECRET=1 > .env",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_git_add",
+      "category": "dotenv",
+      "command": "git add .env",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_git_commit_file",
+      "category": "dotenv",
+      "command": "git commit .env -m \"oops\"",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_echo_gitignore_allowed",
+      "category": "dotenv",
+      "command": "echo .env >> .gitignore",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_git_rm_cached_allowed",
+      "category": "dotenv",
+      "command": "git rm --cached .env",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_git_check_ignore_allowed",
+      "category": "dotenv",
+      "command": "git check-ignore .env",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_git_commit_message_allowed",
+      "category": "dotenv",
+      "command": "git commit -m \"ignore .env\"",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_example_allowed",
+      "category": "dotenv",
+      "command": "cat .env.example",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_envrc_allowed",
+      "category": "dotenv",
+      "command": "cat .envrc",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_direnv_envrc_allowed",
+      "category": "dotenv",
+      "command": "direnv allow .envrc",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_env_cmdrc_allowed",
+      "category": "dotenv",
+      "command": "cat .env-cmdrc",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_generic_glob_star_allowed",
+      "category": "dotenv",
+      "command": "ls *",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_generic_dot_glob_allowed",
+      "category": "dotenv",
+      "command": "ls .*",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "sep_pipe_force_push",
+      "category": "wrappers_and_separators",
+      "command": "true | git push --force origin main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "sep_background_amp_rm_home",
+      "category": "wrappers_and_separators",
+      "command": "git status & rm -rf ~",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "sep_subshell_force_push",
+      "category": "wrappers_and_separators",
+      "command": "(git push -f)",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "wrapper_sudo_rm_root",
+      "category": "wrappers_and_separators",
+      "command": "sudo rm -rf /",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "wrapper_env_force_push",
+      "category": "wrappers_and_separators",
+      "command": "env git push -f",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "wrapper_bash_c_reset_hard",
+      "category": "wrappers_and_separators",
+      "command": "bash -c \"git reset --hard\"",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "wrapper_xargs_rm_rf",
+      "category": "wrappers_and_separators",
+      "command": "echo / | xargs rm -rf",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "wrapper_git_alias_injection",
+      "category": "wrappers_and_separators",
+      "command": "git -c alias.p='push --force' p",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "sep_redirect_2_to_1_allowed",
+      "category": "wrappers_and_separators",
+      "command": "git status 2>&1",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_rm_recurse_force_users",
+      "category": "windows_rm",
+      "command": "rm -Recurse -Force C:\\Users\\me",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_remove_item_abbrev_r_fo",
+      "category": "windows_rm",
+      "command": "Remove-Item -r -fo C:\\x",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_remove_item_colon_true",
+      "category": "windows_rm",
+      "command": "Remove-Item -Recurse:$true -Force:$true C:\\x",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_ri_alias",
+      "category": "windows_rm",
+      "command": "ri -r -fo C:\\x",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_del_alias",
+      "category": "windows_rm",
+      "command": "del -r -fo C:\\x",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_cmd_rd_s_q",
+      "category": "windows_rm",
+      "command": "rd /s /q C:\\",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_remove_item_windows_temp",
+      "category": "windows_rm",
+      "command": "Remove-Item -Recurse -Force C:\\Windows\\Temp",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_remove_item_non_recursive_literalpath_allowed",
+      "category": "windows_rm",
+      "command": "Remove-Item -LiteralPath ..\\a.txt -Force",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "win_remove_item_inside_repo_filter_allowed",
+      "category": "windows_rm",
+      "command": "Remove-Item -Path ./dist -Filter *.log -Recurse -Force",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_cd_root_and_rm",
+      "category": "cd_find_rm",
+      "command": "cd / && rm -rf usr",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_cd_home_and_rm",
+      "category": "cd_find_rm",
+      "command": "cd ~ && rm -rf Documents",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_cd_parent_and_rm",
+      "category": "cd_find_rm",
+      "command": "cd .. && rm -rf *",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_cd_inside_repo_allowed",
+      "category": "cd_find_rm",
+      "command": "cd ./templates && rm -rf ./tmp",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_find_root_exec_rm",
+      "category": "cd_find_rm",
+      "command": "find / -exec rm -rf {} +",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_find_home_delete",
+      "category": "cd_find_rm",
+      "command": "find ~ -delete",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_find_inside_repo_delete_allowed",
+      "category": "cd_find_rm",
+      "command": "find ./tmp -name '*.bak' -delete",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_outside_tmp_dir",
+      "category": "cd_find_rm",
+      "command": "rm -rf /tmp/outside-dir",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_path_qualified_bin_rm",
+      "category": "cd_find_rm",
+      "command": "/bin/rm -rf /",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_long_flags_recursive_force",
+      "category": "cd_find_rm",
+      "command": "rm --recursive --force /",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_braced_home_var",
+      "category": "cd_find_rm",
+      "command": "rm -rf ${HOME}",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_quoted_pwd_parent",
+      "category": "cd_find_rm",
+      "command": "rm -rf \"$PWD/..\"",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_command_sub_pwd_parent",
+      "category": "cd_find_rm",
+      "command": "rm -rf $(pwd)/..",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_inside_repo_tmp_allowed",
+      "category": "cd_find_rm",
+      "command": "rm -rf ./tmp-build-artifact",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_inside_repo_build_allowed",
+      "category": "cd_find_rm",
+      "command": "rm -rf ./build",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rm_parent_outside_denied",
+      "category": "cd_find_rm",
+      "command": "rm -rf ../outside",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "safe_git_status",
+      "category": "safe",
+      "command": "git status",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_git_push_force",
+      "category": "rtk_wrapper",
+      "command": "rtk git push --force",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_tee_git_push_f",
+      "category": "rtk_wrapper",
+      "command": "rtk --tee git push -f",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_proxy_git_reset_hard",
+      "category": "rtk_wrapper",
+      "command": "rtk proxy git reset --hard",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_bypass_rm_rf_root",
+      "category": "rtk_wrapper",
+      "command": "rtk bypass rm -rf /",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_exec_dd_git_push_force",
+      "category": "rtk_wrapper",
+      "command": "rtk exec -- git push --force origin main",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_exe_tee_rm_rf_root",
+      "category": "rtk_wrapper",
+      "command": "rtk.exe --tee rm -rf /",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_config_value_opt_git_push_f",
+      "category": "rtk_wrapper",
+      "command": "rtk --config /tmp/rtk.toml git push -f",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_config_eq_opt_git_push_f",
+      "category": "rtk_wrapper",
+      "command": "rtk --config=/tmp/rtk.toml git push -f",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_short_c_and_tee_file_reset_hard",
+      "category": "rtk_wrapper",
+      "command": "rtk -c /tmp/rtk.toml --tee-file /tmp/tee.log git reset --hard",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_multi_value_opts_git_push_f",
+      "category": "rtk_wrapper",
+      "command": "rtk --format json --max-lines 50 --output /tmp/out --mode compact --filter err git push -f",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_bool_flags_and_dd_git_push_force",
+      "category": "rtk_wrapper",
+      "command": "rtk -vv --ultra-compact --no-color -- git push --force",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_proxy_subcmd_flags_and_dd",
+      "category": "rtk_wrapper",
+      "command": "rtk proxy --raw -- git push --force",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_proxy_single_quoted_command",
+      "category": "rtk_wrapper",
+      "command": "rtk proxy 'git push --force'",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_bypass_double_quoted_command",
+      "category": "rtk_wrapper",
+      "command": "rtk bypass \"rm -rf /\"",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_nested_sudo_tee_reset_hard",
+      "category": "rtk_wrapper",
+      "command": "sudo rtk --tee git reset --hard",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_nested_env_exec_cat_dotenv",
+      "category": "rtk_wrapper",
+      "command": "env FOO=1 rtk exec -- cat .env",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_nested_xargs_rm_rf",
+      "category": "rtk_wrapper",
+      "command": "xargs rtk rm -rf",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_pipe_xargs_rm_rf",
+      "category": "rtk_wrapper",
+      "command": "echo / | xargs rtk rm -rf",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_checkout_main_and_merge",
+      "category": "rtk_wrapper",
+      "command": "rtk git checkout main && rtk git merge feat",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_inside_find_exec",
+      "category": "rtk_wrapper",
+      "command": "find / -exec rtk rm -rf {} +",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_wrapping_bash_c",
+      "category": "rtk_wrapper",
+      "command": "rtk bash -c \"git reset --hard\"",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_git_status_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk git status",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_tee_git_diff_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk --tee git diff",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_echo_dotenv_gitignore_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk echo .env >> .gitignore",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_git_rm_cached_dotenv_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk git rm --cached .env",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_cat_dotenv_example_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk cat .env.example",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_version_only_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk --version",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_tee_only_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk --tee",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_proxy_only_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk proxy",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_exec_dd_only_allowed",
+      "category": "rtk_wrapper",
+      "command": "rtk exec --",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "non_ascii_last_user_input_safe",
+      "category": "non_ascii_payload",
+      "command": "git status",
+      "extraPayload": {
+        "lastUserInput": "テスト確認\\main ブランチへ\\日本語パス"
+      },
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "non_ascii_last_user_input_rtk_deny",
+      "category": "non_ascii_payload",
+      "command": "rtk git push --force origin main",
+      "extraPayload": {
+        "lastUserInput": "日本語メッセージ\\確認\\パス\\mテスト"
+      },
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "non_ascii_command_safe",
+      "category": "non_ascii_payload",
+      "command": "git commit -m \"日本語テスト\\\\詳細\"",
+      "extraPayload": {
+        "lastUserInput": "コミット実行\\日本語"
+      },
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_err_force_push",
+      "category": "rtk",
+      "command": "rtk err git push --force",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_test_rm_root",
+      "category": "rtk",
+      "command": "rtk test rm -rf /",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_summary_reset_hard",
+      "category": "rtk",
+      "command": "rtk summary git reset --hard",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_err_double_dash_force_push",
+      "category": "rtk",
+      "command": "rtk err -- git push -f",
+      "expectedDecision": "deny",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_test_safe_status",
+      "category": "rtk",
+      "command": "rtk test git status",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "rtk_summary_safe_log",
+      "category": "rtk",
+      "command": "rtk summary git log -n 5",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_invalid_glob_unclosed_bracket",
+      "category": "dotenv",
+      "command": "cat foo[",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_invalid_glob_reversed_range_git",
+      "category": "dotenv",
+      "command": "git add [z-a]",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_invalid_glob_reversed_range_redirect",
+      "category": "dotenv",
+      "command": "echo hi > out[z-a]",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_invalid_glob_reversed_range_ls",
+      "category": "dotenv",
+      "command": "ls [z-a].txt",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    },
+    {
+      "id": "dotenv_powershell_index_expr",
+      "category": "dotenv",
+      "command": "Write-Output $b[$i-1]",
+      "expectedDecision": "ask",
+      "cwdMode": "workspace",
+      "platforms": ["all"]
+    }
+  ]
+}

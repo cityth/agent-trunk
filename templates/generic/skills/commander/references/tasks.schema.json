@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-trunk.local/schemas/tasks.schema.json",
+  "title": "Agent Trunk Swarm Tasks State Schema",
+  "description": "Single Source of Truth for Swarm task contracts and deterministic state machine. Created and updated exclusively by commander outside the target repository worktree at ~/.agent-trunk/state/<project-slug>/tasks.json (<project-slug> is <worktree-dir-name>-<sha8> per commander/SKILL.md). Allowed state transitions: pending -> ready | cancelled; ready -> in_progress | blocked | cancelled; in_progress -> ready | in_review | blocked | done | cancelled; in_review -> done | in_progress | blocked; blocked -> ready | cancelled. Transition to done requires evidenceAttached == true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "goal",
+    "budgetProfile",
+    "tier",
+    "routingVariant",
+    "externalAuditTier",
+    "budgetCap",
+    "updatedAt",
+    "tasks"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "2.2"
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Final goal separated from process (1-3 sentences)."
+    },
+    "budgetProfile": {
+      "$ref": "#/$defs/budgetProfile"
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["Single", "Swarm"],
+      "description": "Canonical Stage 2 execution tier per model-routing.md (Single or Swarm)."
+    },
+    "isolationMode": {
+      "type": "string",
+      "enum": ["single", "worktree", "disjoint_scope"],
+      "description": "Implementation isolation mode per commander/references/swarm-routing.md (single for Single or single-lane runs, worktree default for Parallel ② multiplexed lanes, disjoint_scope edit-only fallback for heavy-rebuild/non-Git repos deferring shared verification and any mutation pass to a single post-join pass)."
+    },
+    "maxParallelLanes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "Maximum concurrent Parallel ② implementation lanes (economy optional max 2 when > 16 files + >= 2 domains; full hard cap: 3)."
+    },
+    "routingVariant": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:_-]*$",
+      "default": "host-default",
+      "description": "Active on-demand Model Map or routing variant identifier (default: host-default; optional built-in catalog maps google, anthropic, openai, xai, strong, balanced, light, or custom --extra-dir presets)."
+    },
+    "externalAuditTier": {
+      "$ref": "#/$defs/externalAuditTier"
+    },
+    "budgetCap": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Explicit execution budget cap decided at triage (e.g., max 5 verification loops / 3 audit rounds / token or time cap; hitting cap triggers async stop to STATE.md)."
+    },
+    "auditRounds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "Completed pre-completion Sealed Independent Audit rounds (hard cap: 3 per principles.md)."
+    },
+    "lastAuditCategory": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "Defect category of the most recent audit rejection (null if none; 2 consecutive rejections in the same category take precedence over Trigger B 0 -> 1 upgrades and escalate directly to human decide)."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/task"
+      }
+    }
+  },
+  "$defs": {
+    "taskId": {
+      "type": "string",
+      "pattern": "^T[0-9]+$"
+    },
+    "budgetProfile": {
+      "type": "string",
+      "enum": ["economy", "full"],
+      "default": "economy",
+      "description": "Token/parallelism budget profile independent of model presets per model-routing.md & commander/references/swarm-routing.md (economy default: single-model bias, 0-1 investigator, 1-pass consolidated Sealed Independent Audit, R2+ Delta Re-check, no per-PR auto mutation; full: up to 3 lanes, 2-stage defense, diff-scoped auto mutation, R2+ Full Re-audit)."
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "commander",
+        "investigator",
+        "implementer",
+        "auditor",
+        "consistency"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "ready",
+        "in_progress",
+        "in_review",
+        "blocked",
+        "done",
+        "cancelled"
+      ]
+    },
+    "externalAuditTier": {
+      "type": "string",
+      "enum": ["tier0_skip", "tier1_budget", "tier2_final"],
+      "description": "Risk-tiered Sealed Independent Audit trigger per model-routing.md (initial tier set at triage; commander re-evaluates monotonically upward if actual diff size, risk surface, internal failures, or audit outcomes trigger a higher tier)."
+    },
+    "humanGate": {
+      "type": "string",
+      "enum": ["auto", "notify", "approve", "decide"],
+      "description": "Bookend human gate level per principles.md (placed at entry/exit or escalation/budget cap; approve: ~4h hold; decide: ~24h hold)."
+    },
+    "blocker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "reproCommand", "tried", "decisionNeeded"],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reproCommand": {
+          "type": "string"
+        },
+        "tried": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisionNeeded": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "role",
+        "status",
+        "dependsOn",
+        "goal",
+        "unit",
+        "check",
+        "scope",
+        "lane",
+        "constraints",
+        "humanGate",
+        "attempts",
+        "consecutiveSameCauseFailures",
+        "lastFailureCause",
+        "escalationLevel"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/taskId"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "$ref": "#/$defs/role"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/taskId"
+          },
+          "uniqueItems": true
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Triage required field 1/4: concrete atomic unit of work to deliver."
+        },
+        "check": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Triage required field 2/4: deterministic verification commands or objective acceptance checks."
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Triage required field 3/4: disjoint list of permitted file/module paths for write roles (may be empty for read-only roles)."
+        },
+        "lane": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Triage required field 4/4: execution lane or parallel fan-out slot identifier."
+        },
+        "wave": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Execution wave index (0 for shared contract/SSOT lock, 1+ for parallel disjoint-scope lanes)."
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "humanGate": {
+          "$ref": "#/$defs/humanGate"
+        },
+        "evidenceAttached": {
+          "type": "boolean",
+          "description": "Must be true before transitioning to status == done (done without evidence is a bug)."
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total completed failed verification-gate rounds and audit rejections across this task lineage (excludes routine local syntax/lint fixes within a single implementer edit cycle; inherited via parentTaskId across structured human decide resumptions and re-decompositions; global hard cap: attempts >= 5 per model-routing.md)."
+        },
+        "consecutiveSameCauseFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Consecutive completed failed verification-gate rounds or audit rejections for the same brief/root cause (lastFailureCause; excludes routine in-cycle local fixes). At escalationLevel == 0, triggers 0 -> 1 STATUS: ESCALATE at >= 2 (then resets to 0 on escalation), subject to audit-loop circuit-breaker precedence; at escalationLevel == 1, any subsequent verification-gate failure or audit rejection triggers immediate 1 -> 2 STATUS: ESCALATE."
+        },
+        "cumulativeFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Cumulative completed failed verification-gate rounds and audit rejections across this task lineage (excludes routine in-cycle local fixes; preserved across escalations and inherited via parentTaskId). At escalationLevel == 0, triggers 0 -> 1 STATUS: ESCALATE at >= 2 even across distinct causes ONLY when audit-loop circuit breakers (2 consecutive same-category audit rejections or round-3 non-convergence, which escalate directly to human decide) have not fired; at escalationLevel == 1, any subsequent verification-gate failure or audit rejection triggers immediate 1 -> 2 STATUS: ESCALATE."
+        },
+        "lastFailureCause": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Root-cause identifier or summary of the most recent failure (null if no failure or after success)."
+        },
+        "escalationLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "0 = default configuration (0 -> 1 on consecutiveSameCauseFailures >= 2 or cumulativeFailures >= 2), 1 = failing seat upgraded once via 2-axis escalation (reasoning_effort or model_tier; any subsequent verification failure or audit rejection triggers immediate 1 -> 2 with zero further retries), 2 = brief/spec problem routed to commander triage -> human decide (hard stop at attempts >= 5)."
+        },
+        "escalationAxis": {
+          "type": ["string", "null"],
+          "enum": ["reasoning_effort", "model_tier", null],
+          "description": "Axis used for 0 -> 1 escalation (reasoning_effort or model_tier; null before escalation; default priority governed by modelBand per commander/references/swarm-routing.md: light/medium -> model_tier first, heavy -> reasoning_effort first)."
+        },
+        "parentTaskId": {
+          "oneOf": [
+            { "$ref": "#/$defs/taskId" },
+            { "type": "null" }
+          ],
+          "description": "Original task ID replaced on re-decomposition; inherits attempts, cumulativeFailures, and escalationLevel."
+        },
+        "assignedModel": {
+          "type": "string",
+          "description": "Assigned host-selected model, name from optional ~/.agent-trunk/model-map.md, or abstract tier."
+        },
+        "modelBand": {
+          "type": ["string", "null"],
+          "enum": ["light", "medium", "heavy", null],
+          "description": "Deterministically resolved strength band of the assigned seat per commander/references/swarm-routing.md (light | medium | heavy; null if unassigned). Governs 0 -> 1 default escalation axis priority (light/medium -> model_tier first; heavy -> reasoning_effort first)."
+        },
+        "handoffSummary": {
+          "type": "string",
+          "description": "Summary of handoff.md upon completion or return."
+        },
+        "blocker": {
+          "oneOf": [
+            { "$ref": "#/$defs/blocker" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": { "const": "blocked" }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "required": ["blocker"],
+            "properties": {
+              "blocker": { "$ref": "#/$defs/blocker" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": { "const": "done" }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "required": ["evidenceAttached"],
+            "properties": {
+              "evidenceAttached": { "const": true }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

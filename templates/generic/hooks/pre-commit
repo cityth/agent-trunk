@@ -1,0 +1,43 @@
+#!/bin/sh
+# Global pre-commit hook installed by agent-trunk (core.hooksPath).
+# Scans staged changes with gitleaks and blocks the commit when a secret is found.
+# Supports both gitleaks >= v8.19 (`gitleaks git --staged`) and older v8.x (`gitleaks protect --staged`).
+# Messages are ASCII-only so they render on every console (Git for Windows included).
+
+if command -v gitleaks >/dev/null 2>&1; then
+  if gitleaks git --help >/dev/null 2>&1; then
+    gitleaks git --staged --redact --verbose
+    rc=$?
+  elif gitleaks protect --help >/dev/null 2>&1; then
+    gitleaks protect --staged --redact --verbose
+    rc=$?
+  else
+    echo "[pre-commit] WARNING: unsupported gitleaks CLI version; secret scan skipped." >&2
+    rc=0
+  fi
+
+  if [ "$rc" -ne 0 ]; then
+    echo "" >&2
+    echo "[pre-commit] gitleaks exited with code $rc (possible secrets detected or scan error). Commit blocked." >&2
+    echo "[pre-commit] Remove any secret (move it to .env and keep only .env.example in git), then commit again." >&2
+    exit "$rc"
+  fi
+else
+  echo "[pre-commit] WARNING: gitleaks is not installed; secret scan skipped." >&2
+  echo "[pre-commit]   Windows: winget install Gitleaks.Gitleaks  /  macOS: brew install gitleaks" >&2
+fi
+
+# A global core.hooksPath disables each repository's .git/hooks, so run the
+# repository's own pre-commit hook here (using --git-common-dir to support
+# git worktrees without resolving back to core.hooksPath).
+common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || exit 0
+local_hook="$common_dir/hooks/pre-commit"
+if [ -f "$local_hook" ] && [ -x "$local_hook" ]; then
+  local_real="$(cd "$(dirname "$local_hook")" 2>/dev/null && pwd -P)/$(basename "$local_hook")"
+  self_real="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)/$(basename "$0")"
+  if [ "$local_real" != "$self_real" ]; then
+    exec "$local_hook" "$@"
+  fi
+fi
+
+exit 0

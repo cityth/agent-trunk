@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "__GUARD_COMMAND__",
+        "failClosed": true
+      }
+    ],
+    "stop": [
+      {
+        "command": "__STOP_COMMAND__"
+      }
+    ]
+  }
+}

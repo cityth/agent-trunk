@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "version": "5.7.1",
+  "baseUrl": "https://www.powershellgallery.com/api/v2/package/Pester",
+  "assets": {
+    "any": {
+      "file": "5.7.1",
+      "sha256": "4a27904c6814a5fbe4758f8e49861f6a1994aee77b71165a5c43c0371ba6c580",
+      "binary": "Pester.psd1"
+    }
+  }
+}

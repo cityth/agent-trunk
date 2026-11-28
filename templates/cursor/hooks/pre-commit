@@ -1,0 +1,10 @@
+#!/bin/sh
+# Thin compatibility adapter delegating to templates/generic/hooks/pre-commit.
+script_dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)"
+core="$script_dir/../../generic/hooks/pre-commit"
+if [ -f "$core" ]; then
+  exec sh "$core" "$@"
+fi
+echo "[pre-commit] ERROR: generic pre-commit hook not found at $core." >&2
+echo "[pre-commit] Re-run setup or install templates/generic/hooks/pre-commit directly." >&2
+exit 1
