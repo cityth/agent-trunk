@@ -1855,6 +1855,8 @@ def check_presets_docs_and_schema():
         "docs/host-interop.md",
         "docs/assets/architecture.drawio.png",
         "docs/assets/harness-flow.drawio.png",
+        "docs/assets/routing-matrix.drawio.png",
+        "docs/assets/landscaper-swarm.drawio.png",
         "rules_mode=dir",
         "managed-file",
         "AGENT_TRUNK_EXTRA_DIR",
@@ -1893,7 +1895,12 @@ def check_presets_docs_and_schema():
     legacy_arch_svg = os.path.join(repo_root, "docs/assets/architecture.svg")
     check(not os.path.exists(legacy_arch_svg), "legacy docs/assets/architecture.svg must be removed (replaced by .drawio.png)")
 
-    for rel_diag in ("docs/assets/architecture.drawio.png", "docs/assets/harness-flow.drawio.png"):
+    for rel_diag in (
+        "docs/assets/architecture.drawio.png",
+        "docs/assets/harness-flow.drawio.png",
+        "docs/assets/routing-matrix.drawio.png",
+        "docs/assets/landscaper-swarm.drawio.png",
+    ):
         diag_path = os.path.join(repo_root, rel_diag)
         check(os.path.isfile(diag_path), f"missing {rel_diag}")
         if not os.path.isfile(diag_path):

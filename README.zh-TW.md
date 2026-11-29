@@ -187,6 +187,19 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ![lamp and Landscaper Harness Execution Flow](./docs/assets/harness-flow.drawio.png)
 
+#### 條件路由矩陣：變更規模 × 預算檔位（`economy` | `full`）× 風險分級
+
+![Routing and Decision Matrix](./docs/assets/routing-matrix.drawio.png)
+
+- **兩條正交軸**：預算檔位（預設 `economy` | `full`）獨立於執行形態（`Single` vs `Swarm`）與模型對照表，會同步切換 5 項機制（`Swarm` 觸發門檻、`investigator` 並發數、單回合 vs 兩階段稽核、R2+ Delta vs Full 複審、PR 內自動變異測試）。
+- **可調預設值 + 逐案覆寫**：可隨時透過 `--budget-profile <economy|full>` / `AGENT_TRUNK_BUDGET_PROFILE`（`~/.agent-trunk/config.json`）更改機器預設值，遇到不易拆分的大型或高風險任務時也能單次覆寫（如 `/lamp full ...`）。
+- **`economy` 下啟動 `Swarm` 的條件與入口確認**：`economy` 預設走 `Single`（僅在 `17–30` 檔案 × `2–3` 領域有語境溢出風險時可選 2 車道，或由使用者明確開啟）。針對未規劃需求，Stage 1 會先呈現 Execution Brief（標明 `Single`/`Swarm` 與 PR 拆分提案），**經入口確認 OK 後**才啟動 Stage 2（已核准 `/plan`、明確單點修 Bug 或明確要求「直接執行」則直通）。
+- **執行前預判規模與隔離模式**：Stage 1 評估時，`economy` 由主控席直接讀檔（`investigator = 0`，廣範圍最多 `1`），輕快如一般 Plan Mode；`full` 才會並行派出唯讀調查員。`Single`/`Swarm`（檔案數 × 獨立領域 × 風險）與 `git worktree`（`<= 30s`）vs `disjoint_scope`（重建置 `> 1 min` / 非 Git）都會在 Brief 階段即確定呈現。
+
+#### `Landscaper`（重型 Harness / `Swarm`）：角色職責、指令/評審拓撲與狀態機
+
+![Landscaper Heavy Harness Roles, Topology and State Machine](./docs/assets/landscaper-swarm.drawio.png)
+
 ### 四大結構化機制
 
 1. **嚴格的席次隔離（`LOAD` / `MUST NOT LOAD`）與雙敗升級**
@@ -275,8 +288,10 @@ agent-trunk/
 ├── docs/
 │   ├── assets/
 │   │   ├── hero.png                  # 頂部橫幅插圖：手鏟、農園主幹與魔法神燈、重型怪手
-│   │   ├── architecture.drawio.png   # 可於 Draw.io 二次編輯的 2x 圖解：架構與兩階段導入
-│   │   └── harness-flow.drawio.png   # 可於 Draw.io 二次編輯的 2x 圖解：lamp 與 Landscaper 執行流程
+│   │   ├── architecture.drawio.png     # 可於 Draw.io 二次編輯的 2x 圖解：架構與兩階段導入
+│   │   ├── harness-flow.drawio.png     # 可於 Draw.io 二次編輯的 2x 圖解：lamp 與 Landscaper 執行流程
+│   │   ├── routing-matrix.drawio.png   # 可於 Draw.io 二次編輯的 2x 圖解：規模 × 預算檔位 × 風險分級條件路由矩陣
+│   │   └── landscaper-swarm.drawio.png # 可於 Draw.io 二次編輯的 2x 圖解：Landscaper（Swarm）角色、拓撲與狀態機
 │   ├── benchmarks/                   # Track A 4-PR 與 Sequence v2 3 模型 N=3 實測基準報告
 │   └── host-interop.md               # 10 款宿主能力矩陣與雲端沙盒入口參考
 ├── scripts/

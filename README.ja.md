@@ -187,6 +187,19 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ![lamp and Landscaper Harness Execution Flow](./docs/assets/harness-flow.drawio.png)
 
+#### 条件分岐マトリクス：規模 × 予算プロファイル（`economy` | `full`）× リスク階層
+
+![Routing and Decision Matrix](./docs/assets/routing-matrix.drawio.png)
+
+- **直交する 2 つの軸**：予算プロファイル（既定 `economy` ｜ `full`）は実行形態（`Single` / `Swarm`）や Model Map と独立しており、5 項目（`Swarm` 発火条件・`investigator` 数・1 パス vs 2 段防御監査・R2+ Delta vs Full 再監査・PR 内自動ミューテーション）を一括切替します。
+- **既定値の変更 ＆ 案件ごとの実行時上書き**：端末の既定値は `--budget-profile <economy|full>` / `AGENT_TRUNK_BUDGET_PROFILE`（`~/.agent-trunk/config.json`）でいつでも変更でき、分割しづらい大型・高リスク案件だけ `/lamp full ...` で実行時上書きできます。
+- **`economy` での `Swarm` 起動条件と入口承認**：`economy` の既定は `Single`（`17–30` ファイル × `2–3` 領域でコンテキスト溢れ懸念があるときのみ任意 2 レーン、または明示 opt-in）。未計画の依頼では Stage 1 の Execution Brief で実行モード（`Single`/`Swarm`）や PR 分割案を提示し、**入口で OK を確認してから**着工します（承認済み `/plan`・明確な単一バグ修正・明示の「そのまま実行」のみ素通り）。
+- **着工前の規模・分離方式判定**：Stage 1 の調査段階では、`economy` は親が直接ファイルを読む（`investigator = 0`、広範囲のみ最大 `1`）ため通常の計画モードと同じ軽さで動き、`full` のときだけ読取専用の調査役を並列展開します。`Single`/`Swarm`（変更ファイル数 × 独立領域 × リスク）と、`git worktree`（`<= 30 秒`）vs `disjoint_scope`（重いビルド `> 1 分` / 非 Git）の両方を Execution Brief 時点で確定して提示します。
+
+#### `Landscaper`（ヘビーハーネス / `Swarm`）：ロール責務・命令/レビュー先・状態遷移
+
+![Landscaper Heavy Harness Roles, Topology and State Machine](./docs/assets/landscaper-swarm.drawio.png)
+
 ### 4 つの作用機序
 
 1. **厳格な席分離（`LOAD` / `MUST NOT LOAD`）と 2 回失敗時の段階昇格**
@@ -275,8 +288,10 @@ agent-trunk/
 ├── docs/
 │   ├── assets/
 │   │   ├── hero.png                  # トップイラスト：手スコップ・1 本の幹＆魔法のランプ・重機
-│   │   ├── architecture.drawio.png   # Draw.io 再編集可能な 2x 図解：全体構成＆2 段階導入
-│   │   └── harness-flow.drawio.png   # Draw.io 再編集可能な 2x 図解：lamp ＆ Landscaper 動作フロー
+│   │   ├── architecture.drawio.png     # Draw.io 再編集可能な 2x 図解：全体構成＆2 段階導入
+│   │   ├── harness-flow.drawio.png     # Draw.io 再編集可能な 2x 図解：lamp ＆ Landscaper 動作フロー
+│   │   ├── routing-matrix.drawio.png   # Draw.io 再編集可能な 2x 図解：規模 × 予算プロファイル × リスク階層の条件分岐マトリクス
+│   │   └── landscaper-swarm.drawio.png # Draw.io 再編集可能な 2x 図解：Landscaper（Swarm）ロール・命令/レビュー・状態遷移
 │   ├── benchmarks/                   # Track A 4-PR ＆ Sequence v2 3 モデル N=3 実アプリベンチマーク報告
 │   └── host-interop.md               # 全 10 ターゲット機能対比表＆クラウド起動リファレンス
 ├── scripts/
