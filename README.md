@@ -187,6 +187,19 @@ Detailed contracts live in their single authoritative sources: [`principles.md`]
 
 ![lamp and Landscaper Harness Execution Flow](./docs/assets/harness-flow.drawio.png)
 
+#### Routing & Decision Matrix: Change Scale × Budget Profile (`economy` | `full`) × Risk Tier
+
+![Routing and Decision Matrix](./docs/assets/routing-matrix.drawio.png)
+
+- **Two orthogonal axes**: `budgetProfile` (`economy` default | `full`) is independent of execution tier (`Single` vs. `Swarm`) and Model Maps — it switches 5 levers together (Swarm threshold, `investigator` fan-out, 1-pass vs. 2-stage audit, R2+ Delta vs. Full re-audit, and per-PR auto mutation).
+- **Configurable default + per-run override**: Change your machine default anytime via `--budget-profile <economy|full>` / `AGENT_TRUNK_BUDGET_PROFILE` (`~/.agent-trunk/config.json`), or override per task (e.g., `/lamp full ...`) when a change cannot be split cleanly.
+- **Entry confirmation before `Swarm`**: Under `economy`, `Single` is the default (`Swarm` is optional 2 lanes only at `17–30` files × `2–3` domains on context-overflow risk, or explicit opt-in). For unplanned requests, Stage 1 presents the Execution Brief (`Single`/`Swarm` choice and any PR Split Gate) and starts Stage 2 only after your OK (pass-through applies only to approved `/plan`, clear single bug fixes, or explicit "execute as-is").
+- **Pre-execution sizing & isolation**: During Stage 1 sizing, `economy` reads files directly (`investigator = 0`, max `1`) — as light as native Plan Mode — while `full` fans out read-only investigators. Both `Single`/`Swarm` (from files × domains × risk) and `git worktree` (`<= 30s`) vs. `disjoint_scope` (`> 1 min` heavy rebuild / non-Git) are resolved up front in the Brief.
+
+#### `Landscaper (Heavy Harness / Swarm)`: Roles, Command/Review Topology & State Machine
+
+![Landscaper Heavy Harness Roles, Topology and State Machine](./docs/assets/landscaper-swarm.drawio.png)
+
 ### Four Structural Mechanisms
 
 1. **Strict Seat Isolation (`LOAD` / `MUST NOT LOAD`) & Two-Failure Escalation**
@@ -275,8 +288,10 @@ agent-trunk/
 ├── docs/
 │   ├── assets/
 │   │   ├── hero.png                  # Top hero illustration: hand trowel, central trunk & magic lamp, excavator
-│   │   ├── architecture.drawio.png   # Editable 2x Draw.io diagram: architecture & 2-step onboarding
-│   │   └── harness-flow.drawio.png   # Editable 2x Draw.io diagram: lamp & Landscaper execution flow
+│   │   ├── architecture.drawio.png     # Editable 2x Draw.io diagram: architecture & 2-step onboarding
+│   │   ├── harness-flow.drawio.png     # Editable 2x Draw.io diagram: lamp & Landscaper execution flow
+│   │   ├── routing-matrix.drawio.png   # Editable 2x Draw.io diagram: scale x budgetProfile x risk tier decision matrix
+│   │   └── landscaper-swarm.drawio.png # Editable 2x Draw.io diagram: Landscaper (Swarm) roles, topology & state machine
 │   ├── benchmarks/                   # Track A 4-PR & Sequence v2 3-model N=3 real-app benchmark reports
 │   └── host-interop.md               # 10-target capability matrix & cloud sandbox entrypoints
 ├── scripts/
