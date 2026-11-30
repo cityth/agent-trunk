@@ -9,8 +9,8 @@ description: Conditional read-only Swarm cross-cutting consistency role (outside
 
 ## Conditional Trigger & Re-Run Rules
 
-- **Mandatory Trigger (`full` / Cross-Cutting `Swarm`)**: Run whenever the diff touches or affects contracts, docs, config, schemas, or public interfaces under `full` (or cross-cutting `Swarm` changes).
-- **Optional in `economy` / Skippable in `Single`**: In `economy`, invoke optionally only when outer docs, ADRs, or shared contracts change; skip for purely local edits with zero contract, doc, config, schema, or public-interface impact (record `Skipped (conditional)` in the Judge Report).
+- **Mandatory Trigger (`full`)**: Run whenever the diff touches or affects contracts, docs, config, schemas, or public interfaces under `full` (both `Single` and `Swarm`).
+- **Omitted in `economy` (`Single` & `Swarm`)**: Under `economy`, omit separate `consistency` subagents — `AUDIT.md` Criterion 5 covers surrounding code, contract, and doc alignment in one sealed pass (record `Omitted (economy 1-pass via AUDIT.md)` in the Judge Report).
 - **Skippable on R2+ Re-Audits**: Skip on R2+ **when** the prior round returned `CONSISTENT` **and** subsequent fixes left contracts, docs, config, schemas, and public interfaces completely untouched.
 
 ## LOAD (Capabilities to Load)
