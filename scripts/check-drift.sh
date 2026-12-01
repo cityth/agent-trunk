@@ -854,8 +854,71 @@ def check_generic_templates():
                 "stop-backlog.{sh,ps1}",
                 "Backlog Consumption Rule",
                 "post-process",
+                "trunk-evolution.proposed.md",
+                "Approval-Time Apply Flow",
+                "re-verify the Public Bar",
             ):
                 check(needle in evo_txt, f"missing {needle!r} in {rel(evolve_md)}")
+            for label, pat in (
+                (
+                    "gravity promotion order (project -> private -> public)",
+                    r"project`?\s*->\s*`?private`?\s*(?:[\[(]`?--extra-dir`?[\])]\s*)?->\s*`?public`?",
+                ),
+                ("public universal skeleton bar", r"universal skeleton"),
+                ("public subtraction-only bar", r"subtraction only"),
+                (
+                    "fixed public skill set guard",
+                    r"never expand the fixed `?public`? skill set|never add[^.\n]*new public skills",
+                ),
+                (
+                    "no --extra-dir fallback/spill into public",
+                    r"never (?:fall back|spill)[^.\n]*`?public`?",
+                ),
+                ("approval-time scope overrides guidance", r"scope overrides"),
+            ):
+                check(
+                    bool(re.search(pat, evo_txt, re.IGNORECASE)),
+                    f"missing {label} in {rel(evolve_md)}",
+                )
+            m_g_proj = re.search(r"^\|\s*\*\*1\b[^|\n]*\|\s*`project`\s*\|", evo_txt, re.MULTILINE)
+            m_g_priv = re.search(r"^\|\s*\*\*2\b[^|\n]*\|\s*`private`\s*\|", evo_txt, re.MULTILINE)
+            m_g_pub = re.search(r"^\|\s*\*\*3\b[^|\n]*\|\s*`public`\s*\|", evo_txt, re.MULTILINE)
+            check(bool(m_g_proj), f"missing gravity tier 1 (`project`) row in {rel(evolve_md)}")
+            check(bool(m_g_priv), f"missing gravity tier 2 (`private`) row in {rel(evolve_md)}")
+            check(bool(m_g_pub), f"missing gravity tier 3 (`public`) row in {rel(evolve_md)}")
+            if m_g_proj and m_g_priv and m_g_pub:
+                check(
+                    m_g_proj.start() < m_g_priv.start() < m_g_pub.start(),
+                    f"gravity table rows must be ordered project -> private -> public in {rel(evolve_md)}",
+                )
+            m_p_proj = re.search(r"^\|\s*\d+\s*\|\s*project\s*\|", evo_txt, re.MULTILINE)
+            m_p_priv = re.search(r"^\|\s*\d+\s*\|\s*private\s*\|", evo_txt, re.MULTILINE)
+            m_p_pub = re.search(r"^\|\s*\d+\s*\|\s*public\s*\|", evo_txt, re.MULTILINE)
+            check(
+                bool(m_p_proj and m_p_priv and m_p_pub)
+                and m_p_proj.start() < m_p_priv.start() < m_p_pub.start(),
+                f"unified numbered proposal table must list project -> private -> public rows in order in {rel(evolve_md)}",
+            )
+            check(
+                not re.search(
+                    r"\[public\]\s+templates/generic/rules/roots\.md\s+if\s+no\s+overlay",
+                    evo_txt,
+                    re.IGNORECASE,
+                ),
+                f"legacy roots.md public fallback when --extra-dir is absent must not remain in {rel(evolve_md)}",
+            )
+            check(
+                not re.search(r"templates/generic/skills/(?:<skill-name>|xxx)/", evo_txt),
+                f"legacy arbitrary public skill promotion target must not remain in {rel(evolve_md)}",
+            )
+            check(
+                not re.search(
+                    r"^## Project-Local Proposals \(Do Not Add to Trunk\)",
+                    evo_txt,
+                    re.MULTILINE,
+                ),
+                f"legacy unnumbered Project-Local Proposals block must not split project out of the unified approval flow in {rel(evolve_md)}",
+            )
 
     for core_hook in ("stop-backlog.sh", "stop-backlog.ps1"):
         hook_full = os.path.join(repo_root, "templates/generic/hooks", core_hook)
