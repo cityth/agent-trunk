@@ -275,7 +275,7 @@ PY
     cp -R "$item" "$neg_repo/"
   done
   rm -f "$neg_repo/templates/generic/presets/catalog.tsv"
-  python3 - "$neg_repo/templates/generic/skills/commander/references/tasks.schema.json" "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" <<'PY'
+  python3 - "$neg_repo/templates/generic/skills/commander/references/tasks.schema.json" "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" <<'PY'
 import json, sys
 p = sys.argv[1]
 with open(p, "r", encoding="utf-8") as f:
@@ -316,6 +316,18 @@ with open(sys.argv[10], "r", encoding="utf-8") as f:
     zh_cn_txt = f.read()
 with open(sys.argv[10], "w", encoding="utf-8") as f:
     f.write(zh_cn_txt.replace("(./README.zh-TW.md)", "(./broken.md)", 1))
+with open(sys.argv[11], "r", encoding="utf-8") as f:
+    evo_txt = f.read()
+evo_txt = evo_txt.replace("Approval-Time Apply Flow", "Legacy Apply Notes")
+evo_txt = evo_txt.replace("| 1 | project |", "| 1 | public |", 1)
+evo_txt = evo_txt.replace("| 3 | public |", "| 3 | project |", 1)
+evo_txt += (
+    "\n[public] templates/generic/rules/roots.md if no overlay\n"
+    "templates/generic/skills/xxx/\n"
+    "## Project-Local Proposals (Do Not Add to Trunk)\n"
+)
+with open(sys.argv[11], "w", encoding="utf-8") as f:
+    f.write(evo_txt)
 PY
   printf '<svg/>' > "$neg_repo/docs/assets/architecture.svg"
   printf 'not-a-png' > "$neg_repo/docs/assets/architecture.drawio.png"
@@ -342,6 +354,11 @@ PY
   grep -qF "legacy docs/assets/architecture.svg must be removed" <<<"$output"
   grep -qF "docs/assets/architecture.drawio.png must be a valid PNG with IHDR" <<<"$output"
   grep -qF "README.zh-CN.md missing language switcher link to ./README.zh-TW.md" <<<"$output"
+  grep -qF "missing 'Approval-Time Apply Flow' in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
+  grep -qF "unified numbered proposal table must list project -> private -> public rows in order in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
+  grep -qF "legacy roots.md public fallback when --extra-dir is absent must not remain in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
+  grep -qF "legacy arbitrary public skill promotion target must not remain in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
+  grep -qF "legacy unnumbered Project-Local Proposals block must not split project out of the unified approval flow in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
   grep -qF "[PASS] 9. Provider templates" <<<"$output"
   assert_not_grep_text "Traceback" "$output"
   assert_not_grep_text "UnboundLocalError" "$output"
