@@ -257,8 +257,8 @@ RULE_LINE_CAPS = {
 }
 DEFAULT_RULE_LINE_CAP = 120
 RULE_CHAR_CAPS = {
-    "principles.md": 8500,
-    "model-routing.md": 8000,
+    "principles.md": 6500,
+    "model-routing.md": 7000,
     "roots.md": 3500,
 }
 DEFAULT_RULE_CHAR_CAP = 12000
@@ -475,6 +475,25 @@ def check_generic_templates():
                 check(
                     not re.search(r"> 100`?\s+changed lines", t2_row, re.IGNORECASE),
                     f"legacy '> 100 changed lines' threshold must not remain in Tier 2 row of {rel(routing_path)}",
+                )
+
+        for econ_file in (
+            "templates/generic/rules/model-routing.md",
+            "templates/generic/skills/lamp/SKILL.md",
+            "templates/generic/skills/consistency/SKILL.md",
+            "templates/generic/skills/commander/SKILL.md",
+            "templates/generic/skills/commander/references/swarm-routing.md",
+        ):
+            efull = os.path.join(repo_root, econ_file)
+            if os.path.isfile(efull):
+                etxt = read_text(efull)
+                check(
+                    not re.search(
+                        r"optional\s+(?:conditional\s+)?`?consistency`?|pair conditional\s+`?consistency`?|optional in\s+`?economy`?|`?full`?\s*/\s*(?:cross-cutting\s+)?`?Swarm`?|Omitted in\s+`?economy`?\s*\(`?Single`?\)",
+                        etxt,
+                        re.IGNORECASE,
+                    ),
+                    f"economy separate consistency trigger or economy x Swarm contradiction must not remain in {econ_file} (AUDIT.md Criterion 5 covers 1-pass economy audit; separate consistency is full-only)",
                 )
 
     swarm_routing_path = os.path.join(

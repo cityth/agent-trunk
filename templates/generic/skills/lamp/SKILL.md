@@ -79,10 +79,10 @@ Treat the input following this skill invocation (or referenced files / an approv
 
 ### Phase 4: Consolidated Pre-Completion Sealed Independent Audit
 
-- Prepare read-only snapshot at `commander` / parent: in Git repos run `git add -N .` before invoking read-only seats; in non-Git repos supply a read-only file-list & before/after diff snapshot.
+- Prepare a compact read-only handoff at `commander` / parent: in Git repos run `git add -N .` and supply `git diff --stat`, the changed file list, `git diff HEAD`, `scope` / `unit` / `check`, and unmodified Execution Proof (in non-Git repos supply a read-only file-list & before/after diff snapshot + Execution Proof) so the auditor starts directly on changed surfaces and impacted callers/docs without unrelated full-repo sweeps.
 - Re-evaluate `externalAuditTier` monotonically upward per `model-routing.md` if diff size, risk surface, internal failures, or gate outcomes escalate risk.
 - Run **once as a consolidated gate** after all implementation is integrated and primary verification passes:
-  - **`economy` (default)**: Tier 0 (incl. diffs confined to `AGENTS.md` `Audit-Exempt Paths`) -> **0 subagents**: the 0-failure unmodified Execution Proof is the gate (zero wait, zero extra tokens). Tier 1 / Tier 2 -> **direct sealed external audit (`AUDIT.md`) as the single main gate**, omitting the redundant prior full internal `auditor` pass (pair conditional `consistency` only when outer contracts/docs/config/ADRs change).
+  - **`economy` (default)**: Tier 0 (incl. diffs confined to `AGENTS.md` `Audit-Exempt Paths`) -> **0 subagents**: the 0-failure unmodified Execution Proof is the gate (zero wait, zero extra tokens). Tier 1 / Tier 2 -> **direct sealed external audit (`AUDIT.md`) as the single main gate**, omitting internal `auditor` and separate `consistency` subagents (`AUDIT.md` Criterion 5 covers surrounding code, callers, and doc consistency in 1 pass; reserve separate `consistency` for `full`).
   - **`full`**: 2-stage defense — internal `auditor` (inside `scope`) ∥ conditional `consistency` (outside `scope`) -> sealed external audit (`AUDIT.md`; Tier 1 allows Parallel ③, Tier 2 sequential after internal gates pass; unsealed only at `commander` join).
 - **Environment-Capability Sealed Backend (Zero Human Waiting)**: **Cross-Vendor Sealed** is strongly recommended (not mandatory) and auto-preferred wherever hosts seamlessly connect to cross-vendor models via native multi-vendor subagents or official protocols such as ACP (Agent Client Protocol); on cloud/single-vendor hosts without seamless cross-vendor connectivity, never use grey-area CLI piping or manual copy-paste waiting — auto-complete via **Same-Vendor Sealed** (fresh non-forked distinct-family/higher-tier or same-model) and record `Sealed Backend` in Judge Report.
 - **Rejections & R2+ Re-check**: Route code defects to `implementer` in **structured verdict-only** format (mandatory 1-line `Proof` per finding; no reasoning trace or fix proposals) and spec/doc contradictions (2 verbatim quotes) to `commander` triage. Re-audit in a brand-new, non-forked session: localized fixes (`economy` default) use **Delta Re-check** (`prior findings + fix-diff + Execution Proof`); contract/spec/wide-impact fixes or `full` require **Full Re-audit** (max 3 rounds; 2 consecutive same-category rejections or round-3 non-convergence escalate directly to human `decide`).
@@ -118,7 +118,7 @@ Treat the input following this skill invocation (or referenced files / an approv
 - Command, exit code, and raw trailing output lines (`rtk --tee` or direct raw output)
 - Unverified Paths / Pre-Existing Out-of-Scope Debt: ... (`None` if none)
 - Internal `auditor` (inside `scope`): verdict / Skipped (`economy` Tier 0, 0 subagents) / Omitted (`economy` Tier 1/2 direct external gate)
-- Conditional `consistency` (outside `scope`): CONSISTENT / Skipped (conditional) / verdict
+- Conditional `consistency` (outside `scope`): CONSISTENT / Omitted (`economy` 1-pass via `AUDIT.md`) / Skipped (conditional) / verdict
 - Sealed External Audit (`AUDIT.md`): tier, `Sealed Backend`, verdict
 
 ## Gardener / Sensor-First Patch & Trunk Candidates (`evolve-trunk` Handoff)
