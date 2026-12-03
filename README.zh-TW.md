@@ -30,7 +30,7 @@
 | 常見 Agent 架構的 Token 浪費來源 | `agent-trunk` 的精簡對策 |
 | --- | --- |
 | **每回合重複計費的臃腫常駐規則（`always_on`）** | 常駐規則透過 CI 嚴格限制行數與字元上限（`principles.md` 65 行以內、`model-routing.md` 65 行以內、`roots.md` 80 行以內、專案 `AGENTS.md` 40 行以內）。詳細的 Swarm 路由規則（[`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md)）、互動規範（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）、`model-map.md` 與全部 9 個技能皆為按需載入，**呼叫前 0 Token**。 |
-| **日常小幅修改也啟動多代理協作**（`2–4` 倍 Token 開銷） | 預設的 `economy` 檔位在 `1–30` 個檔案範圍內採用 `investigator = 0` 的 **`Single`** 單代理模式；僅在使用者明確開啟，或面對大型高風險任務、需避免上下文溢位時，才啟用 **`Landscaper`（`Swarm`）**。 |
+| **日常小幅修改也啟動多代理協作**（`2–4` 倍 Token 開銷） | 預設的 `economy` 檔位在常規 `1–16` 個檔案範圍內採用 `investigator = 0` 的 **`Single`** 單代理模式；遇大量新增、超大檔案或 `17–30` 個檔案且有主代理上下文壓力時，先以無並行開銷的 **`Swarm` `1-lane` 串行**（`isolationMode: single`）保護主代理，僅在明確啟用或大型高風險任務時才啟動多路並行的 **`Landscaper`（`Swarm`）**。 |
 | **每次都全量重掃上下文的過度審查迴圈** | 通過基礎自動化檢查（`0 failures`）的純文件/微小變更以及宣告在 `Audit-Exempt Paths` 中的異動，歸入 `Tier 0` 直接結案（**0 子代理**）；`AGENTS.md` 的 Fast Path 也會在純文件變更時跳過耗時測試套件。`economy` 下的 Tier 1/2 省略冗餘的內部全量稽核，**直接執行一次合併的密封獨立稽核**；局部修正後的第 2 輪起複檢（R2+）也只跑輕量的 **Delta Re-check**（前次缺陷 + 修正 diff + 執行佐證），不重掃整包變更。 |
 | **用大型語言模型把關安全指令，或被冗長測試日誌塞爆上下文** | 危險 Shell 指令阻擋（`guard-shell`）、暫存區機密掃描（`gitleaks`）與待辦積壓計數（`stop-backlog`）全部交由 **0 Token 原生腳本**處理；並整合 [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）壓縮冗長的測試輸出，同時保留原始日誌紀錄作為稽核佐證。 |
 
@@ -193,8 +193,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 - **兩個獨立維度**：預算檔位（預設 `economy` | `full`）獨立於執行形態（`Single` / `Swarm`）與模型對照表，切換後會一併調整 5 項策略（`Swarm` 觸發門檻、`investigator` 並行數、單回合 vs 兩階段稽核、R2+ 增量複檢 vs 全量重審、是否在 PR 內自動執行變異測試）。
 - **可調預設值 + 逐案臨時覆寫**：可隨時透過 `--budget-profile <economy|full>` / `AGENT_TRUNK_BUDGET_PROFILE`（`~/.agent-trunk/config.json`）更改本機預設值；遇到不易拆分的大型高風險任務時，也能單次用 `/lamp full ...` 臨時提高檔位。
-- **`economy` 下啟動 `Swarm` 的條件與動工前確認**：`economy` 預設走 `Single`（僅在異動涉及 `17–30` 個檔案且跨 `2–3` 個領域、有上下文溢位風險時才可選 2 路並行，或由你明確指定開啟）。針對尚未規劃的需求，Stage 1 會先在 Execution Brief 中明確呈現 `Single`/`Swarm` 方案與 PR 拆分建議，**等你入口確認 OK 後**才啟動 Stage 2（已核准的 `/plan`、明確單點修 Bug 或明確要求「直接按原樣執行」則直接放行）。
-- **動工前決定規模與隔離方式**：在 Stage 1 評估階段，`economy` 由主代理直接讀檔（`investigator = 0`，大範圍調研最多 `1` 名），輕快如同一般 Plan Mode；只有在 `full` 模式下才會並行派出唯讀調查員。`Single`/`Swarm`（綜合檔案數 × 獨立領域 × 風險判定）以及隔離方式採 `git worktree`（建置 `<= 30` 秒）或 `disjoint_scope`（建置耗時 `> 1` 分鐘的重型專案或非 Git 儲存庫），都會在 Brief 階段提前確定並呈現。
+- **`economy` 下啟動 `Swarm` 的條件與動工前確認**：`economy` 對常規 `1–16` 個檔案預設走 `Single`；若遇大量新增、超大檔案或 `17–30` 個檔案且有主代理上下文壓力，則啟用無並行開銷的 **`Swarm` `1-lane` 串行**（`isolationMode: single`）保護主代理（僅 `17–30` 個檔案 × `2–3` 個領域時可選 2 路並行，或由你明確指定開啟）。針對尚未規劃的需求，Stage 1 會先在 Execution Brief 中明確呈現 `Single`/`Swarm` 方案與 PR 拆分建議，**等你入口確認 OK 後**才啟動 Stage 2（已核准的 `/plan`、明確單點修 Bug 或明確要求「直接按原樣執行」則直接放行）。
+- **動工前決定規模與隔離方式**：在 Stage 1 評估階段，`economy` 對已知小範圍由主代理直接讀檔（`investigator = 0`，大範圍或大檔案讀取派出 `1` 名僅回傳索引地圖的唯讀調查員），輕快如同一般 Plan Mode；只有在 `full` 模式下才會並行派出唯讀調查員。`Single`/`Swarm`（依 `modified + planned net-new` 總預計檔案數 × 獨立領域 × 風險判定）以及隔離方式採 `single`（1-lane 串行）、`git worktree`（建置 `<= 30` 秒）或 `disjoint_scope`（建置耗時 `> 1` 分鐘的重型專案或非 Git 儲存庫），都會在 Brief 階段提前確定並呈現。
 
 #### `Landscaper`（重型框架 / `Swarm`）：角色分工、調度/評審關係與狀態流轉
 

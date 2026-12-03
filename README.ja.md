@@ -30,7 +30,7 @@
 | 一般的なエージェント構成で起きるトークン浪費 | `agent-trunk` の削減アプローチ |
 | --- | --- |
 | **毎ターン課金される肥大化した常駐ルール** | 常駐ルールは 3 ファイル（`principles.md` 65 行以内、`model-routing.md` 65 行以内、`roots.md` 80 行以内、各リポジトリ `AGENTS.md` 40 行以内）に CI で物理制限。Swarm 細則（[`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md)）・対話仕様（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）・`model-map.md`・全 9 スキルは**使う瞬間まで 0 トークン（遅延ロード）**。 |
-| **日常作業での過剰なマルチエージェント並列**（`2〜4 倍` のトークン消費） | 既定の `economy` は `1〜30` ファイルまで `investigator = 0`・単独実装の **`Single`** で実行し、コンテキスト溢れ回避や高リスク対応で `2〜4 倍` のコストが見合う場面だけ **`Landscaper`（`Swarm`）** を起動。 |
+| **日常作業での過剰なマルチエージェント並列**（`2〜4 倍` のトークン消費） | 既定の `economy` は通常の `1〜16` ファイルまで `investigator = 0`・単独実装の **`Single`** で実行し、大量新規・巨大ファイル・`17〜30` ファイルで親コンテキスト圧迫が見込まれるときだけ並列なしの **`Swarm` `1-lane` 直列**（`isolationMode: single`）で親を保護。並列 **`Landscaper`（`Swarm`）** は明示 opt-in や高リスク対応で `2〜4 倍` のコストが見合う場面だけに限定。 |
 | **毎回フルコンテキストを舐める過剰な監査ループ** | 一次検証（0 failures）を通過した純ドキュメント・軽微変更・宣言済み `Audit-Exempt Paths` は `Tier 0` で **サブエージェント 0** のまま完了し、`AGENTS.md` の Fast Path でドキュメントのみの変更は重いテストスイートもスキップ。`economy` の Tier 1/2 は事前の内部全量監査を省いて **外部封印監査へ 1 パス直行** し、局所修正後の再監査（R2+）も差分だけの軽量 **Delta Re-check** で完結。 |
 | **安全確認や長大なテストログによるコンテキスト圧迫** | 危険コマンド遮断（`guard-shell`）・秘密情報検査（`gitleaks`）・未消化バックログ集計（`stop-backlog`）は **LLM を呼ばない 0 トークンスクリプト** で処理。さらに [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）連携で生ログ証拠を残したまま標準出力トークンを圧縮。 |
 
@@ -193,8 +193,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 - **直交する 2 つの軸**：予算プロファイル（既定 `economy` ｜ `full`）は実行形態（`Single` / `Swarm`）や Model Map と独立しており、5 項目（`Swarm` 発火条件・`investigator` 数・1 パス vs 2 段防御監査・R2+ Delta vs Full 再監査・PR 内自動ミューテーション）を一括切替します。
 - **既定値の変更 ＆ 案件ごとの実行時上書き**：端末の既定値は `--budget-profile <economy|full>` / `AGENT_TRUNK_BUDGET_PROFILE`（`~/.agent-trunk/config.json`）でいつでも変更でき、分割しづらい大型・高リスク案件だけ `/lamp full ...` で実行時上書きできます。
-- **`economy` での `Swarm` 起動条件と入口承認**：`economy` の既定は `Single`（`17–30` ファイル × `2–3` 領域でコンテキスト溢れ懸念があるときのみ任意 2 レーン、または明示 opt-in）。未計画の依頼では Stage 1 の Execution Brief で実行モード（`Single`/`Swarm`）や PR 分割案を提示し、**入口で OK を確認してから**着工します（承認済み `/plan`・明確な単一バグ修正・明示の「そのまま実行」のみ素通り）。
-- **着工前の規模・分離方式判定**：Stage 1 の調査段階では、`economy` は親が直接ファイルを読む（`investigator = 0`、広範囲のみ最大 `1`）ため通常の計画モードと同じ軽さで動き、`full` のときだけ読取専用の調査役を並列展開します。`Single`/`Swarm`（変更ファイル数 × 独立領域 × リスク）と、`git worktree`（`<= 30 秒`）vs `disjoint_scope`（重いビルド `> 1 分` / 非 Git）の両方を Execution Brief 時点で確定して提示します。
+- **`economy` での `Swarm` 起動条件と入口承認**：`economy` の既定は通常の `1–16` ファイルまで `Single`。大量新規・巨大ファイル・`17–30` ファイルで親コンテキスト圧迫が見込まれる場合は、並列なしの **`Swarm` `1-lane` 直列**（`isolationMode: single`）で親を保護します（並列 2 レーンは `17–30` ファイル × `2–3` 領域のみ任意、または明示 opt-in）。未計画の依頼では Stage 1 の Execution Brief で実行モード（`Single`/`Swarm`）や PR 分割案を提示し、**入口で OK を確認してから**着工します（承認済み `/plan`・明確な単一バグ修正・明示の「そのまま実行」のみ素通り）。
+- **着工前の規模・分離方式判定**：Stage 1 の調査段階では、`economy` は既知の小範囲を親が直接読み（`investigator = 0`、広範囲・巨大ファイルのみ地図返却の `investigator` を `1` 体）通常の計画モードと同じ軽さで動き、`full` のときだけ読取専用の調査役を並列展開します。`Single`/`Swarm`（`modified + planned net-new` の総予定ファイル数 × 独立領域 × リスク）と、`single`（1-lane 直列）vs `git worktree`（`<= 30 秒`）vs `disjoint_scope`（重いビルド `> 1 分` / 非 Git）を Execution Brief 時点で確定して提示します。
 
 #### `Landscaper`（ヘビーハーネス / `Swarm`）：ロール責務・命令/レビュー先・状態遷移
 
