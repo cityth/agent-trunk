@@ -583,6 +583,10 @@ def check_generic_templates():
                     ("full subsection", r"^####\s+`?full`?"),
                     ("economy 1-16 files threshold", r"1-16`?\s+files"),
                     ("economy 17-30 files threshold", r"17-30`?\s+files"),
+                    ("modified + planned net-new sizing", r"modified \+ planned net-new"),
+                    ("1-lane sequential isolationMode: single path", r"1-lane`?\s+sequential[^\n]*isolationMode:\s*single"),
+                    ("economy 2-lane > 16 / 17-30 files floor", r"optional max `?2`? parallel lanes only for `?17-30`? files"),
+                    ("full 1-10 files MECE row without ctx-pressure exclusion", r"\|\s*`1-10`\s+files\s+\(`1-3`\s+domains\),\s+OR\s+`11-30`\s+files"),
                     ("full 1-10 files threshold", r"1-10`?\s+files"),
                     ("full 11-20 files threshold", r"11-20`?\s+files"),
                     ("full 21-30 files threshold", r"21-30`?\s+files"),
@@ -597,8 +601,13 @@ def check_generic_templates():
                         bool(re.search(pat, change_sec, re.IGNORECASE | re.MULTILINE)),
                         f"missing {label} inside Change Scale Defaults subsection of {rel(swarm_routing_path)}",
                     )
+            check(
+                "broad unverified surfaces" not in srtxt,
+                f"stale 'broad unverified surfaces' wording must not remain in {rel(swarm_routing_path)}",
+            )
             for label, pat in (
                 ("2-4x token parallelization tradeoff", r"2-4x token"),
+                ("single 1-lane sequential Swarm isolation", r"`single` \(`1-lane` sequential `Swarm`\)"),
                 ("git worktree <= 30s isolation threshold", r"git worktree[^\n]*<=\s*30s"),
                 ("disjoint_scope > 1 min isolation threshold", r"disjoint_scope[^\n]*>\s*1 min"),
                 ("vertical-slice lane principle", r"vertical[- ]slices?"),
@@ -700,8 +709,35 @@ def check_generic_templates():
         impl_md = os.path.join(skills_dir, "implementer", "SKILL.md")
         if os.path.isfile(impl_md):
             impl_txt = read_text(impl_md)
-            for needle in ("End-to-End Output Ownership", "Mechanical Resolution"):
+            for needle in (
+                "End-to-End Output Ownership",
+                "Mechanical Resolution",
+                "isolationMode: single",
+            ):
                 check(needle in impl_txt, f"missing {needle!r} in {rel(impl_md)}")
+
+        inv_md = os.path.join(skills_dir, "investigator", "SKILL.md")
+        if os.path.isfile(inv_md):
+            inv_txt = read_text(inv_md)
+            for needle in (
+                "modified + planned net-new",
+                "raw file bodies",
+                "broad or large-file reads",
+            ):
+                check(needle in inv_txt, f"missing {needle!r} in {rel(inv_md)}")
+            check(
+                "broad unverified surfaces" not in inv_txt,
+                f"stale 'broad unverified surfaces' wording must not remain in {rel(inv_md)}",
+            )
+
+        cmd_md = os.path.join(skills_dir, "commander", "SKILL.md")
+        if os.path.isfile(cmd_md):
+            cmd_txt = read_text(cmd_md)
+            for needle in (
+                "broad or large-file reads",
+                "only when `> 16` files + `>= 2` independent domains",
+            ):
+                check(needle in cmd_txt, f"missing {needle!r} in {rel(cmd_md)}")
 
         auditor_md = os.path.join(skills_dir, "auditor", "SKILL.md")
         if os.path.isfile(auditor_md):
@@ -734,6 +770,11 @@ def check_generic_templates():
                 "structured verdict-only",
                 "restate the Goal in your own words",
                 "measure the blast radius",
+                "modified + planned net-new",
+                "isolationMode: single",
+                "grows beyond `Single` bounds mid-run",
+                "only for `17-30` files with `2-3` domains",
+                "only when `> 16` files + `>= 2` independent domains",
                 "- Budget Profile:",
                 "- Sealed Backend:",
                 "- Scale Defaults Deviation:",
@@ -762,6 +803,7 @@ def check_generic_templates():
             for label, pat in (
                 ("economy 1-16 files threshold", r"1-16`?\s+files"),
                 ("economy 17-30 files threshold", r"17-30`?\s+files"),
+                ("1-lane sequential isolationMode: single", r"1-lane`?\s+sequential[^\n]*isolationMode:\s*single"),
                 ("full 11-20 threshold", r"11-20`?"),
                 ("full 21-30 threshold", r"21-30`?"),
                 ("min(independent domains, 3) lane cap", r"min\(independent domains,\s*3\)"),
@@ -2030,6 +2072,16 @@ def check_presets_docs_and_schema():
                 not m_diag_cjk,
                 f"non-English CJK text ({m_diag_cjk.group(0) if m_diag_cjk else ''}) forbidden in {rel_diag}",
             )
+            if rel_diag == "docs/assets/routing-matrix.drawio.png":
+                for diag_needle in (
+                    "modified + planned net-new",
+                    "1-lane sequential",
+                    "Isolation: single",
+                ):
+                    check(
+                        diag_needle in mx_xml,
+                        f"{rel_diag} embedded mxfile missing {diag_needle!r}",
+                    )
 
     # tasks.schema.json & handoff.md integrity
     tasks_schema_path = os.path.join(repo_root, "templates/generic/skills/commander/references/tasks.schema.json")
