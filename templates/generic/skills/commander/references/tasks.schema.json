@@ -90,7 +90,7 @@
       "type": "string",
       "enum": ["economy", "full"],
       "default": "economy",
-      "description": "Token/parallelism budget profile independent of model presets per model-routing.md & commander/references/swarm-routing.md (economy default: single-model bias, 0-1 investigator, 1-pass consolidated Sealed Independent Audit, R2+ Delta Re-check, no per-PR auto mutation; full: up to 3 lanes, 2-stage defense, diff-scoped auto mutation, R2+ Full Re-audit)."
+      "description": "Token/parallelism budget profile independent of model presets per model-routing.md & commander/references/swarm-routing.md (economy default: Single for light existing edits / 1-lane bounded Waves for net-new code, 0-1 map-only investigator, 1-pass consolidated Sealed Independent Audit, R2+ Delta Re-check, no per-PR auto mutation; full: up to 3 lanes, 2-stage defense, diff-scoped auto mutation, R2+ Full Re-audit)."
     },
     "role": {
       "type": "string",
@@ -225,7 +225,7 @@
         "wave": {
           "type": "integer",
           "minimum": 0,
-          "description": "Execution wave index (0 for shared contract/SSOT lock, 1+ for parallel disjoint-scope lanes)."
+          "description": "Execution wave index (0 for shared contract/SSOT lock, 1+ for bounded sequential [isolationMode: single] or parallel disjoint-scope vertical-slice lanes)."
         },
         "constraints": {
           "type": "array",

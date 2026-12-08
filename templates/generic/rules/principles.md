@@ -29,7 +29,7 @@ Shared platform- and model-agnostic constitution across all workspaces. Check ea
 
 ## Development Flow (2-Stage `lamp` Hub)
 
-1. **Stage 1 — Execution Brief (`lamp`)**: Restate Goal (1-3 sentences, no implementation steps), define `scope`, `check`, `Todo (N items)`, PR Split Gate (`> 30` files or `>= 4` domains), and Stage 2 mode (`Contract-only` | `Single` [default] | `Swarm`). Confirm once at entry for unplanned requests (pass straight through only for approved `/plan`, clear single bug fix, or explicit "execute as-is").
+1. **Stage 1 — Execution Brief (`lamp`)**: Restate Goal (1-3 sentences, no implementation steps), define `scope`, `check`, `Todo (N items)`, PR Split Gate (`> 30` files or `>= 4` domains), and Stage 2 mode (`Contract-only` | `Single` [light existing edits] | `Swarm` [default for net-new features/code]). Confirm once at entry for unplanned requests (pass straight through only for approved `/plan`, clear single bug fix, or explicit "execute as-is").
 2. **Implementation & Phased Verification**: `Single` uses parent as sole writer (never self-audits); `Swarm` follows `commander/references/swarm-routing.md`. Run full `AGENTS.md` verification after initial integration and before final gate (fast checks during fix loops; `attempts >= 5` cap; unmodified Execution Proof with `rtk --tee` when RTK is installed).
 3. **Consolidated Sealed Independent Audit (`model-routing.md` + `AUDIT.md`)**: Run once after primary verification passes per `model-routing.md` risk tiers (localized `economy` R2+ uses **Delta Re-check**; max 3 rounds). Transition to `done` only when `evidenceAttached == true`.
 
