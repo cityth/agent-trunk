@@ -275,7 +275,7 @@ PY
     cp -R "$item" "$neg_repo/"
   done
   rm -f "$neg_repo/templates/generic/presets/catalog.tsv"
-  python3 - "$neg_repo/templates/generic/skills/commander/references/tasks.schema.json" "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" <<'PY'
+  python3 - "$neg_repo/templates/generic/skills/commander/references/tasks.schema.json" "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" <<'PY'
 import json, sys
 p = sys.argv[1]
 with open(p, "r", encoding="utf-8") as f:
@@ -303,6 +303,7 @@ with open(sys.argv[9], "w", encoding="utf-8") as f:
 with open(sys.argv[6], "r", encoding="utf-8") as f:
     agents_txt = f.read()
 agents_txt = agents_txt.replace("`README.ja.md`, `README.zh-CN.md`, `README.zh-TW.md`, `docs/**`; mirrors", "`README.zh-CN.md`, `README.zh-TW.md`, `docs/**`; mirrors", 1)
+agents_txt = agents_txt.replace(", `scripts/check-drift.sh`; mirrors", "; mirrors", 1)
 agents_txt = agents_txt.replace("- Audit-Exempt Paths: `README.md`", "- Audit-Exempt Paths: `scripts/**`, `README.md`", 1)
 with open(sys.argv[6], "w", encoding="utf-8") as f:
     f.write(agents_txt)
@@ -328,7 +329,13 @@ evo_txt += (
 )
 with open(sys.argv[11], "w", encoding="utf-8") as f:
     f.write(evo_txt)
+with open(sys.argv[12], "r", encoding="utf-8") as f:
+    roots_txt = f.read()
+roots_txt = roots_txt.replace("# Engineering Roots", "# Renamed Roots", 1)
+with open(sys.argv[12], "w", encoding="utf-8") as f:
+    f.write(roots_txt + "\n<!-- BEGIN agent-trunk managed rules -->\n")
 PY
+  printf -- '---\ntrigger: always_on\ndescription: extra\n---\n# Extra\n' > "$neg_repo/templates/generic/rules/extra.md"
   printf '<svg/>' > "$neg_repo/docs/assets/architecture.svg"
   printf 'not-a-png' > "$neg_repo/docs/assets/architecture.drawio.png"
 
@@ -347,7 +354,12 @@ PY
   grep -qF "legacy economy 'Internal \`auditor\` 1 pass' must not remain in Tier 0 row" <<<"$output"
   grep -qF "AUDIT.md Criterion 6 must treat AGENTS.md path-conditioned skips as legitimate verification" <<<"$output"
   grep -qF "root AGENTS.md Fast Path paths ['README.md', 'README.zh-CN.md', 'README.zh-TW.md', 'docs/**'] must mirror ci.yml doc-only skip" <<<"$output"
+  grep -qF "root AGENTS.md Prompt/Drift Fast Path paths" <<<"$output"
+  grep -qF "must mirror ci.yml prompt/drift scope" <<<"$output"
   grep -qF "root AGENTS.md Audit-Exempt Paths ['README.ja.md', 'README.md', 'README.zh-CN.md', 'README.zh-TW.md', 'docs/**', 'scripts/**'] must be a non-empty subset" <<<"$output"
+  grep -qF "public rules mismatch:" <<<"$output"
+  grep -qF "missing '# Engineering Roots' in templates/generic/rules/roots.md" <<<"$output"
+  grep -qF "templates/generic/rules/roots.md must not contain reserved managed rules BEGIN/END markers" <<<"$output"
   grep -qF "templates/generic/AGENTS.md missing '## Audit Scope' section" <<<"$output"
   grep -qF "must be 0 subagents in templates/generic/skills/lamp/SKILL.md" <<<"$output"
   grep -qF "README.md must not reintroduce inline Mermaid diagram replaced by .drawio.png" <<<"$output"

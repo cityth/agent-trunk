@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      run_tests: ${{ steps.scope.outputs.run_tests }}
+      test_scope: ${{ steps.scope.outputs.test_scope }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,32 +53,48 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          # Only skip test suites when a PR touches exclusively README.md, README.ja.md, README.zh-CN.md, README.zh-TW.md, or docs/**;
-          # templates/**/*.md, AGENTS.md and AUDIT.md are asserted by tests.
-          run_tests=true
+          # Three fail-closed scopes:
+          #   none  : doc-only PRs (skip linux & windows test jobs)
+          #   drift : doc-only + prompt/rules/skills/check-drift.sh PRs (run linux C-05 only; skip windows)
+          #   full  : any installer, hook, preset, provider-template, test, or CI change (full linux & windows)
+          test_scope=full
           if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
             if git rev-parse --verify "${BASE_SHA}^{commit}" >/dev/null 2>&1 \
                && git rev-parse --verify "${HEAD_SHA}^{commit}" >/dev/null 2>&1; then
               has_files=false
               non_doc=false
+              non_drift=false
               while IFS= read -r -d '' path; do
                 has_files=true
                 case "$path" in
+                  # doc-only test-scope skip
                   README.md|README.ja.md|README.zh-CN.md|README.zh-TW.md|docs/*) ;;
-                  *) non_doc=true; break ;;
+                  # prompt/drift test-scope (C-05 only)
+                  AGENTS.md|AUDIT.md|.agents/rules/*|templates/generic/AGENTS.md|templates/generic/AUDIT.md|templates/generic/rules/*|templates/generic/skills/*|scripts/check-drift.sh)
+                    non_doc=true
+                    ;;
+                  *)
+                    non_doc=true
+                    non_drift=true
+                    break
+                    ;;
                 esac
               done < <(git -c core.quotepath=false diff --no-renames -z --name-only "${BASE_SHA}...${HEAD_SHA}")
-              if [ "$has_files" = true ] && [ "$non_doc" = false ]; then
-                run_tests=false
+              if [ "$has_files" = true ]; then
+                if [ "$non_doc" = false ]; then
+                  test_scope=none
+                elif [ "$non_drift" = false ]; then
+                  test_scope=drift
+                fi
               fi
             fi
           fi
-          echo "run_tests=$run_tests" >> "$GITHUB_OUTPUT"
-          echo "run_tests=$run_tests"
+          echo "test_scope=$test_scope" >> "$GITHUB_OUTPUT"
+          echo "test_scope=$test_scope"
 
   linux:
     needs: gitleaks
-    if: needs.gitleaks.outputs.run_tests == 'true'
+    if: needs.gitleaks.outputs.test_scope != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -86,13 +102,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Bash drift-sensor suite (C-05)
+        if: needs.gitleaks.outputs.test_scope == 'drift'
+        run: bash tests/run_bash.sh --filter '^C-05:' tests/core.bats
+
       - name: Bash suites
+        if: needs.gitleaks.outputs.test_scope != 'drift'
         run: bash tests/run_bash.sh
 
   windows:
-    # Runs in parallel with linux once gitleaks/actionlint/drift-sensor pass; skipped on doc-only PRs.
+    # Runs in parallel with linux once gitleaks/actionlint/drift-sensor pass; skipped on doc-only and prompt/drift PRs.
     needs: gitleaks
-    if: needs.gitleaks.outputs.run_tests == 'true'
+    if: needs.gitleaks.outputs.test_scope != 'none' && needs.gitleaks.outputs.test_scope != 'drift'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:

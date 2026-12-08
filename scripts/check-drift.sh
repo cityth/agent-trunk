@@ -116,20 +116,80 @@ def check_agents_md():
                 f"{rel_path} missing '- Fast Path (' line under Verification Commands",
             )
 
-    # Root Fast Path / Audit-Exempt Paths must mirror the ci.yml doc-only test-scope skip.
+    # Root Fast Path, Prompt/Drift Fast Path, and Audit-Exempt Paths must mirror ci.yml test scopes.
     ci_path = os.path.join(repo_root, ".github/workflows/ci.yml")
     root_agents = os.path.join(repo_root, "AGENTS.md")
     check(os.path.isfile(ci_path), "missing .github/workflows/ci.yml")
     if os.path.isfile(ci_path) and os.path.isfile(root_agents):
-        m_case = re.search(r"^\s*((?:[\w./*-]+\|)*[\w./*-]+)\)\s*;;\s*$", read_text(ci_path), re.MULTILINE)
-        check(bool(m_case), "ci.yml doc-only test-scope case pattern not found")
-        ci_docs = {p[:-1] + "**" if p.endswith("/*") else p for p in m_case.group(1).split("|")} if m_case else set()
+        ci_txt = read_text(ci_path)
+        m_doc_case = re.search(
+            r"^\s*#\s*doc-only test-scope skip\n\s*((?:[\w./*-]+\|)*[\w./*-]+)\)\s*;;\s*$",
+            ci_txt,
+            re.MULTILINE,
+        )
+        check(bool(m_doc_case), "ci.yml doc-only test-scope case pattern not found")
+        ci_docs = (
+            {p[:-1] + "**" if p.endswith("/*") else p for p in m_doc_case.group(1).split("|")}
+            if m_doc_case
+            else set()
+        )
+        m_drift_case = re.search(
+            r"^\s*#\s*prompt/drift test-scope[^\n]*\n\s*((?:[\w./*-]+\|)*[\w./*-]+)\)\s*$",
+            ci_txt,
+            re.MULTILINE,
+        )
+        check(bool(m_drift_case), "ci.yml prompt/drift test-scope case pattern not found")
+        ci_drift = (
+            {p[:-1] + "**" if p.endswith("/*") else p for p in m_drift_case.group(1).split("|")}
+            if m_drift_case
+            else set()
+        )
+        check(
+            "bash tests/run_bash.sh --filter '^C-05:' tests/core.bats" in ci_txt,
+            "ci.yml prompt/drift scope must run targeted C-05 drift-sensor test",
+        )
+        check(
+            ci_drift.isdisjoint(ci_docs),
+            f"ci.yml prompt/drift scope {sorted(ci_drift & ci_docs)} must not duplicate doc-only paths",
+        )
+        unsafe_drift = sorted(
+            p
+            for p in ci_drift
+            if p.startswith(
+                (
+                    "install.",
+                    "setup.",
+                    "templates/generic/hooks",
+                    "templates/generic/presets",
+                    "tests/",
+                    ".github/",
+                )
+            )
+            or (p.startswith("scripts/") and p != "scripts/check-drift.sh")
+            or (p.startswith(".agents/") and not p.startswith(".agents/rules/"))
+            or (p.startswith("templates/") and not p.startswith("templates/generic/"))
+            or p in ("templates/generic/**", "templates/generic/*", "*", "**")
+        )
+        check(
+            not unsafe_drift,
+            f"ci.yml prompt/drift scope must not include installer/hook/preset/test/CI paths: {unsafe_drift}",
+        )
         agents_txt = read_text(root_agents)
         m_fast = re.search(r"^- Fast Path \(([^)]*)\)", agents_txt, re.MULTILINE)
         fast_paths = set(re.findall(r"`([^`]+)`", m_fast.group(1).split(";")[0])) if m_fast else set()
         check(
             fast_paths == ci_docs,
             f"root AGENTS.md Fast Path paths {sorted(fast_paths)} must mirror ci.yml doc-only skip {sorted(ci_docs)}",
+        )
+        m_prompt_fast = re.search(r"^- Prompt/Drift Fast Path \(([^)]*)\)", agents_txt, re.MULTILINE)
+        prompt_fast_paths = (
+            set(re.findall(r"`([^`]+)`", m_prompt_fast.group(1).split(";")[0]))
+            if m_prompt_fast
+            else set()
+        )
+        check(
+            prompt_fast_paths == ci_drift,
+            f"root AGENTS.md Prompt/Drift Fast Path paths {sorted(prompt_fast_paths)} must mirror ci.yml prompt/drift scope {sorted(ci_drift)}",
         )
         m_exempt = re.search(r"^- Audit-Exempt Paths: ([^(\n]*)", agents_txt, re.MULTILINE)
         exempt_paths = set(re.findall(r"`([^`]+)`", m_exempt.group(1))) if m_exempt else set()
@@ -205,6 +265,7 @@ def check_audit_md():
 # ------------------------------------------------------------------------------
 # 3. templates/generic/ neutrality, line budgets, CLI-pipe guard & structure
 # ------------------------------------------------------------------------------
+EXPECTED_RULES = sorted(["principles.md", "model-routing.md", "roots.md"])
 EXPECTED_SKILLS = sorted(
     [
         "auditor",
@@ -285,6 +346,13 @@ DEFAULT_SKILL_LINE_CAP = 150
 
 def check_generic_templates():
     rules_dir = os.path.join(repo_root, "templates/generic/rules")
+    check(os.path.isdir(rules_dir), "missing templates/generic/rules")
+    if os.path.isdir(rules_dir):
+        actual_rules = sorted(os.listdir(rules_dir))
+        check(
+            actual_rules == EXPECTED_RULES,
+            f"public rules mismatch: actual={actual_rules}, expected={EXPECTED_RULES}",
+        )
     for rule in ("principles", "model-routing", "roots"):
         rule_path = os.path.join(rules_dir, f"{rule}.md")
         check(os.path.isfile(rule_path), f"missing rule: {rel(rule_path)}")
@@ -305,9 +373,9 @@ def check_generic_templates():
 
     if os.path.isdir(rules_dir):
         for fname in sorted(os.listdir(rules_dir)):
-            if not fname.endswith(".md"):
-                continue
             rfull = os.path.join(rules_dir, fname)
+            if not fname.endswith(".md") or not os.path.isfile(rfull):
+                continue
             rtxt_raw = read_text(rfull)
             line_count = len(rtxt_raw.splitlines())
             char_count = len(rtxt_raw)
@@ -321,11 +389,21 @@ def check_generic_templates():
                 char_count <= char_cap,
                 f"{rel(rfull)} exceeds always_on character-count budget ({char_count} > {char_cap} chars)",
             )
+            check(
+                "<!-- BEGIN agent-trunk managed rules -->" not in rtxt_raw
+                and "<!-- END agent-trunk managed rules -->" not in rtxt_raw,
+                f"{rel(rfull)} must not contain reserved managed rules BEGIN/END markers",
+            )
+            check(
+                "Model Map:" not in rtxt_raw and "Model Preset:" not in rtxt_raw,
+                f"{rel(rfull)} must not embed 'Model Map:' or 'Model Preset:' headers in always-on rules",
+            )
 
     principles_path = os.path.join(rules_dir, "principles.md")
     if os.path.isfile(principles_path):
         ptxt = read_text(principles_path)
         for needle in (
+            "# agent-trunk Core Principles",
             "End-to-End Output Ownership",
             "Mechanical Resolution",
             "Prompt-to-Sensor Offloading",
@@ -352,6 +430,7 @@ def check_generic_templates():
     if os.path.isfile(roots_path):
         rootstxt = read_text(roots_path)
         for needle in (
+            "# Engineering Roots",
             "## Testing Discipline",
             "external boundary contracts",
             "auth/security boundaries",
@@ -369,6 +448,7 @@ def check_generic_templates():
             f"stale '`Single` is the `economy` default' bias must not remain in {rel(routing_path)}",
         )
         for needle in (
+            "# Model Routing Constitution",
             "## Four Authority Invariants",
             "commander/references/swarm-routing.md",
             "attempts >= 5",
