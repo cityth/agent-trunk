@@ -343,6 +343,10 @@ def check_generic_templates():
             "lamp/references/stage1-interop.md",
         ):
             check(needle in ptxt, f"missing {needle!r} in {rel(principles_path)}")
+        check(
+            "`Single` [default]" not in ptxt,
+            f"stale '`Single` [default]' bias must not remain in {rel(principles_path)}",
+        )
 
     roots_path = os.path.join(rules_dir, "roots.md")
     if os.path.isfile(roots_path):
@@ -360,6 +364,10 @@ def check_generic_templates():
     routing_path = os.path.join(rules_dir, "model-routing.md")
     if os.path.isfile(routing_path):
         rtxt = read_text(routing_path)
+        check(
+            "`Single` is the `economy` default" not in rtxt,
+            f"stale '`Single` is the `economy` default' bias must not remain in {rel(routing_path)}",
+        )
         for needle in (
             "## Four Authority Invariants",
             "commander/references/swarm-routing.md",
@@ -584,7 +592,10 @@ def check_generic_templates():
                     ("economy 1-16 files threshold", r"1-16`?\s+files"),
                     ("economy 17-30 files threshold", r"17-30`?\s+files"),
                     ("modified + planned net-new sizing", r"modified \+ planned net-new"),
+                    ("binary light existing-code edits Single gate", r"light existing-code edits only"),
+                    ("binary MECE-bounded net-new feature/code Swarm 1-lane gate", r"`1-16` files \(`1-3` domains\) with \*\*any net-new feature / new implementation code\*\*[^\n]*OR `17-30` files \(`1-3` domains\)"),
                     ("1-lane sequential isolationMode: single path", r"1-lane`?\s+sequential[^\n]*isolationMode:\s*single"),
+                    ("bounded Waves fresh implementer per Wave", r"bounded Waves[^\n]*fresh `implementer` per Wave"),
                     ("economy 2-lane > 16 / 17-30 files floor", r"optional max `?2`? parallel lanes only for `?17-30`? files"),
                     ("full 1-10 files MECE row without ctx-pressure exclusion", r"\|\s*`1-10`\s+files\s+\(`1-3`\s+domains\),\s+OR\s+`11-30`\s+files"),
                     ("full 1-10 files threshold", r"1-10`?\s+files"),
@@ -604,6 +615,10 @@ def check_generic_templates():
             check(
                 "broad unverified surfaces" not in srtxt,
                 f"stale 'broad unverified surfaces' wording must not remain in {rel(swarm_routing_path)}",
+            )
+            check(
+                "heavy net-new" not in srtxt,
+                f"subjective 'heavy net-new' gate must not remain in {rel(swarm_routing_path)}",
             )
             for label, pat in (
                 ("2-4x token parallelization tradeoff", r"2-4x token"),
@@ -736,6 +751,7 @@ def check_generic_templates():
             for needle in (
                 "broad or large-file reads",
                 "only when `> 16` files + `>= 2` independent domains",
+                "fresh `implementer` per Wave",
             ):
                 check(needle in cmd_txt, f"missing {needle!r} in {rel(cmd_md)}")
 
@@ -771,7 +787,9 @@ def check_generic_templates():
                 "restate the Goal in your own words",
                 "measure the blast radius",
                 "modified + planned net-new",
+                "light existing-code edits only",
                 "isolationMode: single",
+                "fresh `implementer` per Wave",
                 "grows beyond `Single` bounds mid-run",
                 "only for `17-30` files with `2-3` domains",
                 "only when `> 16` files + `>= 2` independent domains",
@@ -796,6 +814,11 @@ def check_generic_templates():
                 "existing suite only",
             ):
                 check(needle in txt, f"missing {needle!r} in {rel(lamp_md)}")
+            for stale in ("Single (default)", "Single *(default)*", "heavy net-new"):
+                check(
+                    stale not in txt,
+                    f"stale {stale!r} bias must not remain in {rel(lamp_md)}",
+                )
             check(
                 bool(re.search(r"vertical-slice\*{0,2}\s+lane default", txt)),
                 f"missing vertical-slice lane default in {rel(lamp_md)}",
@@ -2075,13 +2098,60 @@ def check_presets_docs_and_schema():
             if rel_diag == "docs/assets/routing-matrix.drawio.png":
                 for diag_needle in (
                     "modified + planned net-new",
+                    "1-16f (1-3d) with net-new feature/code",
                     "1-lane sequential",
+                    "bounded Waves",
                     "Isolation: single",
                 ):
                     check(
                         diag_needle in mx_xml,
                         f"{rel_diag} embedded mxfile missing {diag_needle!r}",
                     )
+                check(
+                    "heavy net-new" not in mx_xml,
+                    f"{rel_diag} embedded mxfile must not retain subjective 'heavy net-new' gate",
+                )
+            elif rel_diag == "docs/assets/harness-flow.drawio.png":
+                for diag_needle in (
+                    "LIGHT EXISTING EDITS",
+                    "1-LANE NET-NEW / PARALLEL",
+                    "single (1-lane seq)",
+                ):
+                    check(
+                        diag_needle in mx_xml,
+                        f"{rel_diag} embedded mxfile missing {diag_needle!r}",
+                    )
+                for stale_diag in ("1x DEFAULT LANE", "2-4x HEAVY HARNESS"):
+                    check(
+                        stale_diag not in mx_xml,
+                        f"{rel_diag} embedded mxfile must not retain stale {stale_diag!r}",
+                    )
+            elif rel_diag == "docs/assets/architecture.drawio.png":
+                for diag_needle in (
+                    "Light Edits: Single + economy + host-default",
+                    "Swarm 1-lane bounded Waves",
+                ):
+                    check(
+                        diag_needle in mx_xml,
+                        f"{rel_diag} embedded mxfile missing {diag_needle!r}",
+                    )
+                check(
+                    "1x Default:" not in mx_xml,
+                    f"{rel_diag} embedded mxfile must not retain stale '1x Default:'",
+                )
+            elif rel_diag == "docs/assets/landscaper-swarm.drawio.png":
+                for diag_needle in (
+                    "Wave 1+ (Bounded / Parallel): single (1-lane seq)",
+                    "1x / 1-lane bias",
+                ):
+                    check(
+                        diag_needle in mx_xml,
+                        f"{rel_diag} embedded mxfile missing {diag_needle!r}",
+                    )
+                check(
+                    "Wave 1+ (Parallel):" not in mx_xml,
+                    f"{rel_diag} embedded mxfile must not retain stale 'Wave 1+ (Parallel):'",
+                )
 
     # tasks.schema.json & handoff.md integrity
     tasks_schema_path = os.path.join(repo_root, "templates/generic/skills/commander/references/tasks.schema.json")
@@ -2094,6 +2164,16 @@ def check_presets_docs_and_schema():
         check(
             schema.get("$schema") == "https://json-schema.org/draft/2020-12/schema",
             "tasks.schema.json unexpected $schema",
+        )
+        bp_desc = schema.get("$defs", {}).get("budgetProfile", {}).get("description", "")
+        check(
+            "single-model bias" not in bp_desc and "1-lane bounded Waves" in bp_desc,
+            "tasks.schema.json budgetProfile description must align with 1-lane bounded Waves (no single-model bias)",
+        )
+        wave_desc = schema.get("$defs", {}).get("task", {}).get("properties", {}).get("wave", {}).get("description", "")
+        check(
+            "isolationMode: single" in wave_desc,
+            "tasks.schema.json wave description must include bounded sequential [isolationMode: single] Waves",
         )
         defs = schema.get("$defs")
         check(isinstance(defs, dict) and bool(defs), "tasks.schema.json missing $defs")
