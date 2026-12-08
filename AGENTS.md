@@ -10,7 +10,8 @@ Project-specific map for `agent-trunk` (the model-agnostic trunk repository for 
 - Keep root `AUDIT.md` and `templates/generic/AUDIT.md` byte-for-byte identical.
 
 ## Verification Commands (run top-to-bottom in primary verification)
-- Fast Path (diff only touches `README.md`, `README.ja.md`, `README.zh-CN.md`, `README.zh-TW.md`, `docs/**`; mirrors `ci.yml` test-scope skip): run static, secret & drift checks only; skip BATS & Pester suites.
+- Fast Path (diff only touches `README.md`, `README.ja.md`, `README.zh-CN.md`, `README.zh-TW.md`, `docs/**`; mirrors `ci.yml` `test_scope=none`): run static, secret & drift checks only; skip BATS & Pester suites.
+- Prompt/Drift Fast Path (diff only touches Fast Path paths plus `AGENTS.md`, `AUDIT.md`, `.agents/rules/**`, `templates/generic/AGENTS.md`, `templates/generic/AUDIT.md`, `templates/generic/rules/**`, `templates/generic/skills/**`, `scripts/check-drift.sh`; mirrors `ci.yml` `test_scope=drift`): run static, secret & drift checks plus `bash tests/run_bash.sh --filter '^C-05:' tests/core.bats`; skip remaining BATS & Pester suites (still subject to Sealed Independent Audit).
 - Static, secret & drift checks:
   - `actionlint`
   - `gitleaks git --redact --no-banner .`
