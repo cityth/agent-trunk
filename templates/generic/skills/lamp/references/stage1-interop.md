@@ -1,6 +1,6 @@
 # Stage 1 Interoperability & Host-Native Protocol (On-Demand SSOT)
 
-On-demand, host- and model-agnostic interoperability contract for `lamp` Stage 1 and Stage 2. Zero external dependencies: `lamp` delegates UI widgets, context compaction, and transport to the active host while enforcing portable Trunk invariants across every environment. Concrete host capability mappings live outside `templates/generic/` in `docs/host-interop.md`.
+On-demand, host- and model-agnostic interoperability contract for `lamp` Stage 1 and Stage 2. Zero external dependencies: `lamp` delegates UI widgets, context compaction, model routing, and optional parallelism to the active host while enforcing portable Trunk invariants across every environment. Concrete host capability mappings live outside `templates/generic/` in `docs/host-interop.md`.
 
 ## Host-Native Interactive Question Protocol
 
@@ -8,7 +8,7 @@ Use this zero-dependency protocol whenever Stage 1 (or an entry gate) requires u
 
 1. **Priority 1 — Native Structured Question Tool**:
    - When the active host and mode expose a native structured question tool AND the session is interactive (not headless, automated cloud/background run, or nested subagent), invoke it directly.
-   - Ask only genuine user decisions (requirements ambiguity, design tradeoffs, scope or PR split, Stage 2 mode). Never ask for facts derivable from the codebase or trivial yes/no checks.
+   - Ask only genuine user decisions (requirements ambiguity, design tradeoffs, scope or PR split). Never ask for facts derivable from the codebase or trivial yes/no checks.
    - Keep each batch tight: `1-3` questions per turn, `2-4` concise options per question, with the **recommended option listed first**. Rely on the host UI's built-in `Other` / free-text input rather than adding a duplicate write-in option.
 2. **Priority 2 — Sequential 1-Question-Per-Turn Fallback**:
    - When no structured question tool is available or enabled in the current mode — or when a native tool call fails due to mode or surface restrictions — ask **strictly ONE question per turn** with short numbered options (recommended option first) and wait for the reply.
@@ -27,18 +27,18 @@ Host UI slash commands (such as `/plan`, deep-interview commands, and context co
 
 ## External Skill Chaining Contract
 
-`lamp` may discover and load any host-installed external skill (`SKILL.md`) on demand during Stage 1 or Stage 2 (`Single` parent or `Swarm` `investigator` / `implementer` seats). Four rules are mandatory:
+`lamp` may discover and load any host-installed external skill (`SKILL.md`) on demand during Stage 1 or Stage 2. Four rules are mandatory:
 
 1. **Native Discovery & On-Demand Load**: Discover and read external `SKILL.md` files through the host's native skill lookup or file read without hardcoding host-specific paths.
 2. **Trunk Invariants Remain Non-Negotiable**: External skills extend domain capability only. They never override `principles.md` safety boundaries, `model-routing.md` Four Authority Invariants, unmodified Execution Proof, or pre-completion Sealed Independent Audit (`AUDIT.md`).
-3. **Structured Result Ingestion**: Distill external skill findings or outputs into Stage 1 Execution Brief fields (`Goal` / `scope` / `check` / `Todo`) or Stage 2 `handoff.md` Evidence Packet facts (`path:line` citations) before resuming the `lamp` lifecycle.
-4. **No Authority Escalation**: External skills invoked during exploration or implementation cannot self-audit, transition tasks to `done`, or mutate `~/.agent-trunk/state/`.
+3. **Structured Result Ingestion**: Distill external skill findings or outputs into Stage 1 Execution Brief fields (`Goal` / `scope` / `check` / `Todo`) or compact `path:line` evidence before resuming the `lamp` lifecycle.
+4. **No Authority Escalation**: External skills invoked during exploration or implementation cannot self-audit or bypass the pre-completion Sealed Independent Audit gate.
 
 ## Trunk vs. Host Responsibility Boundary
 
-Keep host UX and portable engineering governance cleanly separated:
+Keep host UX/orchestration and portable engineering governance cleanly separated:
 
 | Layer | Responsibilities |
 | --- | --- |
-| **Defer to Host** | Interactive modal/TUI question widgets, context compaction and clearing, native read-only planning and deep-interview UX, platform sandbox/worktree/subagent/ACP transport, and default model selection under `host-default` |
-| **Owned by Trunk** | Cross-host portable rules, skills, and overlay sync; Stage 1 Execution Brief and PR Split Gate; deterministic physical shell guards and zero-token hooks; unmodified Execution Proof and Same-PR Mechanical Resolution; pre-completion Sealed Independent Audit (`AUDIT.md`); lineage-wide `attempts >= 5` escalation cap; and `evolution/backlog.md` persistence |
+| **Defer to Host** | Interactive modal/TUI question widgets, context compaction and clearing, native read-only planning and deep-interview UX, planner/executor model routing (orchestrator) and optional parallel execution under `host-default`, and platform sandbox/worktree/subagent/ACP transport |
+| **Owned by Trunk** | Cross-host portable rules, 4 core skills, and overlay sync; Stage 1 Execution Brief and PR Split Gate; deterministic physical shell guards and zero-token hooks; unmodified Execution Proof and Same-PR Mechanical Resolution; board-external pre-completion Sealed Independent Audit (`AUDIT.md`); `attempts >= 5` stop cap; and `evolution/backlog.md` persistence |

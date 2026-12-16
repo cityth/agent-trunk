@@ -30,9 +30,9 @@ Notes on interactive handoff:
 | **Interactive Questions** | Native modal/TUI question widgets and free-text `Other` input | Decision-only question discipline (`1-3` questions, `2-4` options, recommended first) and sequential 1-question fallback |
 | **Planning & Context Hygiene** | Native `/plan` / deep-interview UX, `/compact` / `/compress` / `/clear` | Stage 1 Execution Brief (`Goal`, `scope`, `check`, `Todo`), PR Split Gate, and frictionless downstream plan intake |
 | **External Skills** | Native skill discovery, indexing, and slash invocation | External Skill Chaining Contract (on-demand load, structured ingestion, non-override of Trunk invariants) |
-| **Execution & Model Transport** | Sandbox, worktree/subagent runtime, ACP transport, default model under `host-default` | Four Authority Invariants, hybrid isolation policy, `budgetProfile`, optional on-demand `~/.agent-trunk/model-map.md` |
+| **Execution & Model Routing** | Sandbox, planner/executor orchestrator routing, optional parallel execution (`/swarm` etc.), worktree/subagent runtime, ACP transport under `host-default` | Entry-before-parallel discipline (Stage 1 before host `/swarm`), board-external Sealed Independent Audit isolation, optional on-demand `~/.agent-trunk/model-map.md` |
 | **Safety & Verification** | Host permission prompts and hook execution harness | Deterministic physical shell guards (`guard-shell.{sh,ps1}`), Gitleaks hook, unmodified Execution Proof, Same-PR Mechanical Resolution |
-| **Audit, Escalation & Evolution** | Fresh non-forked session / multi-vendor subagent launch | Consolidated Sealed Independent Audit (`AUDIT.md`), `attempts >= 5` cap, `STATE.md`, and `evolution/backlog.md` + `stop-backlog.{sh,ps1}` |
+| **Audit, Stop Cap & Evolution** | Fresh non-forked session / multi-vendor subagent launch | Consolidated board-external Sealed Independent Audit (`AUDIT.md`, Tier 1 light / Tier 2 heavy fallback), `attempts >= 5` cap, `STATE.md`, and `evolution/backlog.md` + `stop-backlog.{sh,ps1}` |
 
 ## Multi-Cloud Bootstrap Entrypoints
 

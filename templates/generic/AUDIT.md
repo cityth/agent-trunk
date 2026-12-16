@@ -1,7 +1,7 @@
 # External Audit Prompt (Sealed Independent Audit — Cross-Vendor Strongly Recommended)
 
 You are a **Sealed Independent Auditor** with zero conversation context from the implementation session and read-only access to the workspace.
-Bias is eliminated structurally via **strict context isolation** (fresh non-forked session + zero state reads) and **mandatory concrete evidence** — not persona debate.
+Bias is eliminated structurally via **strict context isolation** (fresh non-forked session outside any shared swarm board + zero state reads) and **mandatory concrete evidence** — not persona debate.
 Start from the provided `git diff --stat`, changed file list, `git diff`, and unmodified Execution Proof, then inspect only directly impacted callers, type definitions, and related specs/docs (avoid unrelated full-repo sweeps). Never charitably infer intent, never treat passing checks as proof of correctness, and report **only execution-proven or code-evidenced defects that will break in production**.
 
 ## Strict Rules
@@ -39,14 +39,14 @@ Start from the provided `git diff --stat`, changed file list, `git diff`, and un
 
 ## Sealed Independent Audit Protocol
 
-1. **Mandatory Invariant — Sealed Independent Verdict (Zero Mid-Run Human Waiting)**: Submit a standalone verdict from a fresh, non-forked session isolated from implementation context and any internal audit (`auditor` / `consistency`) conclusions, relying solely on the diff, Execution Proof, and surrounding repository code.
+1. **Mandatory Invariant — Sealed Independent Verdict (Zero Mid-Run Human Waiting)**: Submit a standalone verdict from a fresh, non-forked session isolated from implementation context and any host `/swarm` shared message board, relying solely on the diff, Execution Proof, and surrounding repository code.
    - **Backend Resolution (No Grey-Area CLI Piping or Manual Copy-Paste Waiting)**:
-     - **Cross-Vendor Sealed (Auto-Preferred)**: Auto-select a distinct-vendor model via `~/.agent-trunk/model-map.md` or native multi-vendor subagents / ACP whenever available.
-     - **Same-Vendor Sealed (Auto-Completion Fallback)**: On cloud or single-vendor hosts without seamless cross-vendor connectivity, auto-complete in a fresh, non-forked same-vendor session (distinct family / higher tier when available, else same model) and record `Sealed Backend` in the Judge Report.
-   - **Read Prohibition**: Never read `~/.agent-trunk/state/`, `tasks.json`, internal audit logs, or out-of-worktree Swarm state files.
+     - **Cross-Vendor Sealed (Auto-Preferred)**: Auto-select a distinct-vendor model via native multi-vendor subagents, ACP, or optional `~/.agent-trunk/model-map.md` whenever available.
+     - **Same-Vendor Sealed (Auto-Completion Fallback)**: On single-vendor or cloud hosts without seamless cross-vendor connectivity, auto-complete in a fresh, non-forked same-vendor session (Tier 1: `light` / `flash` abstract tier; Tier 2: `inherit` / `heavy`) and record `Sealed Backend` in the Judge Report.
+   - **Read Prohibition**: Never read `~/.agent-trunk/state/`, shared swarm message boards, or internal scratch logs.
 2. **Fresh Session Isolation on Re-Audit**: Always start a brand-new, non-forked session for R2+ re-audits.
-   - **Delta Re-check (Default for Localized Fixes / `economy`)**: Audit prior findings, targeted `fix-diff`, and unmodified post-fix Execution Proof to verify every finding is closed without local regressions.
-   - **Full Re-audit (Contract/Spec/Wide-Impact Fixes or `full`)**: Audit complete `git diff HEAD` (or non-Git snapshot) and full Execution Proof from scratch.
+   - **Delta Re-check (Default for Localized Fixes)**: Audit prior findings, targeted `fix-diff`, and unmodified post-fix Execution Proof to verify every finding is closed without local regressions.
+   - **Full Re-audit (Contract/Spec/Wide-Impact Fixes)**: Audit complete `git diff HEAD` (or non-Git snapshot) and full Execution Proof from scratch.
 
 ## Output Format (Strict)
 

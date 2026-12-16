@@ -2921,7 +2921,7 @@ render_catalog_preset_md() {
 
       print "# Model Map: `" pid "` (" p_label " " emdash " " p_price " per 1M in/out)"
       print ""
-      print "On-demand concrete model map for **Landscaper (Heavy Harness — internal `Swarm`)** and Sealed Independent Audit (" p_desc "). Stored at `~/.agent-trunk/model-map.md` and never injected into always-on target rules; invariants, escalation mechanics, and audit protocols live in `model-routing.md`, `principles.md`, `AUDIT.md`, and `commander/references/swarm-routing.md`."
+      print "On-demand concrete model map for Sealed Independent Audit and optional host overrides (" p_desc "). Stored at `~/.agent-trunk/model-map.md` and never injected into always-on target rules; invariants and audit protocols live in `model-routing.md`, `principles.md`, and `AUDIT.md`."
       print ""
       print "## Swarm Role Assignments"
       print ""

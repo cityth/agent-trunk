@@ -1960,7 +1960,7 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
         $selObj.dynOvfNull | Should -BeTrue
     }
 
-    It 'renders compact change counters (+3/=3 rules, +9/=9 skills, -1 auto-prune for legacy model-preset.md & bootstrap-harness), respects -Detail, and forces ASCII on NO_COLOR/TERM=dumb' {
+    It 'renders compact change counters (+3/=3 rules, +4/=4 skills, -1 auto-prune for legacy model-preset.md & bootstrap-harness), respects -Detail, and forces ASCII on NO_COLOR/TERM=dumb' {
         $t7Run = Join-Path $script:TmpRoot 't7-counters'
         $t7Home = Join-Path $t7Run 'home'
         $t7Git = Join-Path $t7Run 'gitconfig'
@@ -1968,16 +1968,16 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
         [System.IO.File]::WriteAllText($t7Git, '', $script:Utf8NoBom)
         $t7Env = New-IsolatedEnv -HomeDir $t7Home -GitCfg $t7Git
 
-        # 1. Fresh compact install: +3 model-agnostic rules, +9 skills, Deployment Changes, till-repo in Next Steps, no per-entry [link]/[copy]
+        # 1. Fresh compact install: +3 model-agnostic rules, +4 skills, Deployment Changes, till-repo in Next Steps, no per-entry [link]/[copy]
         $r1 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $t7Env
         $r1.ExitCode | Should -Be 0 -Because "stderr=$($r1.Stderr)"
-        Assert-AsciiDashboard -OutputText $r1.Stdout -ExpectedTokens @('Deployment Changes', 'antigravity', '+3', '+9', 'till-repo', 'Setup complete (targets: antigravity)')
+        Assert-AsciiDashboard -OutputText $r1.Stdout -ExpectedTokens @('Deployment Changes', 'antigravity', '+3', '+4', 'till-repo', 'Setup complete (targets: antigravity)')
         $r1.Stdout | Should -Not -Match '\[link\]|\[copy\]'
 
-        # 2. Idempotent re-run: =3 rules, =9 skills
+        # 2. Idempotent re-run: =3 rules, =4 skills
         $r2 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $t7Env
         $r2.ExitCode | Should -Be 0 -Because "stderr=$($r2.Stderr)"
-        Assert-AsciiDashboard -OutputText $r2.Stdout -ExpectedTokens @('=3', '=9')
+        Assert-AsciiDashboard -OutputText $r2.Stdout -ExpectedTokens @('=3', '=4')
         $r2.Stdout | Should -Not -Match '\[ok\]\s+/'
 
         # 3. Legacy bootstrap-harness -> till-repo AND legacy model-preset.md -> on-demand model-map.md auto-prune (-1 each)
@@ -2008,7 +2008,7 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
         (Test-Path -LiteralPath (Join-Path $skillsDir 'till-repo')) | Should -BeTrue
         $r3.Stdout | Should -Match '\[prune\]'
         $r3.Stdout | Should -Match '=3 -1'
-        $r3.Stdout | Should -Match '=9 -1'
+        $r3.Stdout | Should -Match '=4 -1'
 
         # 4. -Detail prints per-entry paths
         $r4 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Detail') -EnvMap $t7Env
@@ -2021,7 +2021,7 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
         New-Item -ItemType Directory -Path $emptyExtra -Force | Out-Null
         $rWarn = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-ExtraDir', $emptyExtra) -EnvMap $t7Env
         $rWarn.ExitCode | Should -Be 0 -Because "stderr=$($rWarn.Stderr)"
-        $rWarn.Stdout | Should -Match 'WARNING:'
+        $rWarn.Stdout | Should -Match 'No overlay subdirectories found in -ExtraDir:'
         Assert-AsciiDashboard -OutputText $rWarn.Stdout -Label 'Non-TTY warning + Dashboard' -ExpectedTokens @('antigravity')
 
         # 6. NO_COLOR=1 and TERM=dumb guarantee pure-ASCII UI state and PSStyle PlainText
