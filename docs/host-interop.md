@@ -20,16 +20,16 @@ Every row corresponds 1:1 to an ID in `scripts/targets/targets.tsv`.
 | `kiro` | None (uses `lamp` sequential 1-question-per-turn fallback) | `/plan`, `/spec`, `/compact`, `/goal`, `/hooks` | `~/.kiro/{steering/AGENTS.md,skills}` | Does not document `~/.agents/skills` |
 
 Notes on interactive handoff:
-- Host UI slash commands live in the host UI layer and cannot be invoked programmatically; `lamp` suggests upstream entry commands once when appropriate and ingests approved `/plan` or interview outputs directly into Stage 1.
+- Host UI slash commands live in the host UI layer and cannot be invoked programmatically; `lamp` may suggest optional upstream entry commands once when appropriate, while Stage 1's portable **Auto Deep Interview** runs natively on every host without depending on host-specific interview commands, and ingests approved `/plan` or interview outputs directly into Stage 1.
 - Whenever a native question tool is absent, disabled by mode (e.g., Codex Default mode, Copilot `--no-ask-user`), or running in a headless/subagent surface, `lamp` applies the sequential 1-question-per-turn fallback or documents explicit assumptions / emits an async `STATE.md` `decide` packet.
 
 ## Trunk vs. Host Responsibility Matrix
 
 | Domain | Handled by Host | Owned by `agent-trunk` Trunk |
 | --- | --- | --- |
-| **Interactive Questions** | Native modal/TUI question widgets and free-text `Other` input | Decision-only question discipline (`1-3` questions, `2-4` options, recommended first) and sequential 1-question fallback |
-| **Planning & Context Hygiene** | Native `/plan` / deep-interview UX, `/compact` / `/compress` / `/clear` | Stage 1 Execution Brief (`Goal`, `scope`, `check`, `Todo`), PR Split Gate, and frictionless downstream plan intake |
-| **External Skills** | Native skill discovery, indexing, and slash invocation | External Skill Chaining Contract (on-demand load, structured ingestion, non-override of Trunk invariants) |
+| **Interactive Questions** | Native modal/TUI question widgets and free-text `Other` input | Decision-only question discipline (`1-3` questions, `2-4` options, recommended first), sequential 1-question fallback, and vendor-agnostic multi-turn **Auto Deep Interview** on design-heavy work |
+| **Planning & Context Hygiene** | Optional native `/plan` / deep-interview UX, `/compact` / `/compress` / `/clear` | Stage 1 Execution Brief (`Goal`, `scope`, `check`, `Todo`), **Execution Topology** sizing, PR Split Gate, and frictionless downstream plan intake |
+| **External Skills** | Native skill discovery, indexing, and slash invocation | External Skill Chaining Contract (on-demand load, interactive loop completion, structured ingestion, non-override of Trunk invariants) |
 | **Execution & Model Routing** | Sandbox, planner/executor orchestrator routing, optional parallel execution (`/swarm` etc.), worktree/subagent runtime, ACP transport under `host-default` | Entry-before-parallel discipline (Stage 1 before host `/swarm`), board-external Sealed Independent Audit isolation, optional `auditModel` in `~/.agent-trunk/config.json` |
 | **Safety & Verification** | Host permission prompts and hook execution harness | Deterministic physical shell guards (`guard-shell.{sh,ps1}`), Gitleaks hook, unmodified Execution Proof, Same-PR Mechanical Resolution |
 | **Audit, Stop Cap & Evolution** | Fresh non-forked session / multi-vendor subagent launch | Consolidated board-external Sealed Independent Audit (`AUDIT.md`, Tier 1 light / Tier 2 heavy fallback), `attempts >= 5` cap, `STATE.md`, and `evolution/backlog.md` + `stop-backlog.{sh,ps1}` |
