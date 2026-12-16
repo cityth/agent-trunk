@@ -137,7 +137,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 - **共通ホーム（`~/.agent-trunk/`、`AGENT_TRUNK_HOME` で変更可）**：
   - `config.json` — 全ターゲット共通の設定正本（`lang`, `auditModel`［既定 `""`＝ホスト自動・別ベンダー優先］, `backlogThreshold`, `backlogAutoTrigger`, 任意の `reviewCadence`［既定 `8`・`0` で無効］, `extraDirs`）
   - `generated/rules/response-language.md` — `--lang en|ja` 指定時のみ生成（`auto` で自動削除。v0.2 系の旧モデルファイルもアップグレード再実行時に自動掃除）
-  - `evolution/backlog.md` — `lamp` の Judge Report が記録する横断改善候補リスト（リポジトリ側でオプトイン配置済みの `<repo>/.agents/evolution/backlog.md` がある場合はプロジェクト向け学びもそこへ永続化し、クラウド VM 揮発を防止）
+  - `evolution/backlog.md` — オプトイン配置済みの `<repo>/.agents/evolution/backlog.md` が無いリポジトリで `lamp` Judge Report の改善候補を記録する既定キュー（`.agents/evolution/backlog.md` があるリポジトリでは二重計上を避け、全候補をそちら単一へクラウド永続記録）
 - **グローバル Git フック（`~/.git-hooks/pre-commit`）**：`gitleaks` でステージ済みの秘密情報を検査しつつ、リポジトリ固有の `pre-commit` や `pre-push`・`commit-msg`・Git LFS 等 24 種の安全な Git フックを転送シムで連鎖実行します。
 
 | `--target` / `-Target` | ホスト | グローバルルール配置先 | グローバルスキル配置先 | フック配線・追加連携 |
@@ -175,8 +175,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 | 農園ステージ | スキル | 役割と受け渡し境界 |
 | --- | --- | --- |
 | **Before · 土を耕す（`0 -> 1`）** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | リポジトリごとの初回整備：技術スタック・境界を調べ、実走確認済みの `AGENTS.md`（40 行以内・`Fast Path` / `Audit Scope` 含む）・`.agents/rules/*.md`（任意で `.agents/rules/polar-star.md` 羅針盤）・最小の 0 トークンチェックを整える。 |
-| **During · 魔法のランプをこする（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（サンドイッチ型窓口）* | 雑多な願いやホスト `/plan` を受け、設計が重い依頼はベンダー非依存の **Auto Deep Interview** で深掘りして入口で **Execution Brief**（`Todo (N items)`・**Execution Topology**・任意 Polar Star 同期・PR 分割ゲート）を合意。Stage 2 では **Progress Heartbeat**（`[Progress k/N]`）を出しつつ実装・モデル切替および必要時の並列実行をホスト標準機能へ委譲し、`roots.md` 準拠・未加工 Execution Proof・同一 PR の回帰柵・**ボード外の封印独立監査**まで完走する（横断改善候補は `~/.agent-trunk/evolution/backlog.md` とオプトイン `.agents/evolution/backlog.md` へ記録し、クラウド対応の周期リマインダーも実行）。 |
-| **After · 根を張り幹を育てる（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利の農園メンテナンス：`evolve-trunk` はグローバル＋オプトインリポの `evolution/backlog.md` を消化しつつ、リポ全体の Polar Star・アーキテクチャドリフト（ホットスポット・SSOT 分裂・引き算候補、必要時 read-only 封印監査 1 パス任意実行）と監査履歴を 0 トークン決定論チェックへ置き換え、`grow-roots` は実コードから自分の設計判断基準を抽出して `roots.md` を育てる。 |
+| **During · 魔法のランプをこする（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（サンドイッチ型窓口）* | 雑多な願いやホスト `/plan` を受け、設計が重い依頼はベンダー非依存の **Auto Deep Interview** で深掘りして入口で **Execution Brief**（`Todo (N items)`・**Execution Topology**・任意 Polar Star 同期・PR 分割ゲート）を合意。Stage 2 では **Progress Heartbeat**（`[Progress k/N]`）を出しつつ実装・モデル切替および必要時の並列実行をホスト標準機能へ委譲し、`roots.md` 準拠・未加工 Execution Proof・同一 PR の回帰柵・**ボード外の封印独立監査**まで完走する（改善候補はオプトイン `.agents/evolution/backlog.md` があればそちら単一へ、無ければ `~/.agent-trunk/evolution/backlog.md` へ記録し、クラウド対応の周期リマインダーも実行）。 |
+| **After · 根を張り幹を育てる（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利の農園メンテナンス：`evolve-trunk` はグローバル＋オプトインリポの `evolution/backlog.md` を消化しつつ、リポ全体の Polar Star・アーキテクチャドリフト（ホットスポット・SSOT 分裂・引き算候補・未導入の `polar-star.md` / `.agents/evolution/backlog.md` への承認付き導入提案、必要時 read-only 封印監査 1 パス任意実行）と監査履歴を 0 トークン決定論チェックへ置き換え、`grow-roots` は実コードから自分の設計判断基準を抽出して `roots.md` を育てる。 |
 
 ### サンドイッチ型実行フロー：入口の要件合意 → ホスト委譲実装 → 出口の封印監査
 
