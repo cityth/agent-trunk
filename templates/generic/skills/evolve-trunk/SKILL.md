@@ -36,7 +36,7 @@ Extract across 5 angles:
 2. **Root causes of rework & audit findings**: Defect patterns caught by read-only gates and gaps missed by primary verification.
 3. **Cross-project reusable skills**: Skills under `.agents/skills/` reusable across your repositories -> route to `private` (`<extra-dir>/skills/`) once project-specific paths and secrets are stripped (never expand the fixed `public` skill set).
 4. **New design criteria (Engineering Roots)**: Repeatedly requested or rejected patterns not yet recorded in `roots.md` -> route to `private` (`<extra-dir>/rules/roots.md`) and hand off systematic real-code extraction to `grow-roots`.
-5. **Whole-repo Polar Star & architecture drift (`project` scope)**: Compare the optional Polar Star / `AGENTS.md` against recent `git log` history to surface non-goal creep, newly added runtimes/subsystems missing map or verification-command sync, SSOT splits, recurring change hotspots, and subtraction candidates (dead legacy paths/flags). When the drift surface is large or contested, optionally run **1 fresh, non-forked, read-only sealed audit pass** (`AUDIT.md` mindset) to surface unbiased holistic drift findings before Phase 3 proposals.
+5. **Whole-repo Polar Star & architecture drift (`project` scope)**: Compare the optional Polar Star / `AGENTS.md` against recent `git log` history to surface non-goal creep, newly added runtimes/subsystems missing map or verification-command sync, SSOT splits, recurring change hotspots, and subtraction candidates (dead legacy paths/flags). When the drift surface is large or contested, optionally run **1 fresh, non-forked, read-only sealed audit pass** (`AUDIT.md` mindset) to surface unbiased holistic drift findings before Phase 3 proposals. Also check whether the repository is missing optional governance anchors (`.agents/rules/polar-star.md` or opt-in `.agents/evolution/backlog.md` for cloud-safe backlog persistence) and surface missing ones as approval-gated `project` proposals in Phase 3 (never auto-create without approval so third-party/OSS repos stay clean).
 
 ### Phase 2: Locate Target Repositories (`project`, `private`, `public`)
 1. **`project`**: Current repository root.
@@ -49,7 +49,7 @@ Assign every candidate to the lowest tier in the gravity table below that can ho
 
 | Gravity | Scope | Destinations | Promotion Criteria & Boundary |
 | --- | --- | --- | --- |
-| **1 (Default)** | `project` | Project PR sensors/tests, `AGENTS.md` (`<= 40` lines), `.agents/rules/<theme>.md` (incl. optional `polar-star.md`), `.agents/skills/` | Repo-, stack-, or domain-specific checks, rules, Polar Star sync, and workflows. Default landing spot for single-repo learnings. |
+| **1 (Default)** | `project` | Project PR sensors/tests, `AGENTS.md` (`<= 40` lines), `.agents/rules/<theme>.md` (incl. optional `polar-star.md`), opt-in `.agents/evolution/backlog.md`, `.agents/skills/` | Repo-, stack-, or domain-specific checks, rules, Polar Star sync, governance onboarding, and workflows. Default landing spot for single-repo learnings. |
 | **2 (Overlay)** | `private` | `<extra-dir>/rules/roots.md` (`## Sync Log` +1 line), `<extra-dir>/rules/*.md`, `<extra-dir>/skills/*/` | Cross-project personal/team preferences, fixed language/runtime defaults, `roots.md` criteria, and reusable personal/domain skills. Never spill into `public` when `--extra-dir` is unconfigured. |
 | **3 (Strictest)** | `public` | `templates/generic/rules/{principles,model-routing}.md`, `templates/generic/AUDIT.md` (+ byte-synced root `AUDIT.md`), existing core `templates/generic/skills/*/`, `templates/generic/hooks/`, `scripts/check-drift.sh` | **Universal skeleton & subtraction only**: model- and host-agnostic core invariants, audit/guard/sensor fixes, or pruning stale prose/dead helpers (English SSOT, within line/char budgets, zero personal/project/editor/model leaks). |
 
@@ -83,7 +83,7 @@ Approve by item numbers (e.g., `1,3`, `all`, `none`), optionally with scope over
 - Summary -- reason (unapproved / demoted / missing `--extra-dir` / etc.; `None` if none)
 
 ## Evolution Backlog Status
-- Consumed (applied/rejected) entries removed from `<AGENT_TRUNK_HOME>/evolution/backlog.md`; remaining pending entries: <count>
+- Consumed (applied/rejected) entries removed from `<AGENT_TRUNK_HOME>/evolution/backlog.md` (and opt-in `<repo>/.agents/evolution/backlog.md` if present); remaining pending entries: <count>
 
 ## Next Steps
 - Review `git diff` in each modified repository (`project` / `private` overlay / `public` `agent-trunk`) and commit only with explicit user approval (user decides when to push)

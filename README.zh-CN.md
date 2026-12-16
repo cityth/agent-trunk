@@ -137,7 +137,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 - **公共主目录（`~/.agent-trunk/`，可通过 `AGENT_TRUNK_HOME` 修改）**：
   - `config.json` —— 跨工具统一配置正本（`lang`、`auditModel`［默认 `""` = 宿主自动选择，优先跨厂商］、`backlogThreshold`、`backlogAutoTrigger`、可选 `reviewCadence`［默认 `8`，`0` 关闭］、`extraDirs`）
   - `generated/rules/response-language.md` —— 仅在显式指定 `--lang en|ja` 时生成（切回 `auto` 时自动删除；升级重跑时也会自动清理 v0.2 旧版模型文件）
-  - `evolution/backlog.md` —— 由 `lamp` Judge Report 记录的跨项目规则与检查项改进清单（若仓库已主动启用 `<repo>/.agents/evolution/backlog.md`，项目级经验也会同步写入仓库内，避免临时云端 VM 销毁后丢失）
+  - `evolution/backlog.md` —— 未启用仓库内 `<repo>/.agents/evolution/backlog.md` 时，`lamp` Judge Report 记录改进候选的默认队列（若仓库已启用 `.agents/evolution/backlog.md`，则所有候选统一写入仓库内单一目标，既防云端 VM 销毁丢失又避免重复计数）
 - **全局 Git 钩子（`~/.git-hooks/pre-commit`）**：通过 `gitleaks` 扫描暂存区密钥泄漏，同时借助转发机制兼容并串联执行仓库自带的 `pre-commit` 以及 `pre-push`、`commit-msg`、Git LFS 等 24 种常见 Git 钩子。
 
 | `--target` / `-Target` | 工具名称 | 全局规则部署路径 | 全局技能部署路径 | 集成钩子与附加能力 |
@@ -175,8 +175,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 | 农园阶段 | 技能 | 核心职责与协作边界 |
 | --- | --- | --- |
 | **Before · 翻土建园（`0 -> 1`）** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | 仓库级首次初始化：分析技术栈与目录边界，实际运行并确认验证命令可用后，填充 `AGENTS.md`（40 行以内，含 `Fast Path` 与 `Audit Scope`）及 `.agents/rules/*.md`（可选 `.agents/rules/polar-star.md` 锚点），搭好最基础的零 Token 静态检查。 |
-| **During · 呼唤神灯（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（三明治交付入口）* | 接收随口提出的需求或宿主 `/plan` 方案，复杂设计自动运行不绑定厂商的 **Auto Deep Interview**，在入口确认带 `Todo (N items)`、**Execution Topology**、可选 Polar Star 同步与 PR 拆分门槛的 **Execution Brief**；进入 Stage 2 后持续输出 **Progress Heartbeat**（`[Progress k/N]`），将实现、模型路由与按需并行交给宿主原生能力，守住 `roots.md` 与原始执行证据（Execution Proof），并在同 PR 补齐防回归测试/检查、执行**共享板外密封独立审计**，记录可复用改进至 `~/.agent-trunk/evolution/backlog.md`（及可选仓库内 `.agents/evolution/backlog.md`）并执行云端回顾周期提醒。 |
-| **After · 扎根壮干（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 复利式农园养护：`evolve-trunk` 消化全局与仓库内 `evolution/backlog.md`，对照可选 Polar Star 诊断整仓架构漂移（热点文件、SSOT 分裂、可删减旧路径，必要时可做 1 轮只读密封审计）并将教训转化为零 Token 检查；`grow-roots` 从真实代码中提炼工程判断准则更新 `roots.md`。 |
+| **During · 呼唤神灯（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（三明治交付入口）* | 接收随口提出的需求或宿主 `/plan` 方案，复杂设计自动运行不绑定厂商的 **Auto Deep Interview**，在入口确认带 `Todo (N items)`、**Execution Topology**、可选 Polar Star 同步与 PR 拆分门槛的 **Execution Brief**；进入 Stage 2 后持续输出 **Progress Heartbeat**（`[Progress k/N]`），将实现、模型路由与按需并行交给宿主原生能力，守住 `roots.md` 与原始执行证据（Execution Proof），并在同 PR 补齐防回归测试/检查、执行**共享板外密封独立审计**，将可复用改进记录至已启用的仓库内 `.agents/evolution/backlog.md`（否则写入 `~/.agent-trunk/evolution/backlog.md`）并执行云端回顾周期提醒。 |
+| **After · 扎根壮干（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 复利式农园养护：`evolve-trunk` 消化全局与仓库内 `evolution/backlog.md`，对照可选 Polar Star 诊断整仓架构漂移（热点文件、SSOT 分裂、可删减旧路径，对缺失的 `polar-star.md` / `.agents/evolution/backlog.md` 提供需审批的接入提案，必要时可做 1 轮只读密封审计）并将教训转化为零 Token 检查；`grow-roots` 从真实代码中提炼工程判断准则更新 `roots.md`。 |
 
 ### 三明治执行流程：入口需求对齐 -> 宿主原生实现 -> 出口密封审计
 

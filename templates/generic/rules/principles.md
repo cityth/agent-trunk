@@ -35,7 +35,7 @@ Platform- and model-agnostic constitution across workspaces. Check repo `AGENTS.
 
 ## Gardener Model & 3-Layer Skills (4 Skills)
 
-- **Zero-Drop Evolution Backlog**: Append any `>= 1` `lamp` Judge Report trunk / `--extra-dir` candidate to `<AGENT_TRUNK_HOME>/evolution/backlog.md` (default `~/.agent-trunk/evolution/backlog.md`). Emit a 1-line exit reminder by default (or run `evolve-trunk` as an opt-in post-process, preserving its write-approval gate). All gardening work follows the same verification and Sealed Independent Audit graph.
+- **Zero-Drop Evolution Backlog**: Append any `>= 1` `lamp` Judge Report candidate to opt-in `<repo>/.agents/evolution/backlog.md` if present, else `<AGENT_TRUNK_HOME>/evolution/backlog.md` (single destination). Emit a 1-line exit reminder by default (or run `evolve-trunk` as an opt-in post-process, keeping its write-approval gate). All gardening follows the same verification and Sealed Independent Audit graph.
 - **Before (`0->1`)**: `till-repo` — initializes `AGENTS.md` (`<= 40` lines), `.agents/rules/*.md`, and minimal sensor harness.
 - **During (In-PR)**: `lamp` — default file-editing entry: Stage 1 Brief -> host-native implementation & verification -> Exit Sealed Independent Audit & Judge Report.
 - **After / Periodic (`1->N`)**: `evolve-trunk` (promotes patterns & subtracts stale rules from `evolution/backlog.md` and audits) and `grow-roots` (cultivates `roots.md` from real code).

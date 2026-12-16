@@ -420,6 +420,7 @@ def check_generic_templates():
             "Default `lamp` Entry",
             "Turn-Yield Gate",
             "end your turn and wait for confirmation",
+            "opt-in `<repo>/.agents/evolution/backlog.md` if present",
         ):
             check(needle in ptxt, f"missing {needle!r} in {rel(principles_path)}")
         for stale in ("`Single` [default]", "commander/references/swarm-routing.md", "9 Skills"):
@@ -661,6 +662,9 @@ def check_generic_templates():
                 "invoke BEFORE editing files",
                 "Turn-Yield Gate",
                 "end your turn to wait for user confirmation",
+                "Opt-In Repo Backlog (Cloud-Safe SSOT)",
+                "without double-counting",
+                "ephemeral on cloud VMs",
             ):
                 check(needle in txt, f"missing {needle!r} in {rel(lamp_md)}")
             for stale in (
@@ -759,6 +763,8 @@ def check_generic_templates():
                 "trunk-evolution.proposed.md",
                 "Approval-Time Apply Flow",
                 "re-verify the Public Bar",
+                "missing optional governance anchors",
+                "never auto-create without approval",
             ):
                 check(needle in evo_txt, f"missing {needle!r} in {rel(evolve_md)}")
             for label, pat in (

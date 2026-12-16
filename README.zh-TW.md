@@ -137,7 +137,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 - **共用家目錄（`~/.agent-trunk/`，可用 `AGENT_TRUNK_HOME` 修改）**：
   - `config.json` —— 跨工具統一設定正本（`lang`、`auditModel`［預設 `""` = 宿主自動選擇，優先跨廠商］、`backlogThreshold`、`backlogAutoTrigger`、選用 `reviewCadence`［預設 `8`，`0` 停用］、`extraDirs`）
   - `generated/rules/response-language.md` —— 僅於明確指定 `--lang en|ja` 時產生（切回 `auto` 時自動刪除；升級重跑時亦會自動清理 v0.2 舊版模型檔案）
-  - `evolution/backlog.md` —— 由 `lamp` Judge Report 記錄的跨專案規則與檢查項目改進清單（若儲存庫已主動啟用 `<repo>/.agents/evolution/backlog.md`，專案級經驗亦會同步寫入儲存庫內，避免臨時雲端 VM 銷毀後遺失）
+  - `evolution/backlog.md` —— 未啟用儲存庫內 `<repo>/.agents/evolution/backlog.md` 時，`lamp` Judge Report 記錄改進候選的預設佇列（若儲存庫已啟用 `.agents/evolution/backlog.md`，則所有候選統一寫入儲存庫內單一目標，既防雲端 VM 銷毀遺失又避免重複計數）
 - **全域 Git Hook（`~/.git-hooks/pre-commit`）**：透過 `gitleaks` 掃描暫存區機密外洩，同時藉由轉發機制相容並串接執行儲存庫本地的 `pre-commit` 以及 `pre-push`、`commit-msg`、Git LFS 等 24 種常見 Git Hook。
 
 | `--target` / `-Target` | 工具名稱 | 全域規則部署路徑 | 全域技能部署路徑 | 整合 Hook 與附加功能 |
@@ -175,8 +175,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 | 農園階段 | 技能 | 核心職責與協作邊界 |
 | --- | --- | --- |
 | **Before · 翻土整地（`0 -> 1`）** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | 專案級首次初始化：分析技術堆疊與目錄邊界，實際執行並確認驗證指令可用後，填入 `AGENTS.md`（40 行以內，含 `Fast Path` 與 `Audit Scope`）及 `.agents/rules/*.md`（可選 `.agents/rules/polar-star.md` 錨點），建立最基礎的零 Token 靜態檢查。 |
-| **During · 呼喚神燈（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（三明治交付入口）* | 承接隨口提出的構想或宿主 `/plan` 方案，複雜設計自動執行不綁定廠商的 **Auto Deep Interview**，在入口確認含 `Todo (N items)`、**Execution Topology**、可選 Polar Star 同步與 PR 拆分門檻的 **Execution Brief**；進入 Stage 2 後持續輸出 **Progress Heartbeat**（`[Progress k/N]`），將實作、模型路由與按需平行交給宿主原生能力，守住 `roots.md` 與原始執行佐證（Execution Proof），在同一 PR 內補齊防回歸測試/檢查並完成**共享板外密封獨立稽核**，將可重複利用改進記進 `~/.agent-trunk/evolution/backlog.md`（及選用儲存庫內 `.agents/evolution/backlog.md`）並執行雲端回顧週期提醒。 |
-| **After · 扎根壯幹（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利式農園養護：`evolve-trunk` 消化全域與儲存庫內 `evolution/backlog.md`，對照選用 Polar Star 診斷整倉架構漂移（熱點檔案、SSOT 分裂、可刪減舊路徑，必要時可執行 1 回合唯讀密封稽核）並將教訓轉化為零 Token 檢查；`grow-roots` 從真實程式碼萃取工程判斷準則更新 `roots.md`。 |
+| **During · 呼喚神燈（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（三明治交付入口）* | 承接隨口提出的構想或宿主 `/plan` 方案，複雜設計自動執行不綁定廠商的 **Auto Deep Interview**，在入口確認含 `Todo (N items)`、**Execution Topology**、可選 Polar Star 同步與 PR 拆分門檻的 **Execution Brief**；進入 Stage 2 後持續輸出 **Progress Heartbeat**（`[Progress k/N]`），將實作、模型路由與按需平行交給宿主原生能力，守住 `roots.md` 與原始執行佐證（Execution Proof），在同一 PR 內補齊防回歸測試/檢查並完成**共享板外密封獨立稽核**，將可重複利用改進記進已啟用的儲存庫內 `.agents/evolution/backlog.md`（否則寫入 `~/.agent-trunk/evolution/backlog.md`）並執行雲端回顧週期提醒。 |
+| **After · 扎根壯幹（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利式農園養護：`evolve-trunk` 消化全域與儲存庫內 `evolution/backlog.md`，對照選用 Polar Star 診斷整倉架構漂移（熱點檔案、SSOT 分裂、可刪減舊路徑，對缺失的 `polar-star.md` / `.agents/evolution/backlog.md` 提供需核准的導入提案，必要時可執行 1 回合唯讀密封稽核）並將教訓轉化為零 Token 檢查；`grow-roots` 從真實程式碼萃取工程判斷準則更新 `roots.md`。 |
 
 ### 三明治執行流程：入口需求對齊 -> 宿主原生實作 -> 出口密封稽核
 
