@@ -2,7 +2,7 @@
 # Target-specific BATS verification suite for Cursor (<= 350 lines).
 # Scope: Cursor layout/settings.json merge/JSONC, hooks.json merge/dedup/JSONC
 # (python3 & node backends), guard-shell.sh permission protocol, and pre-commit delegation.
-# Shared core contracts (overlay engine, multi-target, preset isolation) live in core.bats.
+# Shared core contracts (overlay engine, multi-target, auditModel config) live in core.bats.
 
 setup() {
   load 'lib/test_helpers'
@@ -61,7 +61,7 @@ JSON
   assert_json_file "$TEST_HOME/.cursor/.agent-trunk-manifest.json" \
     'assert d["mode"] == "overlay" and "lamp" in d["skills"] and "agents" not in d and "commands" not in d and "baseGenericDir" not in d and "preset" not in d'
   assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["baseGenericDir"] == sys.argv[2] and d["budgetProfile"] == "economy"' \
+    'assert d["baseGenericDir"] == sys.argv[2] and d["auditModel"] == "" and "budgetProfile" not in d' \
     "$REPO_ROOT/templates/generic"
 
   local rules_text

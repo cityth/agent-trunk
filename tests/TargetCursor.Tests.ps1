@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Covers Cursor-specific wiring only (shared overlay, Windows copy-sync, multi-target,
-    and preset isolation live in Core.Tests.ps1):
+    and auditModel config live in Core.Tests.ps1):
       1. Fresh install, idempotent re-run, registered hook execution, and settings.json
          globalCursorIgnoreList merge + JSONC safety.
       2. Install-CursorShellGuard in-process dedup of raw/legacy/relocated paths,
@@ -18,8 +18,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 BeforeAll {
-    $script:PrevAgentTrunkPreset = $env:AGENT_TRUNK_PRESET
-    Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
+    $script:PrevAgentTrunkAuditModel = $env:AGENT_TRUNK_AUDIT_MODEL
+    Remove-Item Env:AGENT_TRUNK_AUDIT_MODEL -ErrorAction SilentlyContinue
 
     $script:HelpersPath = [System.IO.Path]::Combine($PSScriptRoot, 'lib', 'test_helpers.ps1')
     . $script:HelpersPath
@@ -73,10 +73,10 @@ BeforeAll {
 }
 
 AfterAll {
-    if ($null -eq $script:PrevAgentTrunkPreset) {
-        Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
+    if ($null -eq $script:PrevAgentTrunkAuditModel) {
+        Remove-Item Env:AGENT_TRUNK_AUDIT_MODEL -ErrorAction SilentlyContinue
     } else {
-        $env:AGENT_TRUNK_PRESET = $script:PrevAgentTrunkPreset
+        $env:AGENT_TRUNK_AUDIT_MODEL = $script:PrevAgentTrunkAuditModel
     }
     if ($script:TmpRoot -and (Test-Path -LiteralPath $script:TmpRoot)) {
         Remove-ReparsePointsRecursive $script:TmpRoot
@@ -121,7 +121,8 @@ Describe 'Cursor target wiring' {
         $manifestObj.PSObject.Properties['baseGenericDir'] | Should -BeNullOrEmpty
         $curCfg = [System.IO.File]::ReadAllText(([System.IO.Path]::Combine($curHome, '.agent-trunk', 'config.json'))) | ConvertFrom-Json
         $curCfg.baseGenericDir | Should -Be $script:GenericDir
-        $curCfg.budgetProfile | Should -Be 'economy'
+        $curCfg.auditModel | Should -Be ''
+        $curCfg.PSObject.Properties['budgetProfile'] | Should -BeNullOrEmpty
 
         $rulesText = Get-CursorUserRulesText -GenericDir $script:GenericDir
         $rulesText.Contains('# agent-trunk Core Principles') | Should -BeTrue

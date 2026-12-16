@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Common core BATS verification suite for agent-trunk (Unix/Linux/WSL SSOT).
 # Covers syntax/CLI, drift sensor, guard-shell.sh (125+ parallelized), overlay/manifest
-# engine, Gitleaks hooks, release SSOT parser parity, setup.sh, presets/--lang/PTY,
+# engine, Gitleaks hooks, release SSOT parser parity, setup.sh, --audit-model/--lang/PTY,
 # O(1) multi-target wiring, Cloud VM (.agents/install.sh), and BATS pinning/isolation.
 
 setup_file() {
@@ -29,9 +29,8 @@ setup_file() {
       scripts/targets/antigravity.sh scripts/targets/claude.sh scripts/targets/cursor.sh scripts/targets/targets.tsv \
       templates/generic templates/claude templates/cursor)
 
-    mkdir -p "$iso_repo/templates/generic/presets" "$iso_repo/scripts/lib" "$iso_repo/scripts/targets" \
+    mkdir -p "$iso_repo/scripts/lib" "$iso_repo/scripts/targets" \
       "$iso_repo/.cursor" "$iso_repo/.claude"
-    cp -p "$REPO_ROOT/templates/generic/presets/catalog.tsv" "$iso_repo/templates/generic/presets/catalog.tsv"
     cp -p "$REPO_ROOT/scripts/targets/targets.tsv" "$iso_repo/scripts/targets/targets.tsv"
     cp -p "$REPO_ROOT/.cursor/environment.json" "$iso_repo/.cursor/environment.json"
     cp -p "$REPO_ROOT/.claude/settings.json" "$iso_repo/.claude/settings.json"
@@ -179,19 +178,21 @@ PY
   help_out="$("$INSTALL_SH" --help)"
   grep -q "AGENT_TRUNK_HOME" <<<"$help_out"
   grep -q "AGENT_TRUNK_EXTRA_DIR" <<<"$help_out"
-  grep -q "AGENT_TRUNK_PRESET" <<<"$help_out"
-  grep -q "AGENT_TRUNK_BUDGET_PROFILE" <<<"$help_out"
+  grep -q "AGENT_TRUNK_AUDIT_MODEL" <<<"$help_out"
   grep -q "AGENT_TRUNK_BACKLOG_THRESHOLD" <<<"$help_out"
   grep -q "AGENT_TRUNK_BACKLOG_AUTO_TRIGGER" <<<"$help_out"
   grep -q -- "--target" <<<"$help_out"
-  grep -q -- "--preset" <<<"$help_out"
+  grep -q -- "--audit-model" <<<"$help_out"
   grep -q -- "--lang" <<<"$help_out"
-  grep -q -- "--budget-profile" <<<"$help_out"
   grep -q -- "--backlog-threshold" <<<"$help_out"
   grep -q -- "--backlog-auto-trigger" <<<"$help_out"
   grep -q -- "--also-link-skills" <<<"$help_out"
   grep -q -- "--detail" <<<"$help_out"
   grep -q "till-repo" <<<"$help_out"
+  assert_not_grep_text "--preset" "$help_out"
+  assert_not_grep_text "--budget-profile" "$help_out"
+  assert_not_grep_text "AGENT_TRUNK_PRESET" "$help_out"
+  assert_not_grep_text "AGENT_TRUNK_BUDGET_PROFILE" "$help_out"
   assert_not_grep_text "--with-rtk" "$help_out"
   assert_not_grep_text "--install-tools" "$help_out"
   assert_not_grep_text "--install-skills" "$help_out"
@@ -200,7 +201,7 @@ PY
   grep -q "AGENT_TRUNK_EXTRA_DIR" <<<"$setup_help_out"
 }
 
-@test "C-03: install.sh rejects invalid or missing --target, --preset, --lang, and --budget-profile values" {
+@test "C-03: install.sh rejects invalid or missing --target, --lang, and --audit-model values plus removed v0.2 flags" {
   local bad_val
   for bad_val in "invalid" "" "antigravity," "1" "antigravity,bogus"; do
     run "$INSTALL_SH" --no-prompt --target "$bad_val"
@@ -223,13 +224,13 @@ PY
     false
   fi
 
-  for bad_val in "no-such-preset" "../escape" "foo/bar" 'foo\bar' ".hidden" "has space" ""; do
-    run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --preset "$bad_val"
+  for bad_val in "../escape" "foo..bar" 'foo\bar' ".hidden" "has space" "bad;cmd" "" "   "; do
+    run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --audit-model "$bad_val"
     [ "$status" -ne 0 ]
   done
-  run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --preset=
+  run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --audit-model=
   [ "$status" -ne 0 ]
-  run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --preset
+  run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --audit-model
   [ "$status" -ne 0 ]
 
   for bad_val in "fr" "" "../ja"; do
@@ -241,13 +242,10 @@ PY
   run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --lang
   [ "$status" -ne 0 ]
 
-  for bad_val in "turbo" "" "../full"; do
-    run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --budget-profile "$bad_val"
-    [ "$status" -ne 0 ]
-  done
-  run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --budget-profile=
+  # Removed v0.2 flags must be rejected as unknown options
+  run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --preset google
   [ "$status" -ne 0 ]
-  run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --budget-profile
+  run "$INSTALL_SH" --no-prompt --skip-shell-guard --skip-git-hook --budget-profile full
   [ "$status" -ne 0 ]
 }
 
@@ -274,7 +272,7 @@ PY
     fi
     cp -R "$item" "$neg_repo/"
   done
-  rm -f "$neg_repo/templates/generic/presets/catalog.tsv"
+  mkdir -p "$neg_repo/templates/generic/presets"
   python3 - "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" <<'PY'
 import sys
 with open(sys.argv[1], "r", encoding="utf-8") as f:
@@ -285,7 +283,7 @@ routing_txt = routing_txt.replace("**0 subagents** (0-failure unmodified Executi
 with open(sys.argv[1], "w", encoding="utf-8") as f:
     f.write(routing_txt + "\n### Model Strength Bands\n" + ("x" * 9000) + "\n")
 with open(sys.argv[2], "a", encoding="utf-8") as f:
-    f.write("\nDuplicated threshold: `<= 5` changed lines\nLegacy ref: clone-taste.md\nStale stop: budgetCap\n```mermaid\ngraph TD\n```\n")
+    f.write("\nDuplicated threshold: `<= 5` changed lines\nLegacy ref: clone-taste.md\nStale stop: budgetCap\nStale flag: --preset google\nStale file: model-map.md\n```mermaid\ngraph TD\n```\n")
 with open(sys.argv[3], "a", encoding="utf-8") as f:
     f.write("\n変更が300行以下\n")
 with open(sys.argv[4], "a", encoding="utf-8") as f:
@@ -356,7 +354,10 @@ PY
   grep -qF "templates/generic/rules/roots.md must not contain reserved managed rules BEGIN/END markers" <<<"$output"
   grep -qF "templates/generic/AGENTS.md missing '## Audit Scope' section" <<<"$output"
   grep -qF "removed v0.2 Swarm artifact reference (tasks.schema.json) forbidden in templates/generic/AGENTS.md" <<<"$output"
+  grep -qF "removed v0.2 templates/generic/presets directory must not exist" <<<"$output"
   grep -qF "README.md must not reintroduce removed budgetCap reference" <<<"$output"
+  grep -qF "README.md must not reintroduce removed --preset / -Preset CLI option" <<<"$output"
+  grep -qF "README.md must not reintroduce removed model-map.md reference" <<<"$output"
   grep -qF "must be 0 subagents in templates/generic/skills/lamp/SKILL.md" <<<"$output"
   grep -qF "README.md must not reintroduce inline Mermaid diagram replaced by .drawio.png" <<<"$output"
   grep -qF "legacy docs/assets/architecture.svg must be removed" <<<"$output"
@@ -607,11 +608,11 @@ PY
   make_clean_bin "$no_py_bin" python3 node
 
   PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --extra-dir "$EXTRA_A" --budget-profile full >/dev/null 2>&1
+    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --extra-dir "$EXTRA_A" --audit-model "anthropic/claude-opus-5.5" >/dev/null 2>&1
   assert_json_file "$TEST_HOME/.gemini/config/.agent-trunk-manifest.json" \
     'assert d["mode"] == "overlay" and "personal-preferences.md" in d["rules"] and "private-alpha" in d["skills"] and "extraDirs" not in d'
   assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["schemaVersion"] == 1 and d["extraDirs"] == [sys.argv[2]] and d["budgetProfile"] == "full" and d["preset"] == "host-default"' \
+    'assert d["schemaVersion"] == 1 and d["extraDirs"] == [sys.argv[2]] and d["auditModel"] == "anthropic/claude-opus-5.5" and "preset" not in d and "budgetProfile" not in d' \
     "$EXTRA_A"
   [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
   [ ! -e "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md" ]
@@ -620,7 +621,7 @@ PY
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook >/dev/null 2>&1
   [ ! -L "$TEST_HOME/.gemini/config/rules/personal-preferences.md" ]
   assert_json_file "$TEST_HOME/.gemini/config/.agent-trunk-manifest.json" 'assert d["mode"] == "overlay" and "extraDirs" not in d, d'
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["extraDirs"] == [] and d["budgetProfile"] == "full", d'
+  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["extraDirs"] == [] and d["auditModel"] == "anthropic/claude-opus-5.5", d'
   assert_find_count -eq 0 "$TEST_HOME/.gemini/config" -maxdepth 1 -name 'rules_backup_*'
 }
 
@@ -915,222 +916,12 @@ SH
 }
 
 # ------------------------------------------------------------------------------
-# 7. Catalog presets, --lang, role overrides, and 4-step PTY wizard (core SSOT)
+# 7. Response language, legacy v0.2 cleanup, and 2-step PTY wizard (core SSOT)
 # ------------------------------------------------------------------------------
-@test "C-17: pure-POSIX awk catalog engine renders all 7 presets (without python3/node), fails closed, and updates Band on custom overrides" {
-  local work="$TEST_TMP/preset-unit"
-  local ov1="$work/ov1" ov2="$work/ov2"
-  local no_py_bin="$TEST_TMP/catalog-no-py-bin"
-  mkdir -p "$work"
-  make_clean_bin "$no_py_bin" python3 node
-  write_minimal_preset "$ov1/presets/google.md" "google" "Ov1-Cmd"
-  write_minimal_preset "$ov2/presets/google.md" "google" "Ov2-Cmd"
-  write_minimal_preset "$ov2/presets/team-custom.md" "team-custom" "Team-Cmd"
-
-  # Run catalog + preset unit tests under minimal PATH (no python3, no node)
-  BASH_ENV="" PATH="$no_py_bin" bash -s -- "$COMMON_SH" "$REPO_ROOT/templates/generic" "$ov1" "$ov2" "$work" <<'SH'
-set -euo pipefail
-source "$1"
-GENERIC_DIR="$2"
-SELECTED_TARGETS=("antigravity")
-RESOLVED_EXTRA_DIRS=("$3" "$4")
-
-is_valid_preset_name "host-default"
-is_valid_preset_name "google"
-is_valid_preset_name "team-custom_1"
-for bad in "" "../evil" "foo/bar" ".hidden" "has space"; do
-  if is_valid_preset_name "$bad"; then exit 1; fi
-  if (validate_preset_name "$bad") >/dev/null 2>&1; then exit 1; fi
-done
-
-[ "$(normalize_response_lang "  JA ")" = "ja" ]
-[ "$(normalize_response_lang "En")" = "en" ]
-[ "$(normalize_response_lang "auto")" = "auto" ]
-if (normalize_response_lang "fr") >/dev/null 2>&1; then exit 1; fi
-
-# Catalog listing & membership
-cat_path="$(catalog_file_path)"
-[ "$cat_path" = "$2/presets/catalog.tsv" ]
-listed="$(list_catalog_presets "$cat_path" | tr '\n' ',')"
-[ "$listed" = "google,anthropic,openai,xai,strong,balanced,light," ]
-for p in google anthropic openai xai strong balanced light; do
-  catalog_has_preset "$p" "$cat_path"
-done
-if catalog_has_preset "google-S" "$cat_path"; then exit 1; fi
-if catalog_has_preset "nonexistent" "$cat_path"; then exit 1; fi
-
-# Render all 7 canonical presets as on-demand Model Maps via pure POSIX awk (zero python3/node)
-for p in google anthropic openai xai strong balanced light; do
-  out_md="$5/cat-${p}.md"
-  render_catalog_preset_md "$cat_path" "$p" "$out_md"
-  [ -s "$out_md" ]
-  grep -q "^# Model Map: \`${p}\` " "$out_md"
-  if grep -q 'trigger: always_on' "$out_md"; then
-    echo "On-demand Model Map must not contain trigger: always_on: $out_md" >&2
-    exit 1
-  fi
-  grep -q '| Role | Default Model | Band | Higher or Reserve | Subagent Abstract Tier |' "$out_md"
-  grep -q '^## Referenced Models (Catalog Metadata)$' "$out_md"
-  grep -q '| Model | Vendor | Band | Reasoning Effort | List Price (USD / 1M in/out) |' "$out_md"
-  if grep -q 'CLI Fallback' "$out_md"; then
-    echo "Deprecated CLI Fallback line found in $out_md" >&2
-    exit 1
-  fi
-  if grep -q '[{}]' "$out_md"; then
-    echo "Unresolved brace token in $out_md" >&2
-    exit 1
-  fi
-  if grep -q $'\r' "$out_md"; then
-    echo "CR found in $out_md" >&2
-    exit 1
-  fi
-done
-# Verify fixed Gemini 4 Carbon (heavy) vs Gemini 4 Neon (medium), USD list pricing, and strong investigator light band
-grep -q '| \*\*Commander\*\* | \*\*Gemini 4 Carbon\*\* | `heavy` |' "$5/cat-google.md"
-grep -q '| \*\*Implementer\*\* | \*\*Gemini 4 Carbon / Gemini 4 Neon\*\* | `heavy` / `medium` |' "$5/cat-google.md"
-grep -q '| `Gemini 4 Carbon` | Google | `heavy` | `yes` | `\$4\.00 / \$20\.00` |' "$5/cat-google.md"
-grep -q '| `Gemini 4 Neon` | Google | `medium` | `yes` | `\$3\.00 / \$15\.00` |' "$5/cat-google.md"
-grep -q '| \*\*Investigator\*\* | \*\*Gemini 4 Hydrogen\*\* | `light` |' "$5/cat-strong.md"
-
-# Fail-closed checks on render_catalog_preset_md
-if render_catalog_preset_md "$cat_path" "google-S" "$5/fail-unknown.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-unknown.md" ]
-
-# Tampered catalog: unknown model_id
-awk -F '\t' -v OFS='\t' '$1=="ROLE" && $2=="google" && $3=="investigator"{$4="missing-model-id"} {print}' "$cat_path" > "$5/bad-model.tsv"
-if render_catalog_preset_md "$5/bad-model.tsv" "google" "$5/fail-model.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-model.md" ]
-
-# Tampered catalog: deprecated {cli:...} token must fail closed
-sed 's/Reserve: {gemini-4-neon}/Reserve: {cli:gemini-4-neon}/g' "$cat_path" > "$5/bad-cli.tsv"
-if render_catalog_preset_md "$5/bad-cli.tsv" "google" "$5/fail-cli.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-cli.md" ]
-
-# Tampered catalog: unresolved brace token
-sed 's/Reserve: {gemini-4-neon}/Reserve: {unclosed-token/g' "$cat_path" > "$5/bad-brace.tsv"
-if render_catalog_preset_md "$5/bad-brace.tsv" "google" "$5/fail-brace.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-brace.md" ]
-
-# Tampered catalog: missing required role
-awk -F '\t' '!($1=="ROLE" && $2=="google" && $3=="auditor")' "$cat_path" > "$5/bad-role.tsv"
-if render_catalog_preset_md "$5/bad-role.tsv" "google" "$5/fail-role.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-role.md" ]
-
-# Tampered catalog: unknown record type
-{ cat "$cat_path"; printf 'TYPO\tfoo\n'; } > "$5/bad-rectype.tsv"
-if render_catalog_preset_md "$5/bad-rectype.tsv" "google" "$5/fail-rectype.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-rectype.md" ]
-
-# Tampered catalog: duplicate MODEL row (10 columns)
-{ cat "$cat_path"; printf 'MODEL\tgemini-4-neon\tDup Neon\tgoogle\tGoogle\tmedium\t3.00\t15.00\tyes\tgeneral\n'; } > "$5/bad-dup-model.tsv"
-if render_catalog_preset_md "$5/bad-dup-model.tsv" "google" "$5/fail-dup-model.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-dup-model.md" ]
-
-# Tampered catalog: non-numeric USD pricing fails closed
-awk -F '\t' -v OFS='\t' '$1=="MODEL" && $2=="gemini-4-carbon"{$7="bad-price"} {print}' "$cat_path" > "$5/bad-price-in.tsv"
-if render_catalog_preset_md "$5/bad-price-in.tsv" "google" "$5/fail-price-in.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-price-in.md" ]
-awk -F '\t' -v OFS='\t' '$1=="MODEL" && $2=="gemini-4-carbon"{$8="-5"} {print}' "$cat_path" > "$5/bad-price-out.tsv"
-if render_catalog_preset_md "$5/bad-price-out.tsv" "google" "$5/fail-price-out.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-price-out.md" ]
-
-# Tampered catalog: duplicate PRESET row
-{ cat "$cat_path"; printf 'PRESET\tgoogle\tsingle-vendor\tgoogle\tDup Google\t$1 / $5\tGoogle\tDup desc\n'; } > "$5/bad-dup-preset.tsv"
-if render_catalog_preset_md "$5/bad-dup-preset.tsv" "google" "$5/fail-dup-preset.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-dup-preset.md" ]
-
-# Tampered catalog: duplicate ROLE row
-{ cat "$cat_path"; printf 'ROLE\tgoogle\tcommander\tgemini-4-hydrogen\t-\tinherit\n'; } > "$5/bad-dup-role.tsv"
-if render_catalog_preset_md "$5/bad-dup-role.tsv" "google" "$5/fail-dup-role.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-dup-role.md" ]
-
-# Tampered catalog: duplicate AUDIT row
-{ cat "$cat_path"; printf 'AUDIT\tgoogle\tclaude-sonnet-5.5\tclaude-opus-5.5\n'; } > "$5/bad-dup-audit.tsv"
-if render_catalog_preset_md "$5/bad-dup-audit.tsv" "google" "$5/fail-dup-audit.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-dup-audit.md" ]
-
-# Whitespace-only lines in catalog.tsv must be skipped identically to PowerShell 7
-{ printf '   \n'; cat "$cat_path"; printf '  \t  \n'; } > "$5/ws-line.tsv"
-[ "$(list_catalog_presets "$5/ws-line.tsv" | tr '\n' ',')" = "google,anthropic,openai,xai,strong,balanced,light," ]
-catalog_has_preset "google" "$5/ws-line.tsv"
-render_catalog_preset_md "$5/ws-line.tsv" "google" "$5/ws-google.md"
-[ "$(cat "$5/ws-google.md")" = "$(cat "$5/cat-google.md")" ]
-
-# Fail-closed checks: empty required columns on MODEL (3..10) and PRESET/ROLE/ESCALATE/AUDIT
-for col in 3 4 5 6 7 8 9 10; do
-  awk -F '\t' -v OFS='\t' -v c="$col" '$1=="MODEL" && $2=="gemini-4-carbon"{$c=""} {print}' "$cat_path" > "$5/bad-model-col${col}.tsv"
-  if render_catalog_preset_md "$5/bad-model-col${col}.tsv" "google" "$5/fail-model-col${col}.md" 2>/dev/null; then exit 1; fi
-  [ ! -e "$5/fail-model-col${col}.md" ]
-done
-
-awk -F '\t' -v OFS='\t' '$1=="PRESET" && $2=="google"{$5=""} {print}' "$cat_path" > "$5/bad-preset-col.tsv"
-if render_catalog_preset_md "$5/bad-preset-col.tsv" "google" "$5/fail-preset-col.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-preset-col.md" ]
-
-awk -F '\t' -v OFS='\t' '$1=="ROLE" && $2=="google" && $3=="commander"{$5=""} {print}' "$cat_path" > "$5/bad-role-col.tsv"
-if render_catalog_preset_md "$5/bad-role-col.tsv" "google" "$5/fail-role-col.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-role-col.md" ]
-
-awk -F '\t' -v OFS='\t' '$1=="ESCALATE" && $2=="google" && $3=="gemini-4-hydrogen"{$5=""} {print}' "$cat_path" > "$5/bad-esc-col.tsv"
-if render_catalog_preset_md "$5/bad-esc-col.tsv" "google" "$5/fail-esc-col.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-esc-col.md" ]
-
-awk -F '\t' -v OFS='\t' '$1=="AUDIT" && $2=="google"{$4=""} {print}' "$cat_path" > "$5/bad-audit-col.tsv"
-if render_catalog_preset_md "$5/bad-audit-col.tsv" "google" "$5/fail-audit-col.md" 2>/dev/null; then exit 1; fi
-[ ! -e "$5/fail-audit-col.md" ]
-
-# host-default vs overlay last-wins vs built-in catalog resolution
-PRESET_SPECIFIED=1; PRESET_NAME="host-default"; AGENT_TRUNK_PRESET=""
-resolve_preset_file
-[ -z "$RESOLVED_PRESET_FILE" ]
-[ "$RESOLVED_PRESET_SOURCE" = "host-default" ]
-[ "$RESOLVED_PRESET_KIND" = "none" ]
-
-PRESET_SPECIFIED=1; PRESET_NAME="google"; AGENT_TRUNK_PRESET=""
-resolve_preset_file
-[ "$RESOLVED_PRESET_FILE" = "$4/presets/google.md" ]
-[ "$RESOLVED_PRESET_SOURCE" = "overlay" ]
-[ "$RESOLVED_PRESET_KIND" = "file" ]
-
-PRESET_SPECIFIED=1; PRESET_NAME="team-custom"
-resolve_preset_file
-[ "$RESOLVED_PRESET_FILE" = "$4/presets/team-custom.md" ]
-[ "$RESOLVED_PRESET_SOURCE" = "overlay" ]
-[ "$RESOLVED_PRESET_KIND" = "file" ]
-
-PRESET_SPECIFIED=1; PRESET_NAME="anthropic"
-resolve_preset_file
-[ "$RESOLVED_PRESET_FILE" = "$cat_path" ]
-[ "$RESOLVED_PRESET_SOURCE" = "built-in" ]
-[ "$RESOLVED_PRESET_KIND" = "catalog" ]
-
-# Response language rule generation
-write_response_language_rule "ja" "$5/lang-ja.md"
-grep -q 'Always respond in Japanese' "$5/lang-ja.md"
-write_response_language_rule "en" "$5/lang-en.md"
-grep -q 'Always respond in English' "$5/lang-en.md"
-SH
-
-  # Byte-for-byte parity with canonical output and PowerShell 7 on catalog containing whitespace-only lines
-  cmp -s "$work/ws-google.md" "$work/cat-google.md"
-  if command -v pwsh >/dev/null 2>&1; then
-    pwsh -NoProfile -Command ". '$REPO_ROOT/scripts/lib/common.ps1'; Render-CatalogPresetMarkdown -CatalogPath '$work/ws-line.tsv' -PresetName 'google' -OutputPath '$work/ws-google-pwsh.md'"
-    cmp -s "$work/ws-google.md" "$work/ws-google-pwsh.md"
-    pwsh -NoProfile -Command ". '$REPO_ROOT/scripts/lib/common.ps1'; Render-CatalogPresetMarkdown -CatalogPath '$work/ws-line.tsv' -PresetName 'strong' -OutputPath '$work/ws-strong-pwsh.md'"
-    cmp -s "$work/cat-strong.md" "$work/ws-strong-pwsh.md"
-  fi
-}
-
-@test "C-18: preset precedence (CLI > env > default host-default, overlay last-wins), on-demand model-map.md isolation, legacy google-S rejection, and --lang lifecycle" {
-  local extra_p1="$TEST_TMP/extra-presets-1"
-  local extra_p2="$TEST_TMP/extra-presets-2"
-  write_minimal_preset "$extra_p1/presets/google.md" "google" "Overlay-P1-Commander"
-  write_minimal_preset "$extra_p2/presets/google.md" "google" "Overlay-P2-Commander"
-  write_minimal_preset "$extra_p2/presets/team-custom.md" "team-custom" "Team-Custom-Commander"
-
+@test "C-18: default host-auto layout, --lang ja/en/auto lifecycle, and automatic removal of legacy model-map.md / model-preset.md" {
   local out
-  # Default non-TTY: host-default (zero concrete model lock-in; no model-map.md; no model-preset.md in target rules)
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
+  # Default non-TTY: host-auto (zero concrete model lock-in; no model-map.md; no model-preset.md)
+  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_AUDIT_MODEL="" \
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook 2>&1)"
   [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
   [ ! -e "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md" ]
@@ -1138,122 +929,35 @@ SH
   [ ! -L "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
   [ ! -e "$TEST_HOME/.gemini/config/.generated" ]
   [ ! -e "$TEST_HOME/.gemini/config/rules/response-language.md" ]
-  assert_ascii_dashboard "$out" "economy" "host-default (use host-selected model)" "model-agnostic (principles, model-routing, roots)"
+  assert_ascii_dashboard "$out" "host-auto (cross-vendor preferred)" "model-agnostic (principles, model-routing, roots)"
 
-  # AGENT_TRUNK_PRESET env fallback -> generates on-demand ~/.agent-trunk/model-map.md ONLY (never target rules)
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="strong" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook 2>&1)"
-  [ -f "$TEST_HOME/.agent-trunk/model-map.md" ]
-  [ ! -e "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
-  grep -q '^# Model Map: `strong` ' "$TEST_HOME/.agent-trunk/model-map.md"
-  grep -q '| Role | Default Model | Band | Higher or Reserve | Subagent Abstract Tier |' "$TEST_HOME/.agent-trunk/model-map.md"
-  grep -q '^## Referenced Models (Catalog Metadata)$' "$TEST_HOME/.agent-trunk/model-map.md"
-  assert_not_grep_file '[{}]' "$TEST_HOME/.agent-trunk/model-map.md"
-  assert_not_grep_file 'trigger: always_on' "$TEST_HOME/.agent-trunk/model-map.md"
-  assert_ascii_dashboard --with-model-map "$out" "strong (built-in ->" "Claude Opus 5.5" "GPT-6.2 Astra" "Gemini 4 Hydrogen"
-
-  # Explicit --preset overrides AGENT_TRUNK_PRESET
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="strong" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --preset light 2>&1)"
-  grep -q '^# Model Map: `light` ' "$TEST_HOME/.agent-trunk/model-map.md"
-  assert_ascii_dashboard --with-model-map "$out" "light (built-in ->" "Claude Sonnet 5.5" "Gemini 4 Hydrogen" "GPT-6.1 Terra"
-
-  # Explicit --preset host-default removes ~/.agent-trunk/model-map.md cleanly
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="strong" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --preset host-default 2>&1)"
-  [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
-  assert_ascii_dashboard "$out" "host-default (use host-selected model)"
-
-  # Legacy preset IDs (e.g. google-S) are rejected on CLI and env with host-default + 7 canonical presets listed
-  run env AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --preset google-S
-  [ "$status" -eq 1 ]
-  local p
-  for p in host-default anthropic balanced google light openai strong xai; do
-    grep -q "$p" <<<"$output"
-  done
-
-  run env AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="google-S" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook
-  [ "$status" -eq 1 ]
-
-  # --extra-dir presets/ last-wins copies to ~/.agent-trunk/model-map.md and deletes legacy generated/rules/model-preset.md
-  mkdir -p "$TEST_HOME/.agent-trunk/generated/rules"
-  printf '# stale legacy preset\n' > "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md"
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook \
-      --extra-dir "$extra_p1" --extra-dir "$extra_p2" --preset google 2>&1)"
-  [ -f "$TEST_HOME/.agent-trunk/model-map.md" ]
-  grep -q 'Overlay-P2-Commander' "$TEST_HOME/.agent-trunk/model-map.md"
-  [ ! -e "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md" ]
-  [ ! -e "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
-  assert_not_grep_text 'not found' "$out"
-  assert_ascii_dashboard --with-model-map "$out" "google (overlay ->" "Overlay-P2-Commander"
-
-  # --lang ja -> en -> auto lifecycle (reset to host-default first to verify Trunk-only dashboard + lang)
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --preset host-default --lang ja 2>&1)"
+  # --lang ja -> en -> auto lifecycle
+  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_AUDIT_MODEL="" \
+    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --lang ja 2>&1)"
   [ "$(readlink "$TEST_HOME/.gemini/config/rules/response-language.md")" = "$TEST_HOME/.agent-trunk/generated/rules/response-language.md" ]
   grep -q "Always respond in Japanese" "$TEST_HOME/.gemini/config/rules/response-language.md"
   assert_ascii_dashboard "$out" "ja (response-language.md)"
 
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
+  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_AUDIT_MODEL="" \
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --lang en 2>&1)"
   grep -q "Always respond in English" "$TEST_HOME/.gemini/config/rules/response-language.md"
   assert_ascii_dashboard "$out" "en (response-language.md)"
 
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
+  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_AUDIT_MODEL="" \
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --lang auto 2>&1)"
   [ ! -e "$TEST_HOME/.gemini/config/rules/response-language.md" ]
   [ ! -e "$TEST_HOME/.agent-trunk/generated/rules/response-language.md" ]
   assert_json_file "$TEST_HOME/.gemini/config/.agent-trunk-manifest.json" 'assert "response-language.md" not in d["rules"] and "lang" not in d, d'
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["lang"] == "auto", d'
+  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["lang"] == "auto" and d["auditModel"] == "", d'
 }
 
-@test "C-19: config.json persistence falls back to host-default on missing overlay/google-S, migrates legacy custom override + auto-prunes legacy target model-preset.md" {
-  local extra_p2="$TEST_TMP/extra-presets-2"
-  write_minimal_preset "$extra_p2/presets/team-custom.md" "team-custom" "Team-Custom-Commander"
+@test "C-19: v0.2 -> v0.3 upgrade migrates legacy config.json (dropping preset/budgetProfile), removes model-map.md, and auto-prunes legacy target model-preset.md" {
+  # Seed initial install then plant v0.2 legacy artifacts
+  AGENT_TRUNK_EXTRA_DIR="" \
+    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --lang ja >/dev/null 2>&1
 
-  # Saved overlay preset falls back gracefully to host-default when --extra-dir omitted
-  AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook \
-      --extra-dir "$extra_p2" --preset team-custom --lang ja >/dev/null 2>&1
-  [ -f "$TEST_HOME/.agent-trunk/model-map.md" ]
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["preset"] == "team-custom" and d["presetSource"] == "overlay" and d["lang"] == "ja", d'
-
-  local fallback_err="$TEST_TMP/preset-fallback.stderr"
-  local out
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook 2>"$fallback_err")"
-  grep -q "team-custom" "$fallback_err"
-  grep -q "'host-default'" "$fallback_err"
-  [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
-  grep -q "Always respond in Japanese" "$TEST_HOME/.gemini/config/rules/response-language.md"
-  assert_ascii_dashboard "$out" "host-default (use host-selected model)" "ja (response-language.md)"
-
-  # Legacy saved config preset "google-S" warns and falls back cleanly to host-default
-  python3 - "$TEST_HOME/.agent-trunk/config.json" <<'PY'
-import json, sys
-p = sys.argv[1]
-d = json.load(open(p, encoding="utf-8"))
-d["preset"] = "google-S"
-d["presetSource"] = "built-in"
-with open(p, "w", encoding="utf-8") as f:
-    json.dump(d, f, indent=2)
-    f.write("\n")
-PY
-  local legacy_err="$TEST_TMP/legacy-fallback.stderr"
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook 2>"$legacy_err")"
-  grep -q "google-S" "$legacy_err"
-  grep -q "'host-default'" "$legacy_err"
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["preset"] == "host-default" and d["presetSource"] == "host-default" and d["lang"] == "ja", d'
-  assert_ascii_dashboard "$out" "host-default (use host-selected model)"
-
-  # Legacy presetSource="custom override" + legacy target model-preset.md: warns, regenerates clean built-in model-map.md, deletes legacy generated rule, and auto-prunes target symlink
   mkdir -p "$TEST_HOME/.agent-trunk/generated/rules"
+  printf '# Legacy v0.2 model map\n' > "$TEST_HOME/.agent-trunk/model-map.md"
   printf '# Legacy custom override\n' > "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md"
   ln -sfn "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md" "$TEST_HOME/.gemini/config/rules/model-preset.md"
   python3 - "$TEST_HOME/.gemini/config/.agent-trunk-manifest.json" "$TEST_HOME/.agent-trunk/config.json" <<'PY'
@@ -1267,36 +971,29 @@ with open(mp, "w", encoding="utf-8") as f:
     f.write("\n")
 cd = json.load(open(cp, encoding="utf-8"))
 cd["preset"] = "anthropic"
-cd["presetSource"] = "custom override"
+cd["presetSource"] = "built-in"
+cd["budgetProfile"] = "full"
 cd["lang"] = "ja"
+cd.pop("auditModel", None)
 with open(cp, "w", encoding="utf-8") as f:
     json.dump(cd, f, indent=2)
     f.write("\n")
 PY
 
-  local custom_err="$TEST_TMP/custom-override.stderr"
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook 2>"$custom_err")"
-  grep -q 'custom override' "$custom_err"
+  local out
+  out="$(AGENT_TRUNK_EXTRA_DIR="" \
+    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook 2>&1)"
+  [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
   [ ! -e "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md" ]
   [ ! -e "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
   [ ! -L "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
-  [ -f "$TEST_HOME/.agent-trunk/model-map.md" ]
-  grep -q '^# Model Map: `anthropic` ' "$TEST_HOME/.agent-trunk/model-map.md"
+  grep -q "Always respond in Japanese" "$TEST_HOME/.gemini/config/rules/response-language.md"
   assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["preset"] == "anthropic" and d["presetSource"] == "built-in" and d["lang"] == "ja", d'
-  assert_ascii_dashboard --with-model-map "$out" "anthropic (built-in ->" "Claude Opus 5.5" "ja (response-language.md)"
-
-  # Explicit --preset google updates ~/.agent-trunk/model-map.md while keeping lang=ja
-  out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --preset google 2>&1)"
-  grep -q '^# Model Map: `google` ' "$TEST_HOME/.agent-trunk/model-map.md"
-  [ ! -e "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["preset"] == "google" and d["presetSource"] == "built-in" and d["lang"] == "ja", d'
+    'assert d["lang"] == "ja" and d["auditModel"] == "" and "preset" not in d and "presetSource" not in d and "budgetProfile" not in d, d'
+  assert_ascii_dashboard "$out" "host-auto (cross-vendor preferred)" "ja (response-language.md)"
 }
 
-@test "C-20: interactive 3-step PTY wizard deploys all + ja + optional Landscaper Model Map (anthropic) while keeping target rules model-agnostic" {
+@test "C-20: interactive 2-step PTY wizard deploys all + ja while keeping target rules model-agnostic" {
   _setup_pty_bins
   local all_ids=() _cid
   while IFS= read -r _cid; do
@@ -1310,8 +1007,8 @@ PY
     expected_csv="${expected_csv:+$expected_csv, }$_cid"
   done
 
-  # Step 1: all targets, Step 2: 3 (ja), Step 3: 2 (Configure map) -> 2 (anthropic)
-  local steps="[[\"Select [1]:\",\"${all_num}\"],[\"Select [1]:\",\"3\"],[\"Select [1]:\",\"2\"],[\"Select map [1]:\",\"2\"]]"
+  # Step 1: all targets, Step 2: 3 (ja)
+  local steps="[[\"Select [1]:\",\"${all_num}\"],[\"Select [1]:\",\"3\"]]"
   local pty_out
   pty_out="$(run_bash_pty "$TEST_HOME" "$TEST_GITCFG" "$TEST_XDG" "$PTY_PATH" "$steps" --skip-git-hook --skip-shell-guard)"
 
@@ -1325,58 +1022,32 @@ PY
   [ ! -e "$TEST_HOME/.config/opencode" ]
   [ -f "$TEST_HOME/.kiro/steering/AGENTS.md" ]
   grep -q "Home: ~/.agent-trunk" <<<"$pty_out"
-  grep -q "Budget: economy" <<<"$pty_out"
-  grep -q "Landscaper (Heavy Harness) Model Map" <<<"$pty_out"
-  [ -f "$TEST_HOME/.agent-trunk/model-map.md" ]
-  grep -q '^# Model Map: `anthropic` ' "$TEST_HOME/.agent-trunk/model-map.md"
-  grep -q 'Claude Haiku 5.5' "$TEST_HOME/.agent-trunk/model-map.md"
+  grep -q "1/2" <<<"$pty_out"
+  grep -q "2/2" <<<"$pty_out"
+  [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
   grep -q 'Always respond in Japanese' "$TEST_HOME/.gemini/config/rules/response-language.md"
-  # Target rules remain 100% model-agnostic (no concrete model names leaked into CLAUDE.md / AGENTS.md / rules/)
   [ ! -e "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
-  assert_not_grep_file 'Claude Opus 5.5' "$TEST_HOME/.claude/CLAUDE.md"
-  assert_not_grep_file 'Claude Opus 5.5' "$TEST_XDG/opencode/AGENTS.md"
   assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["preset"] == "anthropic" and d["presetSource"] == "built-in" and d["lang"] == "ja" and d["budgetProfile"] == "economy", d'
-  assert_ascii_dashboard --with-model-map "$pty_out" \
-    "$TEST_HOME/.agent-trunk" "$expected_csv" "economy" "anthropic (built-in ->" "ja (response-language.md)" "Claude Opus 5.5"
+    'assert d["lang"] == "ja" and d["auditModel"] == "" and "preset" not in d and "budgetProfile" not in d, d'
+  assert_ascii_dashboard "$pty_out" \
+    "$TEST_HOME/.agent-trunk" "$expected_csv" "host-auto (cross-vendor preferred)" "ja (response-language.md)"
 }
 
-@test "C-21: interactive 3-step PTY re-run preserves saved map on Enter x3, resets to host-default on Step 3=1, and falls back to host-default on missing overlay [0]" {
+@test "C-21: interactive 2-step PTY re-run preserves saved lang and auditModel on Enter x2" {
   _setup_pty_bins
 
-  # Seed anthropic + ja without extra PTY round-trip
-  AGENT_TRUNK_EXTRA_DIR="" "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --preset anthropic --lang ja >/dev/null 2>&1
+  # Seed lang=ja + custom auditModel without extra PTY round-trip
+  AGENT_TRUNK_EXTRA_DIR="" "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook --lang ja --audit-model "anthropic/claude-opus-5.5" >/dev/null 2>&1
 
-  # Re-run Enter x3: Step 1 [1], Step 2 [3] (ja), Step 3 [0] (keep anthropic)
-  local enter_steps='[["Select [1]:",""],["Select [3]:",""],["Select [0]:",""]]'
+  # Re-run Enter x2: Step 1 [1], Step 2 [3] (ja)
+  local enter_steps='[["Select [1]:",""],["Select [3]:",""]]'
   local rerun_out
   rerun_out="$(run_bash_pty "$TEST_HOME" "$TEST_GITCFG" "$TEST_XDG" "$PTY_PATH" "$enter_steps" --skip-git-hook --skip-shell-guard)"
-  [ -f "$TEST_HOME/.agent-trunk/model-map.md" ]
-  grep -q '^# Model Map: `anthropic` ' "$TEST_HOME/.agent-trunk/model-map.md"
-  assert_ascii_dashboard --with-model-map "$rerun_out" "anthropic (built-in ->" "Claude Opus 5.5" "ja (response-language.md)"
-
-  # Reset to host-default on Step 3=1 while keeping lang=ja
-  local reset_steps='[["Select [1]:",""],["Select [3]:",""],["Select [0]:","1"]]'
-  local reset_out
-  reset_out="$(run_bash_pty "$TEST_HOME" "$TEST_GITCFG" "$TEST_XDG" "$PTY_PATH" "$reset_steps" --skip-git-hook --skip-shell-guard)"
   [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
-  assert_ascii_dashboard "$reset_out" "host-default (use host-selected model)" "ja (response-language.md)"
+  grep -q 'Always respond in Japanese' "$TEST_HOME/.gemini/config/rules/response-language.md"
   assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["preset"] == "host-default" and d["presetSource"] == "host-default" and d["lang"] == "ja", d'
-
-  # Missing overlay preset [0] falls back to host-default while keeping lang=en
-  local extra_p2="$TEST_TMP/extra-presets-2"
-  write_minimal_preset "$extra_p2/presets/team-custom.md" "team-custom" "Team-Custom-Commander"
-  AGENT_TRUNK_EXTRA_DIR="" "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook \
-    --extra-dir "$extra_p2" --preset team-custom --lang en >/dev/null 2>&1
-  local fb_steps='[["Select [1]:",""],["Select [2]:",""],["Select [0]:",""]]'
-  local fb_out
-  fb_out="$(run_bash_pty "$TEST_HOME" "$TEST_GITCFG" "$TEST_XDG" "$PTY_PATH" "$fb_steps" --skip-git-hook --skip-shell-guard)"
-  grep -q 'team-custom' <<<"$fb_out"
-  grep -q "'host-default'" <<<"$fb_out"
-  [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
-  grep -q 'Always respond in English' "$TEST_HOME/.gemini/config/rules/response-language.md"
-  assert_ascii_dashboard "$fb_out" "host-default (use host-selected model)" "en (response-language.md)"
+    'assert d["lang"] == "ja" and d["auditModel"] == "anthropic/claude-opus-5.5", d'
+  assert_ascii_dashboard "$rerun_out" "anthropic/claude-opus-5.5" "ja (response-language.md)"
 }
 
 # ------------------------------------------------------------------------------
@@ -1421,38 +1092,28 @@ PY
   grep -q "targets: $expected_space" <<<"$all_out"
 }
 
-@test "C-23: non-preset target (cursor only) ignores ambient AGENT_TRUNK_PRESET, updates config.json common fields while preserving saved preset/lang, and enforces explicit --preset" {
-  # Seed saved preset/lang via antigravity first
-  AGENT_TRUNK_EXTRA_DIR="" "$INSTALL_SH" --target antigravity --preset anthropic --lang ja --no-prompt --skip-git-hook --skip-shell-guard >/dev/null 2>&1
-  [ -f "$TEST_HOME/.agent-trunk/model-map.md" ]
+@test "C-23: manual-rules target (cursor only) preserves saved lang while updating common config.json fields (auditModel/baseGenericDir)" {
+  # Seed saved lang + auditModel via antigravity first, plus legacy v0.2 Common Home model artifacts
+  AGENT_TRUNK_EXTRA_DIR="" "$INSTALL_SH" --target antigravity --audit-model "anthropic/claude-opus-5.5" --lang ja --no-prompt --skip-git-hook --skip-shell-guard >/dev/null 2>&1
+  printf '# Legacy v0.2 model map\n' > "$TEST_HOME/.agent-trunk/model-map.md"
+  printf '# Legacy v0.2 model preset\n' > "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md"
 
-  local amb_out
-  amb_out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="overlay-only-preset" \
-    bash "$INSTALL_SH" --target cursor --budget-profile full --no-prompt --skip-git-hook --skip-shell-guard 2>&1)"
-  grep -q 'N/A (cursor only)' <<<"$amb_out"
-  grep -q 'full' <<<"$amb_out"
+  local cur_out
+  cur_out="$(AGENT_TRUNK_EXTRA_DIR="" \
+    bash "$INSTALL_SH" --target cursor --audit-model "openai/gpt-5.4" --no-prompt --skip-git-hook --skip-shell-guard 2>&1)"
+  grep -q 'N/A (cursor only)' <<<"$cur_out"
+  grep -q 'openai/gpt-5.4' <<<"$cur_out"
+  [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
+  [ ! -e "$TEST_HOME/.agent-trunk/generated/rules/model-preset.md" ]
   assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["preset"] == "anthropic" and d["presetSource"] == "built-in" and d["lang"] == "ja" and d["budgetProfile"] == "full" and d["baseGenericDir"] == sys.argv[2]' \
+    'assert d["lang"] == "ja" and d["auditModel"] == "openai/gpt-5.4" and d["baseGenericDir"] == sys.argv[2]' \
     "$REPO_ROOT/templates/generic"
 
-  amb_out="$(AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="../invalid-ambient" \
-    bash "$INSTALL_SH" --target cursor --no-prompt --skip-git-hook --skip-shell-guard 2>&1)"
-  grep -q 'N/A (cursor only)' <<<"$amb_out"
-
-  # Explicit valid --preset/--lang on cursor-only must NOT desynchronize config.json from model-map.md / generated/rules/
-  AGENT_TRUNK_EXTRA_DIR="" bash "$INSTALL_SH" --target cursor --preset google --lang auto --no-prompt --skip-git-hook --skip-shell-guard >/dev/null 2>&1
+  # Explicit --lang on cursor-only must NOT desynchronize config.json from generated/rules/response-language.md
+  AGENT_TRUNK_EXTRA_DIR="" bash "$INSTALL_SH" --target cursor --lang auto --no-prompt --skip-git-hook --skip-shell-guard >/dev/null 2>&1
   assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["preset"] == "anthropic" and d["presetSource"] == "built-in" and d["lang"] == "ja"'
-  grep -q '^# Model Map: `anthropic` ' "$TEST_HOME/.agent-trunk/model-map.md"
+    'assert d["lang"] == "ja" and d["auditModel"] == "openai/gpt-5.4"'
   grep -q 'Always respond in Japanese' "$TEST_HOME/.agent-trunk/generated/rules/response-language.md"
-
-  run env AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    bash "$INSTALL_SH" --target cursor --no-prompt --skip-git-hook --skip-shell-guard --preset overlay-only-preset
-  [ "$status" -ne 0 ]
-
-  run env AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_PRESET="" \
-    bash "$INSTALL_SH" --target cursor --no-prompt --skip-git-hook --skip-shell-guard --preset "../bad"
-  [ "$status" -ne 0 ]
 }
 
 # ------------------------------------------------------------------------------
@@ -2242,25 +1903,25 @@ BATS
 }
 
 # ------------------------------------------------------------------------------
-# 11. Common home (~/.agent-trunk / AGENT_TRUNK_HOME), budgetProfile & managed block helper
+# 11. Common home (~/.agent-trunk / AGENT_TRUNK_HOME), auditModel & managed block helper
 # ------------------------------------------------------------------------------
 @test "C-31: AGENT_TRUNK_HOME overrides common home cleanly and fails closed on invalid or colliding paths" {
   local custom_home="$TEST_TMP/custom-trunk-home"
   local out
   out="$(AGENT_TRUNK_HOME="$custom_home" AGENT_TRUNK_EXTRA_DIR="" \
-    "$INSTALL_SH" --target antigravity --preset anthropic --lang ja --budget-profile full --no-prompt --skip-shell-guard --skip-git-hook 2>&1)"
+    "$INSTALL_SH" --target antigravity --audit-model "anthropic/claude-opus-5.5" --lang ja --no-prompt --skip-shell-guard --skip-git-hook 2>&1)"
 
   [ -f "$custom_home/config.json" ]
-  [ -f "$custom_home/model-map.md" ]
+  [ ! -e "$custom_home/model-map.md" ]
   [ ! -e "$custom_home/generated/rules/model-preset.md" ]
   [ -f "$custom_home/generated/rules/response-language.md" ]
   [ -d "$custom_home/state" ]
   [ ! -e "$TEST_HOME/.agent-trunk" ]
   [ ! -e "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
   [ "$(readlink "$TEST_HOME/.gemini/config/rules/response-language.md")" = "$custom_home/generated/rules/response-language.md" ]
-  assert_ascii_dashboard --with-model-map "$out" "$custom_home" "full" "anthropic (built-in ->" "ja (response-language.md)"
+  assert_ascii_dashboard "$out" "$custom_home" "anthropic/claude-opus-5.5" "ja (response-language.md)"
   assert_json_file "$custom_home/config.json" \
-    'assert d["schemaVersion"] == 1 and d["preset"] == "anthropic" and d["lang"] == "ja" and d["budgetProfile"] == "full" and d["baseRepo"] == sys.argv[2] and d["baseGenericDir"] == sys.argv[3]' \
+    'assert d["schemaVersion"] == 1 and d["auditModel"] == "anthropic/claude-opus-5.5" and d["lang"] == "ja" and d["baseRepo"] == sys.argv[2] and d["baseGenericDir"] == sys.argv[3]' \
     "$REPO_ROOT" "$REPO_ROOT/templates/generic"
 
   # Fail-closed validation of invalid AGENT_TRUNK_HOME values
@@ -2298,50 +1959,55 @@ SH
   [ "$status" -ne 0 ]
 }
 
-@test "C-32: budgetProfile enforces CLI > env > config.json > economy precedence, fails closed on bad CLI/env, warns on bad config.json, and works without python3/node" {
-  local no_py_bin="$TEST_TMP/budget-no-py-bin"
+@test "C-32: auditModel enforces CLI > env > config.json > host-auto precedence, auto reset, fail-closed CLI/env, warn on bad config.json, and works without python3/node" {
+  local no_py_bin="$TEST_TMP/audit-no-py-bin"
   make_clean_bin "$no_py_bin" python3 node
 
-  # Default = economy (pure-POSIX PATH)
+  # Default = "" (host-auto, pure-POSIX PATH)
   PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" \
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook >/dev/null 2>&1
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["budgetProfile"] == "economy", d'
+  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["auditModel"] == "", d'
 
-  # Env sets full -> persisted
-  PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_BUDGET_PROFILE="FULL" \
+  # Env sets auditModel -> persisted preserving case
+  PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_AUDIT_MODEL="Anthropic/Claude-Opus-5.5" \
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook >/dev/null 2>&1
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["budgetProfile"] == "full", d'
+  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["auditModel"] == "Anthropic/Claude-Opus-5.5", d'
 
-  # Re-run without CLI/env preserves saved full (pure-POSIX)
+  # Re-run without CLI/env preserves saved auditModel (pure-POSIX)
   PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" \
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook >/dev/null 2>&1
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["budgetProfile"] == "full", d'
+  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["auditModel"] == "Anthropic/Claude-Opus-5.5", d'
 
-  # CLI overrides env (CLI=economy beats env=full)
-  PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_BUDGET_PROFILE="full" \
-    "$INSTALL_SH" --target antigravity --budget-profile economy --no-prompt --skip-shell-guard --skip-git-hook >/dev/null 2>&1
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["budgetProfile"] == "economy", d'
+  # CLI overrides env (CLI=openai/gpt-5.4 beats env)
+  PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_AUDIT_MODEL="Anthropic/Claude-Opus-5.5" \
+    "$INSTALL_SH" --target antigravity --audit-model "openai/gpt-5.4" --no-prompt --skip-shell-guard --skip-git-hook >/dev/null 2>&1
+  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["auditModel"] == "openai/gpt-5.4", d'
 
-  # Invalid AGENT_TRUNK_BUDGET_PROFILE fails closed
-  run env AGENT_TRUNK_BUDGET_PROFILE="unlimited" \
+  # CLI --audit-model auto resets to "" (host-auto)
+  PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_AUDIT_MODEL="openai/gpt-5.4" \
+    "$INSTALL_SH" --target antigravity --audit-model AUTO --no-prompt --skip-shell-guard --skip-git-hook >/dev/null 2>&1
+  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["auditModel"] == "", d'
+
+  # Invalid AGENT_TRUNK_AUDIT_MODEL fails closed
+  run env AGENT_TRUNK_AUDIT_MODEL="bad model;rm" \
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook
   [ "$status" -ne 0 ]
 
-  # Corrupted budgetProfile in config.json warns and safely falls back to economy
+  # Corrupted auditModel in config.json warns and safely falls back to "" (host-auto)
   python3 - "$TEST_HOME/.agent-trunk/config.json" <<'PY'
 import json, sys
 p = sys.argv[1]
 d = json.load(open(p, encoding="utf-8"))
-d["budgetProfile"] = "bogus-saved"
+d["auditModel"] = "../bogus-saved"
 with open(p, "w", encoding="utf-8") as f:
     json.dump(d, f, indent=2)
     f.write("\n")
 PY
-  local warn_err="$TEST_TMP/budget-warn.stderr"
+  local warn_err="$TEST_TMP/audit-warn.stderr"
   PATH="$no_py_bin" AGENT_TRUNK_EXTRA_DIR="" \
     "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook >/dev/null 2>"$warn_err"
-  grep -q "bogus-saved" "$warn_err"
-  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["budgetProfile"] == "economy", d'
+  grep -q "../bogus-saved" "$warn_err"
+  assert_json_file "$TEST_HOME/.agent-trunk/config.json" 'assert d["auditModel"] == "", d'
 }
 
 @test "C-33: sync_managed_rules_file pure-POSIX helper handles create, idempotent re-run, block update, .bak append, fail-closed broken markers, and PS7 parity" {
@@ -2656,7 +2322,7 @@ MD
   fi
 }
 
-@test "C-36: T7 3-step interactive PTY wizard supports nested-dir/symlink detection, d/ranges/retry, bounded ints, Rich TTY Unicode boxes, and NO_COLOR pure-ASCII fallback" {
+@test "C-36: T7 2-step interactive PTY wizard supports nested-dir/symlink detection, d/ranges/retry, bounded ints, Rich TTY Unicode boxes, and NO_COLOR pure-ASCII fallback" {
   _setup_pty_bins
 
   # Seed Antigravity manifest behind a dotfiles symlink ([synced]) + Claude dir ([detected]); .gemini must NOT falsely register [detected]
@@ -2665,24 +2331,24 @@ MD
   ln -sfn "$TEST_TMP/dotfiles-agy" "$TEST_HOME/.gemini/config"
 
   # 1. Rich TTY (xterm-256color): invalid/overflow inputs trigger re-prompt (no 64-bit modulo wrap), 'd' selects antigravity + claude (NOT gemini)
-  local rich_steps='[["Select [1]:","bogus"],["Select [1]:","18446744073709551617"],["Select [1]:","18446744073709551617-18446744073709551619"],["Select [1]:","d"],["Select [1]:",""],["Select [1]:","2"],["Select map [1]:","18446744073709551617"],["Select map [1]:","02"]]'
+  local rich_steps='[["Select [1]:","bogus"],["Select [1]:","18446744073709551617"],["Select [1]:","18446744073709551617-18446744073709551619"],["Select [1]:","d"],["Select [1]:",""]]'
   local rich_out
   rich_out="$(PTY_TERM=xterm-256color run_bash_pty "$TEST_HOME" "$TEST_GITCFG" "$TEST_XDG" "$PTY_PATH" "$rich_steps" --skip-git-hook --skip-shell-guard)"
 
   [ -L "$TEST_HOME/.gemini/config/skills/till-repo" ]
   [ -f "$TEST_HOME/.claude/CLAUDE.md" ]
   [ ! -e "$TEST_HOME/.gemini/GEMINI.md" ]
-  [ -f "$TEST_HOME/.agent-trunk/model-map.md" ]
-  assert_rich_dashboard --with-model-map "$rich_out" "antigravity, claude" "anthropic (built-in ->" "till-repo" "[synced]" "[detected]" "d) detected (antigravity, claude)"
+  [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
+  assert_rich_dashboard "$rich_out" "antigravity, claude" "host-auto (cross-vendor preferred)" "till-repo" "[synced]" "[detected]" "d) detected (antigravity, claude)"
 
-  # 2. NO_COLOR=1 in xterm-256color PTY forces zero-ANSI pure-ASCII fallback, range '1-3' selects antigravity + cursor + claude, and Step 3='1' resets to host-default
-  local nc_steps='[["Select [1]:","1-3"],["Select [1]:",""],["Select [0]:","1"]]'
+  # 2. NO_COLOR=1 in xterm-256color PTY forces zero-ANSI pure-ASCII fallback, range '1-3' selects antigravity + cursor + claude
+  local nc_steps='[["Select [1]:","1-3"],["Select [1]:",""]]'
   local nc_out
   nc_out="$(PTY_TERM=xterm-256color PTY_NO_COLOR=1 run_bash_pty "$TEST_HOME" "$TEST_GITCFG" "$TEST_XDG" "$PTY_PATH" "$nc_steps" --skip-git-hook --skip-shell-guard)"
 
   [ -L "$TEST_HOME/.cursor/skills/till-repo" ]
   [ ! -e "$TEST_HOME/.agent-trunk/model-map.md" ]
-  assert_ascii_dashboard "$nc_out" "antigravity, cursor, claude" "host-default (use host-selected model)" "Deployment Changes" "till-repo"
+  assert_ascii_dashboard "$nc_out" "antigravity, cursor, claude" "host-auto (cross-vendor preferred)" "Deployment Changes" "till-repo"
 }
 
 @test "C-37: T7 compact change counters (+3/=3 rules, +4/=4 skills, -1 auto-prune on legacy model-preset.md & bootstrap-harness) and --detail flag" {

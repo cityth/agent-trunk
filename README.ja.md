@@ -19,7 +19,7 @@
 3. **使うほど楽になる「複利の農園管理」と省トークン設計**
    [Cloudflare *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) や [OpenAI *Harness engineering*](https://openai.com/index/harness-engineering/) の知見にならい、**前工程・開発中・開発後**の 3 段階を **4 つのコアスキル** に凝縮しました。初回は **`till-repo`** で土を耕し、日常は **`lamp`** がホスト標準の Orchestrator／単独実装を「入口の Execution Brief ＋ 出口の封印独立監査」で挟み込み（重厚な自前 Swarm 状態機械なし）、開発後は踏んだ不具合や自分の設計基準（`roots.md`）を **`grow-roots` / `evolve-trunk`** で 0 トークンの柵・機械チェックへ落とし続けます。
 4. **モデル非依存の「幹」＋ 迎合を断つ「封印独立監査」**
-   変動の激しい具体モデル名は常駐ルールに書かず、日常は `host-default` と抽象バンド（`light` / `medium` / `heavy`）で運用します（具体配役は必要なときだけ [`catalog.tsv`](./templates/generic/presets/catalog.tsv) から `~/.agent-trunk/model-map.md` へ生成）。また [`pstack`](https://github.com/backnotprop/pstack) や [Cloudflare の変更重要度ティア](https://blog.cloudflare.com/ai-code-review/) に学び、議論型の迎合バイアス（[arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)）を避ける **封印独立監査（[`AUDIT.md`](./AUDIT.md)）**（[arXiv:2605.00914](https://arxiv.org/abs/2605.00914)）を採用しています。
+   変動の激しい具体モデル名は常駐ルールにもリポジトリ内にも一切書かず、日常は `host-default` と抽象バンド（`light` / `medium` / `heavy`）で運用します（別ベンダー監査を固定したい場合のみ `~/.agent-trunk/config.json` の `auditModel` 1 項目で指定）。また [`pstack`](https://github.com/backnotprop/pstack) や [Cloudflare の変更重要度ティア](https://blog.cloudflare.com/ai-code-review/) に学び、議論型の迎合バイアス（[arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)）を避ける **封印独立監査（[`AUDIT.md`](./AUDIT.md)）**（[arXiv:2605.00914](https://arxiv.org/abs/2605.00914)）を採用しています。
 
 ---
 
@@ -27,7 +27,7 @@
 
 | 一般的なエージェント構成で起きるトークン浪費 | `agent-trunk` の削減アプローチ |
 | --- | --- |
-| **毎ターン課金される肥大化した常駐ルール** | 常駐ルールは 3 ファイル（`principles.md` 55 行以内、`model-routing.md` 55 行以内、`roots.md` 80 行以内、各リポジトリ `AGENTS.md` 40 行以内）に CI で物理制限。対話仕様（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）・`model-map.md`・全 4 スキルは**使う瞬間まで 0 トークン（遅延ロード）**。 |
+| **毎ターン課金される肥大化した常駐ルール** | 常駐ルールは 3 ファイル（`principles.md` 55 行以内、`model-routing.md` 55 行以内、`roots.md` 80 行以内、各リポジトリ `AGENTS.md` 40 行以内）に CI で物理制限。対話仕様（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）と全 4 スキルは**使う瞬間まで 0 トークン（遅延ロード）**。 |
 | **日常作業での過剰なマルチエージェント並列**（`2〜4 倍` のトークン消費） | `lamp` は実装と Planner/Executor モデル切替をホスト標準の Orchestrator（`host-default`）へ直接委譲し、親セッション単体で完走します。広域探索のみ軽量（`light` / `flash`）サブエージェントを最大 1 体使い、大きい作業は入口の **PR Split Gate** で事前に分割します。 |
 | **毎回フルコンテキストを舐める過剰な監査ループ** | 一次検証（0 failures）を通過した純ドキュメント・軽微変更・宣言済み `Audit-Exempt Paths` は `Tier 0` で **サブエージェント 0** のまま完了し、`AGENTS.md` の Fast Path でドキュメントのみの変更は重いテストスイートもスキップ。Tier 1/2 は **ボード外の封印独立監査を 1 パス実行**（別ベンダー優先、同一ベンダー時は Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）、局所修正後の再監査（R2+）も差分だけの軽量 **Delta Re-check** で完結。 |
 | **安全確認や長大なテストログによるコンテキスト圧迫** | 危険コマンド遮断（`guard-shell`）・秘密情報検査（`gitleaks`）・未消化バックログ集計（`stop-backlog`）は **LLM を呼ばない 0 トークンスクリプト** で処理。さらに [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）連携で生ログ証拠を残したまま標準出力トークンを圧縮。 |
@@ -36,9 +36,9 @@
 
 | レイヤー | 対象ファイル数 | 合計行数 | 推定トークン（`chars / 4`） | 毎ターン課金 |
 | --- | :---: | :---: | :---: | :---: |
-| **常駐する幹＋プロジェクト地図**（`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`） | 4 | 159 | **約 4,590** | 毎ターン |
-| **オンデマンド分離層**（全 4 `SKILL.md`, `stage1-interop.md`, `AUDIT.md`, `catalog.tsv`, `.agents/rules/installer-invariants.md`） | 8 | 630 | **約 17,520** | **使う瞬間まで 0** |
-| **全ファイルを毎ターン常駐させた場合との比較** | 12 | 789 | 約 22,110 | **毎ターン約 79% 削減**（20 ターンで約 35 万 input tokens 節約） |
+| **常駐する幹＋プロジェクト地図**（`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`） | 4 | 159 | **約 4,560** | 毎ターン |
+| **オンデマンド分離層**（全 4 `SKILL.md`, `stage1-interop.md`, `AUDIT.md`, `.agents/rules/installer-invariants.md`） | 7 | 502 | **約 14,855** | **使う瞬間まで 0** |
+| **全ファイルを毎ターン常駐させた場合との比較** | 11 | 661 | 約 19,414 | **毎ターン約 77% 削減**（20 ターンで約 30 万 input tokens 節約） |
 
 > **実アプリベンチマーク（Track A 4 連続 PR 対 `heavy` Swarm ＋ Track C Sequence v2：3 フロンティアモデル × `N = 3` = 計 54 PR）**：
 > - **対 `heavy` 常駐マルチエージェント**（[`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)）：`heavy` が **PR 1 単体で `+1,656` 行・15 ファイル・21 分超未完** まで肥大化した一方、`agent-trunk` は **全 4 PR を 19 分 45 秒・合計 `+855` 行** で完走、PR 2（ドキュメント）は **`Fast Path`＋`Tier 0` で 60 秒・0 サブエージェント**、PR 3（認証）では **Tier 2 封印監査が生トークン漏洩をコミット前に実検出**。
@@ -68,7 +68,7 @@
 git clone https://github.com/cityth/agent-trunk.git ~/agent-trunk
 cd ~/agent-trunk
 
-# 3 ステップ対話ウィザードを起動（導入済みホストを自動検出）
+# 2 ステップ対話ウィザードを起動（導入済みホストを自動検出）
 ./install.sh
 
 # ターゲットや個人オーバーレイを直接指定する場合
@@ -86,12 +86,11 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\install.ps1" `
   -Target claude,cursor,codex -ExtraDir "$HOME\agent-trunk-private"
 ```
 
-対話端末で `--target` / `-Target` を省略すると **3 ステップウィザード** が起動します：
+対話端末で `--target` / `-Target` を省略すると **2 ステップウィザード** が起動します：
 1. **ターゲット選択**：全 10 ホストの 2 列グリッド（`[detected]`・`[synced]` バッジ付き。`d`＝検出済み一括、`a`＝全件、`1-3` 範囲指定、カンマ区切り対応）。
 2. **応答言語** *（管理ルール対応ターゲット選択時）*：`auto`（既定：ユーザー／プロジェクト言語に追従）、`en`、`ja`。
-3. **オンデマンド Model Map** *（任意）*：`1) Host default (Recommended)`（既定：具体モデルのロックインなし）または `2) Configure vendor / multi-vendor map`（`catalog.tsv` の 7 プリセットを 1M トークン USD 定価ガイド付きで選択）。
 
-完了時には **Setup Summary**、**Deployment Changes**（`+追加 / ~更新 / =維持 / -削除` の件数表示。個別パス表示は `--detail` / `-Detail`）、任意の **On-Demand Model Map**、および **Next Steps** が表示されます。
+完了時には **Setup Summary**（`Audit Model` 含む）、**Deployment Changes**（`+追加 / ~更新 / =維持 / -削除` の件数表示。個別パス表示は `--detail` / `-Detail`）、および **Next Steps** が表示されます。
 
 ---
 
@@ -136,9 +135,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 ### 配置先マップ（全 10 ホスト一覧）
 
 - **共通ホーム（`~/.agent-trunk/`、`AGENT_TRUNK_HOME` で変更可）**：
-  - `config.json` — 全ターゲット共通の設定正本（`preset`［既定 `host-default`］, `lang`, `budgetProfile`［`economy` | `full`］, `backlogThreshold`, `backlogAutoTrigger`, `extraDirs`）
-  - `model-map.md` — 別ベンダー監査・任意オーバーライド用のオンデマンド配役表（`host-default` 時は未生成。旧 `model-preset.md` は再実行時に自動掃除）
-  - `generated/rules/response-language.md` — `--lang en|ja` 指定時のみ生成（`auto` で自動削除）
+  - `config.json` — 全ターゲット共通の設定正本（`lang`, `auditModel`［既定 `""`＝ホスト自動・別ベンダー優先］, `backlogThreshold`, `backlogAutoTrigger`, `extraDirs`）
+  - `generated/rules/response-language.md` — `--lang en|ja` 指定時のみ生成（`auto` で自動削除。v0.2 系の旧モデルファイルもアップグレード再実行時に自動掃除）
   - `evolution/backlog.md` — `lamp` の Judge Report が記録する横断改善候補リスト
 - **グローバル Git フック（`~/.git-hooks/pre-commit`）**：`gitleaks` でステージ済みの秘密情報を検査しつつ、リポジトリ固有の `pre-commit` や `pre-push`・`commit-msg`・Git LFS 等 24 種の安全な Git フックを転送シムで連鎖実行します。
 
@@ -160,9 +158,9 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 ### 環境別の注意点・アップデート運用
 - **既存設定・外部スキルとの安全な共存**：各ターゲットの `.agent-trunk-manifest.json` は管理エントリのみを追跡し、単一ファイル結合型（`CLAUDE.md` 等）も `<!-- BEGIN/END agent-trunk managed rules -->` ブロック内だけを `.bak` 退避＋破損マーカー時 fail-closed で更新するため、手書きの既存ルールや `npx skills add` 等の外部スキルを壊しません。
 - **`git pull` 後の更新タイミング**：
-  - **Unix（`install.sh`）**：全 10 ホストのスキルおよび `antigravity` のルール（`rules_mode=dir`）はエントリ単位シンボリックリンクのため、既存スキルファイル（および `antigravity` ルール）の編集は `git pull` で即反映されます。一方、8 つの **`managed-file` ホスト**（`claude`, `codex`, `opencode`, `copilot`, `gemini`, `qwen`, `kimi`, `kiro`）はルール本文を管理ブロックへ結合し、**`cursor`** はクリップボード経由で反映するため、**`rules/*.md` や `catalog.tsv` が更新された場合、およびルール／スキルが追加・削除された場合は `install.sh` を再実行**してください。
+  - **Unix（`install.sh`）**：全 10 ホストのスキルおよび `antigravity` のルール（`rules_mode=dir`）はエントリ単位シンボリックリンクのため、既存スキルファイル（および `antigravity` ルール）の編集は `git pull` で即反映されます。一方、8 つの **`managed-file` ホスト**（`claude`, `codex`, `opencode`, `copilot`, `gemini`, `qwen`, `kimi`, `kiro`）はルール本文を管理ブロックへ結合し、**`cursor`** はクリップボード経由で反映するため、**`rules/*.md` が更新された場合、およびルール／スキルが追加・削除された場合は `install.sh` を再実行**してください。
   - **Windows（`install.ps1`）**：スキル検出が NTFS Junction をスキップする仕様に対応し、SHA-256 ハッシュ追跡付きの実ディレクトリコピー（旧 Junction は自動移行）で同期するため、`git pull` 後は毎回 `install.ps1` を再実行してください。
-  - **再実行時の保存値引き継ぎと `--extra-dir` / `--target` の注意**：再実行時は `~/.agent-trunk/config.json` の保存値（`preset`, `lang`, `budgetProfile`, `backlogThreshold`, `backlogAutoTrigger`）が自動維持されますが、`--target` / `-Target` と `--extra-dir` / `-ExtraDir` は実行ごとの指定です。`AGENT_TRUNK_EXTRA_DIR` 未設定のまま `--extra-dir` を省略して再実行すると、公開ベース単独へ戻り個人オーバーレイ分が自動 prune される設計のため、シェル設定で `AGENT_TRUNK_EXTRA_DIR` を設定するか再実行時も同じ `--extra-dir` / `-ExtraDir` を渡してください。
+  - **再実行時の保存値引き継ぎと `--extra-dir` / `--target` の注意**：再実行時は `~/.agent-trunk/config.json` の保存値（`lang`, `auditModel`, `backlogThreshold`, `backlogAutoTrigger`）が自動維持されますが、`--target` / `-Target` と `--extra-dir` / `-ExtraDir` は実行ごとの指定です。`AGENT_TRUNK_EXTRA_DIR` 未設定のまま `--extra-dir` を省略して再実行すると、公開ベース単独へ戻り個人オーバーレイ分が自動 prune される設計のため、シェル設定で `AGENT_TRUNK_EXTRA_DIR` を設定するか再実行時も同じ `--extra-dir` / `-ExtraDir` を渡してください。
 - **Cursor の User Rules**：`install` 実行時に `principles.md` と `roots.md` の本文がクリップボードへ自動コピーされるため、初回導入時および該当ルール更新時に **Cursor Settings > Rules > User Rules** へ貼り付けてください。
 - **Husky / Python `pre-commit` 併用時**：リポジトリ独自の `core.hooksPath`（Husky 等）がある場合はローカル設定が優先され、また Python 製 `pre-commit` フレームワークはグローバル `core.hooksPath` 設定時に `pre-commit install` を拒否します。併用する端末では `--skip-git-hook` / `-SkipGitHook` を付け、各リポジトリの `.pre-commit-config.yaml` 側で `gitleaks` を設定してください。
 
@@ -205,7 +203,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ## Private Overlay（`--extra-dir` / `-ExtraDir`）：個人ルールによる上書き・追加
 
-公開 `agent-trunk` を英語 SSOT のままクリーンに保ち、別ディレクトリ（例：`agent-trunk-private/`）から個人ルール・自分の `roots.md`・独自プリセット・個人専用スキルを**後勝ち（last-wins）**で重ねられます（`templates/generic/` → `--extra-dir` 1 つ目 → 2 つ目…）。
+公開 `agent-trunk` を英語 SSOT のままクリーンに保ち、別ディレクトリ（例：`agent-trunk-private/`）から個人ルール・自分の `roots.md`・個人専用スキルを**後勝ち（last-wins）**で重ねられます（`templates/generic/` → `--extra-dir` 1 つ目 → 2 つ目…）。
 
 ```text
 公開 Trunk (templates/generic/)            個人 Overlay (--extra-dir, 後勝ち合流)          ホストへの配備結果 (~/.<host>/)
@@ -215,7 +213,6 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 │                                          rules/personal-preferences.md           ─────►  rules/personal-preferences.md [横並び追加]
 ├── skills/ (公開 4 スキル)    ─────────►  skills/product-gtm/ (heavy バンド指定)  ─────►  skills/{公開4種 + 個人スキル} [横並び追加]
 │                                          skills/youtube-research/ (light バンド) ─────►  skills/youtube-research/      [横並び追加]
-├── presets/catalog.tsv        ─────────►  presets/<name>.md (任意マップ上書き)    ─────►  ~/.agent-trunk/model-map.md   [同名上書き]
 └── AGENTS.md / AUDIT.md       ─────────►  templates/{AGENTS,AUDIT}.md (任意)      ─────►  setup --extra-dir 時に適用    [同名上書き]
                                            docs/next-tasks-backlog.md              ──✕──►  (同期対象外・個人メモ保護)    [非公開隔離]
 ```
@@ -229,31 +226,23 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ---
 
-## オンデマンド Model Map（`catalog.tsv` — 7 プリセット）と CLI リファレンス
+## なぜコスト振り分け表・モデルプリセットを廃止したのか（v0.3）と CLI リファレンス
 
-既定では `preset = "host-default"` となり具体モデルファイルは生成されず、ホスト選択モデルで軽快に動作します。`--preset <name>` / `-Preset <name>`（またはウィザード Step 3 の `2`）を指定した場合のみ、[`templates/generic/presets/catalog.tsv`](./templates/generic/presets/catalog.tsv)（全 12 モデル / **7 プリセット**：単一ベンダー 4 種＋クロスベンダー 3 種）から `~/.agent-trunk/model-map.md` を決定的に生成します（`<extra-dir>/presets/<name>.md` で後勝ち上書き可。参照不能なオーバーレイ名や旧プリセット ID が残っている場合は警告のうえ安全に `host-default` へフォールバックします）。
+v0.2 系にあった役割別のコスト振り分け表（モデルプリセットマトリクス）が消えるのは少し名残惜しいものの、**結果として手放した方がお金も時間もかからなくなりました**：
 
-| プリセット（`--preset`） | カテゴリ・実装ベンダー | 定価目安（USD / 1M 入力 / 出力） | Commander | Investigator | Implementer | Auditor（内部） | Consistency | 別ベンダー封印監査（Tier 1 / Tier 2） |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`host-default`** *（既定）* | ホスト選択モデル（ロックインなし） | ホスト契約に準拠 | ホストモデル（`inherit`） | `flash` / `light` | ホストモデル（`inherit`） | ホストモデル（`inherit`） | ホストモデル（`inherit`） | ホスト別ベンダー または 同ベンダー封印 |
-| `google` | 単一ベンダー（`Google`） | `$1.5-$4 / $7.5-$20` | Gemini 4 Carbon | Gemini 4 Hydrogen | Gemini 4 Carbon / Gemini 4 Neon | Gemini 4 Neon | Gemini 4 Carbon | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `anthropic` | 単一ベンダー（`Anthropic`） | `$0.1-$4 / $0.5-$20` | Claude Opus 5.5 | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 | Claude Opus 5.5 | Gemini 4 Neon / Gemini 4 Carbon |
-| `openai` | 単一ベンダー（`OpenAI`） | `$0.1-$8 / $0.5-$40` | GPT-6.2 Astra | GPT-6 Luna | GPT-6.2 Sol | GPT-6.2 Astra | GPT-6.2 Astra | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `xai` | 単一ベンダー（`xAI`） | `$2 / $6` | Grok 4.7 | Grok 4.7（`low`） | Grok 4.7（`med->high`） | Grok 4.7 | Grok 4.7 | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `strong` | クロスベンダー 強（`Google & Anthropic`） | `$1.5-$4 / $7.5-$20` | Claude Opus 5.5 | Gemini 4 Hydrogen | Gemini 4 Carbon | Claude Opus 5.5 | Gemini 4 Carbon | GPT-6.2 Sol / GPT-6.2 Astra |
-| `balanced` | クロスベンダー 標準（`Google & Anthropic`） | `$1.5-$3 / $7.5-$15` | Gemini 4 Neon | Gemini 4 Hydrogen | Claude Sonnet 5.5 | Gemini 4 Neon | Claude Sonnet 5.5 | GPT-6.2 Sol / GPT-6.2 Astra |
-| `light` | クロスベンダー 軽量（`Google & Anthropic`） | `$0.1-$2 / $0.5-$10` | Claude Sonnet 5.5 | Gemini 4 Hydrogen | Gemini 4 Hydrogen | Claude Haiku 5.5 | Claude Sonnet 5.5 | GPT-6.1 Terra / GPT-6.2 Sol |
+- **ホスト標準の Orchestrator に任せる方が合理的**：最近の IDE / CLI は計画と実装のモデル切替を標準の Orchestrator 機能で自律的にこなすようになっており、ハーネス側で定価表や役割別モデル表を抱え込んでも親セッションの高価なモデルに引きずられやすく、モデル世代交代のたびに維持コストばかりが膨らみます。
+- **実アプリベンチマークでも裏付け（`agent-trunk-bench` Suite 2・計 39 PR）**：入口の要件確認（Execution Brief）と出口の封印独立監査だけの薄いサンドイッチ構成でホストの Orchestrator へ委ねた結果、**9/9 PR 一発通過・手戻り 0 回・総時間 -39.6%（29.8 分）・テストコード量 -48.9%・親入力トークン -26.3%** を達成。複雑なモデル配役表で節約するより、手戻りをゼロにする方がトータル課金はずっと安上がりでした。
+- **残すべき 1 点（別ベンダー監査）だけを `auditModel` に一本化**：実装のモデル選択は完全に `host-default` へ委ね、ハーネス側で指定する合理性が高い**別ベンダーによる封印独立監査**だけを `~/.agent-trunk/config.json` の `auditModel`（`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`）1 項目に絞りました。未指定（既定 `""`）時はホスト自動選択（別ベンダー優先 → 同一ベンダー階層フォールバック：Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）で動きます。（※旧 v0.2 系の自前 Swarm・プリセット表構成は `v0.2.3` タグとしてアーカイブ保持しています。）
 
 ### 主要 CLI オプション ＆ 環境変数一覧（`install.sh` / `install.ps1`）
 
-永続化される設定値（`preset`, `lang`, `budgetProfile`, `backlogThreshold`, `backlogAutoTrigger`）の優先順位は **CLI フラグ → `AGENT_TRUNK_*` 環境変数 → `~/.agent-trunk/config.json` 保存値 → 初回既定値** です。一方、導入先（`--target`）と個人オーバーレイ（`--extra-dir` → `AGENT_TRUNK_EXTRA_DIR` → 指定なし）は実行ごとに解決されます。
+永続化される設定値（`lang`, `auditModel`, `backlogThreshold`, `backlogAutoTrigger`）の優先順位は **CLI フラグ → `AGENT_TRUNK_*` 環境変数 → `~/.agent-trunk/config.json` 保存値 → 初回既定値** です。一方、導入先（`--target`）と個人オーバーレイ（`--extra-dir` → `AGENT_TRUNK_EXTRA_DIR` → 指定なし）は実行ごとに解決されます。
 
 | Bash オプション | PowerShell 7 パラメータ | 環境変数フォールバック | 既定値と役割 |
 | --- | --- | --- | --- |
-| `--target <id[,id]\|all>` | `-Target <id[,id]\|all>` | — | 実行ごとに解決：TTY では 3 ステップ対話ウィザード起動、非対話 / `--no-prompt` 時は `antigravity` |
-| `--preset <name>` | `-Preset <name>` | `AGENT_TRUNK_PRESET` | `host-default`（または `google`, `anthropic`, `openai`, `xai`, `strong`, `balanced`, `light`, `<extra>/presets/<name>.md`） |
+| `--target <id[,id]\|all>` | `-Target <id[,id]\|all>` | — | 実行ごとに解決：TTY では 2 ステップ対話ウィザード起動、非対話 / `--no-prompt` 時は `antigravity` |
 | `--lang <auto\|en\|ja>` | `-Lang <auto\|en\|ja>` | — | `auto`（`en`/`ja` 指定時は `response-language.md` を生成、`auto` で自動削除） |
-| `--budget-profile <economy\|full>` | `-BudgetProfile <economy\|full>` | `AGENT_TRUNK_BUDGET_PROFILE` | `economy`（次期プリセット整理までの互換維持フラグ。現行ルールは一括 1 パス封印監査＋R2+ Delta Re-check に統一） |
+| `--audit-model <model\|auto>` | `-AuditModel <model\|auto>` | `AGENT_TRUNK_AUDIT_MODEL` | `""`（`host-auto`：別ベンダー優先 → 同一ベンダー階層フォールバック。`auto` / `host-default` で自動選択へ戻す） |
 | `--extra-dir <dir>` | `-ExtraDir "<d1>;<d2>"` | `AGENT_TRUNK_EXTRA_DIR` | 実行ごとに解決（POSIX は `:` 区切り、Windows は `;` 区切り）。後勝ち合流（両方省略時は公開ベース単独に戻りオーバーレイ分を prune） |
 | `--backlog-threshold <N>` | `-BacklogThreshold <N>` | `AGENT_TRUNK_BACKLOG_THRESHOLD` | `3`（`evolution/backlog.md` の未消化候補が `N` 件以上で `Stop` フック通知） |
 | `--backlog-auto-trigger <notify\|evolve>` | `-BacklogAutoTrigger <notify\|evolve>` | `AGENT_TRUNK_BACKLOG_AUTO_TRIGGER` | `notify`（0 トークン通知。`evolve` は明示 opt-in の post-process 起動） |
@@ -281,7 +270,7 @@ agent-trunk/
 │   ├── lib/                          # Bash / PS7 共通コア（common.{sh,ps1}）＆ SHA-256 固定 *-release.json
 │   └── targets/                      # 宣言的ターゲット定義 targets.tsv ＋ antigravity/cursor/claude 薄いポストフック
 ├── templates/
-│   ├── generic/                      # 英語 SSOT 共通資産：AGENTS.md, AUDIT.md, presets/catalog.tsv, rules/, skills/, hooks/
+│   ├── generic/                      # 英語 SSOT 共通資産：AGENTS.md, AUDIT.md, rules/, skills/, hooks/
 │   └── {cursor,claude}/hooks/        # プロバイダー固有の薄いフック変換アダプタのみ（ルール・スキルの重複なし）
 └── tests/                            # 隔離実行 BATS（run_bash.sh）＆ Pester v5（run_pwsh.ps1）自動検証スイート
 ```

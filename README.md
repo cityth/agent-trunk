@@ -19,7 +19,7 @@ A low-token, model-agnostic **Garden Trunk** unifying fragmented **AI coding IDE
 3. **Compounding Garden Management & Aggressive Token Discipline**
    Drawing on [Cloudflare's *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) and [OpenAI's *Harness engineering*](https://openai.com/index/harness-engineering/), `agent-trunk` focuses on **4 core skills across Before, During, and After** stages: **`till-repo`** tills the soil once, **`lamp`** wraps host-native implementation/orchestrator execution with an entry **Execution Brief** and exit **Sealed Independent Audit** (no heavy self-managed swarm state machine), and **`grow-roots` / `evolve-trunk`** turn lessons and personal coding criteria (`roots.md`) into zero-token mechanical fences.
 4. **Model-Agnostic Trunk + Structural Anti-Sycophancy Audit**
-   Always-on rules stay free of concrete vendor model names (`host-default` + abstract `light` / `medium` / `heavy` bands; concrete maps render on demand from [`catalog.tsv`](./templates/generic/presets/catalog.tsv) to `~/.agent-trunk/model-map.md`). Inspired by [`pstack`](https://github.com/backnotprop/pstack) and [Cloudflare's risk-tiered code review](https://blog.cloudflare.com/ai-code-review/), pre-completion review replaces sycophancy-prone debate ([arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)) with a context-isolated **Sealed Independent Audit ([`AUDIT.md`](./AUDIT.md))** ([arXiv:2605.00914](https://arxiv.org/abs/2605.00914)).
+   Always-on rules stay 100% free of concrete vendor model names (`host-default` + abstract `light` / `medium` / `heavy` bands, plus a single optional `auditModel` setting in `~/.agent-trunk/config.json` for cross-vendor audit pinning). Inspired by [`pstack`](https://github.com/backnotprop/pstack) and [Cloudflare's risk-tiered code review](https://blog.cloudflare.com/ai-code-review/), pre-completion review replaces sycophancy-prone debate ([arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)) with a context-isolated **Sealed Independent Audit ([`AUDIT.md`](./AUDIT.md))** ([arXiv:2605.00914](https://arxiv.org/abs/2605.00914)).
 
 ---
 
@@ -27,7 +27,7 @@ A low-token, model-agnostic **Garden Trunk** unifying fragmented **AI coding IDE
 
 | Token Drain in Typical Setups | How `agent-trunk` Cuts It |
 | --- | --- |
-| **Bloated `always_on` system rules** billed on every single turn | Always-on rules are capped by CI (`principles.md <= 55` lines, `model-routing.md <= 55` lines, `roots.md <= 80` lines, project `AGENTS.md <= 40` lines). On-demand references ([`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)), `model-map.md`, and all 4 skills cost **0 tokens until loaded on demand**. |
+| **Bloated `always_on` system rules** billed on every single turn | Always-on rules are capped by CI (`principles.md <= 55` lines, `model-routing.md <= 55` lines, `roots.md <= 80` lines, project `AGENTS.md <= 40` lines). On-demand references ([`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)) and all 4 skills cost **0 tokens until loaded on demand**. |
 | **Spawning multi-agent swarms on routine tasks** (`2–4x` token overhead) | `lamp` delegates implementation and planner/executor routing directly to the active host (`host-default` / host orchestrator) in a single parent session, using `0–1` lightweight (`light` / `flash`) read-only exploration subagents only for broad reads and splitting oversized work up front via the Stage 1 **PR Split Gate**. |
 | **Redundant full-context review loops** | Machine-verified (`0 failures`) pure docs/small edits and declared `Audit-Exempt Paths` close with **0 subagents** (`Tier 0`), and `AGENTS.md` Fast Path skips heavy suites for docs-only diffs; Tier 1/2 run **1 consolidated board-external Sealed Independent Audit** (cross-vendor preferred; same-vendor fallback uses `light`/`flash` for Tier 1 and `inherit`/`heavy` for Tier 2); localized R2+ fixes run lightweight **Delta Re-check** (`prior findings + fix-diff + Execution Proof`). |
 | **LLM policing safety & noisy test logs** | Physical shell blocking (`guard-shell`), staged secret scanning (`gitleaks`), and backlog counting (`stop-backlog`) run as **0-token native scripts**, and [`rtk`](https://github.com/rtk-ai/rtk) (`rtk --tee`) compresses verbose test output while preserving raw logs for audit proof. |
@@ -36,9 +36,9 @@ A low-token, model-agnostic **Garden Trunk** unifying fragmented **AI coding IDE
 
 | Layer | Tracked Files | Total Lines | Est. Tokens (`chars / 4`) | Billed Every Turn? |
 | --- | :---: | :---: | :---: | :---: |
-| **Always-on Trunk + Project Map** (`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`) | 4 | 159 | **~4,590** | Yes |
-| **On-demand Skills, Reference & Audit** (4 `SKILL.md`, `stage1-interop.md`, `AUDIT.md`, `catalog.tsv`, `.agents/rules/installer-invariants.md`) | 8 | 630 | **~17,520** | **No (0 tokens until loaded)** |
-| **Total if loaded eagerly every turn** | 12 | 789 | ~22,110 | **~79% fixed-context cut / turn** (~350k input tokens saved per 20-turn session) |
+| **Always-on Trunk + Project Map** (`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`) | 4 | 159 | **~4,560** | Yes |
+| **On-demand Skills, Reference & Audit** (4 `SKILL.md`, `stage1-interop.md`, `AUDIT.md`, `.agents/rules/installer-invariants.md`) | 7 | 502 | **~14,855** | **No (0 tokens until loaded)** |
+| **Total if loaded eagerly every turn** | 11 | 661 | ~19,414 | **~77% fixed-context cut / turn** (~297k input tokens saved per 20-turn session) |
 
 > **Real-App Benchmarks (Track A 4-PR vs. `heavy` Swarm + Track C Sequence v2 across 3 Frontier Models × `N = 3` = 54 PRs)**:
 > - **vs. `heavy` always-on swarm** ([`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)): `heavy` bloated PR 1 alone to **`+1,656` lines across 15 files (>21 min, incomplete)** while `agent-trunk` finished **all 4 PRs in 19m 45s with `+855` total lines**, ran PR 2 docs in **60s with 0 subagents** (`Fast Path` + `Tier 0`), and caught a **real secret-token leak in PR 3** before commit via Tier 2 Sealed Audit.
@@ -68,7 +68,7 @@ Deploys Common Home (`~/.agent-trunk/`), model-agnostic rules, the 4 shared skil
 git clone https://github.com/cityth/agent-trunk.git ~/agent-trunk
 cd ~/agent-trunk
 
-# Launch the 3-step interactive wizard (auto-detects installed hosts)
+# Launch the 2-step interactive wizard (auto-detects installed hosts)
 ./install.sh
 
 # Or deploy specific / all targets directly
@@ -86,12 +86,11 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\install.ps1" `
   -Target claude,cursor,codex -ExtraDir "$HOME\agent-trunk-private"
 ```
 
-Running `./install.sh` or `install.ps1` on an interactive terminal without `--target` / `-Target` launches a **3-step wizard**:
+Running `./install.sh` or `install.ps1` on an interactive terminal without `--target` / `-Target` launches a **2-step wizard**:
 1. **Target Selection**: 2-column grid of all 10 hosts with `[detected]` and `[synced]` badges (`d` = detected hosts, `a` = all, ranges like `1-3`, or comma-separated IDs).
 2. **Response Language** *(managed-rules targets)*: `auto` (default — follows user/project language), `en`, or `ja`.
-3. **On-Demand Model Map** *(optional)*: `1) Host default (Recommended)` (zero concrete model lock-in) or `2) Configure vendor / multi-vendor map` (selects from the 7 built-in presets in `catalog.tsv` with 1M-token USD list pricing).
 
-At completion, the installer prints a compact **Setup Summary**, **Deployment Changes** (`+added / ~updated / =unchanged / -pruned`; pass `--detail` / `-Detail` for per-file paths), optional **On-Demand Model Map**, and **Next Steps**.
+At completion, the installer prints a compact **Setup Summary** (including `Audit Model`), **Deployment Changes** (`+added / ~updated / =unchanged / -pruned`; pass `--detail` / `-Detail` for per-file paths), and **Next Steps**.
 
 ---
 
@@ -136,9 +135,8 @@ Once your garden is tilled, everyday work takes one gesture — **rub the magic 
 ### Where Everything Lives (10-Host Deployment Map)
 
 - **Common Home (`~/.agent-trunk/`, overridable via `AGENT_TRUNK_HOME`)**:
-  - `config.json` — cross-target settings SSOT (`preset` [default `host-default`], `lang`, `budgetProfile` [`economy` | `full`], `backlogThreshold`, `backlogAutoTrigger`, `extraDirs`)
-  - `model-map.md` — optional on-demand map for cross-vendor audit and host overrides (omitted under `host-default`; legacy `model-preset.md` files are auto-pruned on upgrade)
-  - `generated/rules/response-language.md` — generated only when `--lang en|ja` is set (pruned on `auto`)
+  - `config.json` — cross-target settings SSOT (`lang`, `auditModel` [default `""` = host-auto cross-vendor preferred], `backlogThreshold`, `backlogAutoTrigger`, `extraDirs`)
+  - `generated/rules/response-language.md` — generated only when `--lang en|ja` is set (pruned on `auto`; legacy v0.2 model files are also auto-pruned on upgrade)
   - `evolution/backlog.md` — cross-project rule/check candidates queued by `lamp` Judge Reports
 - **Global Git Hook (`~/.git-hooks/pre-commit`)**: Scans staged secrets via `gitleaks` while chaining repo-local `pre-commit` and 24 safe Git hooks (`pre-push`, `commit-msg`, LFS, etc.).
 
@@ -160,9 +158,9 @@ Once your garden is tilled, everyday work takes one gesture — **rub the magic 
 ### Environment & Day-2 Notes
 - **Safe coexistence & pruning**: Every target tracks only its own managed entries in `.agent-trunk-manifest.json` (`managed-file` targets merge inside `<!-- BEGIN/END agent-trunk managed rules -->` with `.bak` backup and fail-closed marker checks), so unmanaged user rules and third-party skills (`npx skills add`) are never touched.
 - **Updating after `git pull`**:
-  - **Unix (`install.sh`)**: Skills across all 10 hosts and `antigravity` rules (`rules_mode=dir`) use entry-level symlinks, so edits to existing skill files (and `antigravity` rule files) apply immediately on `git pull`. However, the 8 **`managed-file` hosts** (`claude`, `codex`, `opencode`, `copilot`, `gemini`, `qwen`, `kimi`, `kiro`) inline rule text into their managed block and **`cursor`** copies rules to the clipboard — re-run `install.sh` whenever `rules/*.md` or `catalog.tsv` change, or when rules/skills are added or removed.
+  - **Unix (`install.sh`)**: Skills across all 10 hosts and `antigravity` rules (`rules_mode=dir`) use entry-level symlinks, so edits to existing skill files (and `antigravity` rule files) apply immediately on `git pull`. However, the 8 **`managed-file` hosts** (`claude`, `codex`, `opencode`, `copilot`, `gemini`, `qwen`, `kimi`, `kiro`) inline rule text into their managed block and **`cursor`** copies rules to the clipboard — re-run `install.sh` whenever `rules/*.md` change, or when rules/skills are added or removed.
   - **Windows (`install.ps1`)**: Deploys skills as SHA-256-tracked real directory copies (because skill discovery skips NTFS Junctions, migrating legacy Junctions automatically), so re-run `install.ps1` after every `git pull`.
-  - **Re-run persistence vs. `--extra-dir` / `--target`**: Re-running `install` automatically preserves saved scalar settings (`preset`, `lang`, `budgetProfile`, `backlogThreshold`, `backlogAutoTrigger`) from `~/.agent-trunk/config.json`, whereas `--target` / `-Target` and `--extra-dir` / `-ExtraDir` are evaluated per run — omitting `--extra-dir` when `AGENT_TRUNK_EXTRA_DIR` is unset intentionally reverts to the public base and prunes overlay entries (export `AGENT_TRUNK_EXTRA_DIR` in your shell profile or pass the same `--extra-dir` / `-ExtraDir` on re-runs).
+  - **Re-run persistence vs. `--extra-dir` / `--target`**: Re-running `install` automatically preserves saved scalar settings (`lang`, `auditModel`, `backlogThreshold`, `backlogAutoTrigger`) from `~/.agent-trunk/config.json`, whereas `--target` / `-Target` and `--extra-dir` / `-ExtraDir` are evaluated per run — omitting `--extra-dir` when `AGENT_TRUNK_EXTRA_DIR` is unset intentionally reverts to the public base and prunes overlay entries (export `AGENT_TRUNK_EXTRA_DIR` in your shell profile or pass the same `--extra-dir` / `-ExtraDir` on re-runs).
 - **Cursor User Rules**: `install` copies `principles.md` + `roots.md` (frontmatter stripped) to your clipboard; paste into **Cursor Settings > Rules > User Rules** on initial setup and whenever those rule files change.
 - **Husky / Python `pre-commit` users**: Repositories with local `core.hooksPath` (e.g., Husky) override global Git hooks, and Python's `pre-commit` refuses `pre-commit install` when global `core.hooksPath` is set. Pass `--skip-git-hook` / `-SkipGitHook` on those machines and run `gitleaks` inside `.pre-commit-config.yaml`.
 
@@ -205,7 +203,7 @@ Detailed contracts live in their single authoritative sources: [`principles.md`]
 
 ## Private Overlay (`--extra-dir` / `-ExtraDir`): Layering Personal Rules & Skills
 
-Keep the public `agent-trunk` checkout clean while merging personal rules, your own `roots.md`, custom presets, and private skills from a separate directory (e.g., `agent-trunk-private/`). Entries resolve in **last-wins** order (`templates/generic/` -> 1st `--extra-dir` -> 2nd `--extra-dir` ...).
+Keep the public `agent-trunk` checkout clean while merging personal rules, your own `roots.md`, and private skills from a separate directory (e.g., `agent-trunk-private/`). Entries resolve in **last-wins** order (`templates/generic/` -> 1st `--extra-dir` -> 2nd `--extra-dir` ...).
 
 ```text
 Public Trunk (templates/generic/)          Private Overlay (--extra-dir, last-wins)          Deployed to Host (~/.<host>/)
@@ -215,7 +213,6 @@ Public Trunk (templates/generic/)          Private Overlay (--extra-dir, last-wi
 │                                          rules/personal-preferences.md             ─────►  rules/personal-preferences.md [Add]
 ├── skills/ (4 public skills)  ─────────►  skills/product-gtm/ (heavy band)          ─────►  skills/{4 public + private}  [Add]
 │                                          skills/youtube-research/ (light band)     ─────►  skills/youtube-research/     [Add]
-├── presets/catalog.tsv        ─────────►  presets/<name>.md (optional map override) ─────►  ~/.agent-trunk/model-map.md  [Override]
 └── AGENTS.md / AUDIT.md       ─────────►  templates/{AGENTS,AUDIT}.md (optional)    ─────►  used by setup --extra-dir    [Override]
                                            docs/roadmap.md                           ──✕──►  (not synced; stays private)  [Isolated]
 ```
@@ -229,31 +226,23 @@ Public Trunk (templates/generic/)          Private Overlay (--extra-dir, last-wi
 
 ---
 
-## On-Demand Model Maps (`catalog.tsv` — 7 Built-in Presets) & CLI Reference
+## Why We Retired Cost Matrices & Model Presets (v0.3) & CLI Reference
 
-By default, `install.{sh,ps1}` sets `preset = "host-default"`, generating **no** concrete model file so your host's chosen model drives daily work. Passing `--preset <name>` / `-Preset <name>` (or choosing option `2` in Wizard Step 3) deterministically renders `~/.agent-trunk/model-map.md` from [`templates/generic/presets/catalog.tsv`](./templates/generic/presets/catalog.tsv) (12 models across **7 built-in presets**: 4 single-vendor + 3 cross-vendor; `<extra-dir>/presets/<name>.md` overrides last-wins; missing overlay or legacy preset IDs warn and fall back safely to `host-default`).
+Saying goodbye to the per-role cost matrix and model preset table feels a little bittersweet — yet **dropping them actually made runs cheaper and faster**:
 
-| Preset (`--preset`) | Category & Implementation Vendor | List Price (USD / 1M in / out) | Commander | Investigator | Implementer | Auditor (Internal) | Consistency | Cross-Vendor Sealed Audit (Tier 1 / Tier 2) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`host-default`** *(default)* | Host-Selected Model (Zero Lock-In) | Host plan | Host model (`inherit`) | `flash` / `light` | Host model (`inherit`) | Host model (`inherit`) | Host model (`inherit`) | Host distinct-vendor or Same-Vendor Sealed |
-| `google` | Single-Vendor (`Google`) | `$1.5-$4 / $7.5-$20` | Gemini 4 Carbon | Gemini 4 Hydrogen | Gemini 4 Carbon / Gemini 4 Neon | Gemini 4 Neon | Gemini 4 Carbon | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `anthropic` | Single-Vendor (`Anthropic`) | `$0.1-$4 / $0.5-$20` | Claude Opus 5.5 | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 | Claude Opus 5.5 | Gemini 4 Neon / Gemini 4 Carbon |
-| `openai` | Single-Vendor (`OpenAI`) | `$0.1-$8 / $0.5-$40` | GPT-6.2 Astra | GPT-6 Luna | GPT-6.2 Sol | GPT-6.2 Astra | GPT-6.2 Astra | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `xai` | Single-Vendor (`xAI`) | `$2 / $6` | Grok 4.7 | Grok 4.7 (`low`) | Grok 4.7 (`med->high`) | Grok 4.7 | Grok 4.7 | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `strong` | Cross-Vendor Strong (`Google & Anthropic`) | `$1.5-$4 / $7.5-$20` | Claude Opus 5.5 | Gemini 4 Hydrogen | Gemini 4 Carbon | Claude Opus 5.5 | Gemini 4 Carbon | GPT-6.2 Sol / GPT-6.2 Astra |
-| `balanced` | Cross-Vendor Balanced (`Google & Anthropic`) | `$1.5-$3 / $7.5-$15` | Gemini 4 Neon | Gemini 4 Hydrogen | Claude Sonnet 5.5 | Gemini 4 Neon | Claude Sonnet 5.5 | GPT-6.2 Sol / GPT-6.2 Astra |
-| `light` | Cross-Vendor Light (`Google & Anthropic`) | `$0.1-$2 / $0.5-$10` | Claude Sonnet 5.5 | Gemini 4 Hydrogen | Gemini 4 Hydrogen | Claude Haiku 5.5 | Claude Sonnet 5.5 | GPT-6.1 Terra / GPT-6.2 Sol |
+- **Native host orchestrators now do the heavy lifting**: Modern IDEs/CLIs increasingly route planning vs. execution across model tiers natively (`host-default`). Maintaining a separate price-and-role matrix in the harness created constant model-churn overhead and still tended to inherit the parent session's expensive model when subagents were spawned.
+- **Confirmed in real benchmarks (`agent-trunk-bench` Suite 2, 39 PRs)**: Letting a single host orchestrator execute inside `agent-trunk`'s thin sandwich (entry Execution Brief + exit Sealed Independent Audit) achieved **9/9 (100%) first-pass, 0 rework, `-39.6%` wall time (29.8 min), `-48.9%` test LOC, and `-26.3%` parent input tokens** — cutting total spend by preventing rework rather than micromanaging model prices.
+- **Keeping the one choice that still pays off (`auditModel`)**: Cross-vendor independent auditing remains genuinely valuable, so `v0.3` replaces the entire preset/catalog machinery with a single optional `auditModel` setting in `~/.agent-trunk/config.json` (`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`). Leave it empty (default) for automatic host resolution (cross-vendor preferred -> tiered same-vendor fallback: `light`/`flash` for Tier 1, `inherit`/`heavy` for Tier 2). *(The legacy v0.2 multi-agent swarm & preset catalog lineage remains archived at tag `v0.2.3`.)*
 
 ### Key Installer Flags & Environment Variables (`install.sh` / `install.ps1`)
 
-Precedence for persisted scalar settings (`preset`, `lang`, `budgetProfile`, `backlogThreshold`, `backlogAutoTrigger`) is **CLI flag -> `AGENT_TRUNK_*` env var -> saved `~/.agent-trunk/config.json` -> fresh default**. Target selection (`--target`) and private overlays (`--extra-dir` -> `AGENT_TRUNK_EXTRA_DIR` -> none) are resolved per run.
+Precedence for persisted scalar settings (`lang`, `auditModel`, `backlogThreshold`, `backlogAutoTrigger`) is **CLI flag -> `AGENT_TRUNK_*` env var -> saved `~/.agent-trunk/config.json` -> fresh default**. Target selection (`--target`) and private overlays (`--extra-dir` -> `AGENT_TRUNK_EXTRA_DIR` -> none) are resolved per run.
 
 | Bash Flag | PowerShell 7 Parameter | Env Var Fallback | Default & Purpose |
 | --- | --- | --- | --- |
-| `--target <id[,id]\|all>` | `-Target <id[,id]\|all>` | — | Per-run: interactive 3-step wizard on TTY; `antigravity` in non-TTY / `--no-prompt` |
-| `--preset <name>` | `-Preset <name>` | `AGENT_TRUNK_PRESET` | `host-default` (or `google`, `anthropic`, `openai`, `xai`, `strong`, `balanced`, `light`, `<extra>/presets/<name>.md`) |
+| `--target <id[,id]\|all>` | `-Target <id[,id]\|all>` | — | Per-run: interactive 2-step wizard on TTY; `antigravity` in non-TTY / `--no-prompt` |
 | `--lang <auto\|en\|ja>` | `-Lang <auto\|en\|ja>` | — | `auto` (`en`/`ja` generates `response-language.md`; `auto` prunes it) |
-| `--budget-profile <economy\|full>` | `-BudgetProfile <economy\|full>` | `AGENT_TRUNK_BUDGET_PROFILE` | `economy` (legacy compatibility flag retained until preset/profile cleanup; runtime rules use consolidated 1-pass sealed audit & R2+ Delta Re-check) |
+| `--audit-model <model\|auto>` | `-AuditModel <model\|auto>` | `AGENT_TRUNK_AUDIT_MODEL` | `""` (`host-auto`: cross-vendor preferred -> tiered same-vendor fallback; pass `auto` or `host-default` to reset) |
 | `--extra-dir <dir>` | `-ExtraDir "<d1>;<d2>"` | `AGENT_TRUNK_EXTRA_DIR` | Per-run (`:`-separated on POSIX, `;`-separated on Windows); last-wins overlay (omitting both reverts to base-only & prunes overlay entries) |
 | `--backlog-threshold <N>` | `-BacklogThreshold <N>` | `AGENT_TRUNK_BACKLOG_THRESHOLD` | `3` (integer `>= 1` pending entries in `evolution/backlog.md` before `Stop` hook notifies) |
 | `--backlog-auto-trigger <notify\|evolve>` | `-BacklogAutoTrigger <notify\|evolve>` | `AGENT_TRUNK_BACKLOG_AUTO_TRIGGER` | `notify` (zero-token reminder; `evolve` is opt-in post-process trigger) |
@@ -281,7 +270,7 @@ agent-trunk/
 │   ├── lib/                          # Shared Bash/PS7 core (common.{sh,ps1}) & SHA-256 *-release.json manifests
 │   └── targets/                      # Declarative targets.tsv catalog + thin antigravity/cursor/claude post-hooks
 ├── templates/
-│   ├── generic/                      # Shared English SSOT: AGENTS.md, AUDIT.md, presets/catalog.tsv, rules/, skills/, hooks/
+│   ├── generic/                      # Shared English SSOT: AGENTS.md, AUDIT.md, rules/, skills/, hooks/
 │   └── {cursor,claude}/hooks/        # Thin provider hook protocol adapters only (zero duplicated rules/skills)
 └── tests/                            # Isolated BATS (run_bash.sh) & Pester v5 (run_pwsh.ps1) verification suites
 ```

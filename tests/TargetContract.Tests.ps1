@@ -54,7 +54,7 @@ Describe 'Declarative target catalog contract' {
         $badDir = Join-Path $script:TmpRoot 'bad-catalogs'
         New-Item -ItemType Directory -Path $badDir -Force | Out-Null
         $badCases = @{
-            'empty.tsv'          = "id`tdisplay_name`tconfig_rel_dir`tskills_rel_dir`trules_mode`trules_rel_path`tsupports_presets`tsupports_also_skills`ttemplate_dir`tpost_hook`n"
+            'empty.tsv'          = "id`tdisplay_name`tconfig_rel_dir`tskills_rel_dir`trules_mode`trules_rel_path`tsupports_managed_rules`tsupports_also_skills`ttemplate_dir`tpost_hook`n"
             'dup.tsv'            = "foo`tFoo`t.foo`tskills`tdir`trules`t1`t0`t-`t-`nfoo`tFoo2`t.foo2`tskills`tdir`trules`t1`t0`t-`t-`n"
             'bad-mode.tsv'       = "foo`tFoo`t.foo`tskills`tinvalid`trules`t1`t0`t-`t-`n"
             'bad-path.tsv'       = "foo`tFoo`t../escape`tskills`tdir`trules`t1`t0`t-`t-`n"
@@ -174,7 +174,7 @@ Describe 'Declarative target catalog contract' {
 
     It 'TC-03: synthetic hookless target deploys cleanly and @xdg opencode honors XDG_CONFIG_HOME with fallback' {
         $synthTsv = Join-Path $script:TmpRoot 'synth-targets.tsv'
-        $synthContent = "id`tdisplay_name`tconfig_rel_dir`tskills_rel_dir`trules_mode`trules_rel_path`tsupports_presets`tsupports_also_skills`ttemplate_dir`tpost_hook`n" +
+        $synthContent = "id`tdisplay_name`tconfig_rel_dir`tskills_rel_dir`trules_mode`trules_rel_path`tsupports_managed_rules`tsupports_also_skills`ttemplate_dir`tpost_hook`n" +
             "synth-ade`tSynthetic ADE`t.synth-ade`tskills`tmanaged-file`tAGENTS.md`t1`t0`t-`t-`n"
         [System.IO.File]::WriteAllText($synthTsv, $synthContent, $script:Utf8NoBom)
 

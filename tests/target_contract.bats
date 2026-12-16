@@ -43,7 +43,7 @@ teardown() {
   # Fail closed on missing, duplicate id, bad column count, bad rules_mode, bad path
   local bad_dir="$TEST_TMP/bad-catalogs"
   mkdir -p "$bad_dir"
-  printf 'id\tdisplay_name\tconfig_rel_dir\tskills_rel_dir\trules_mode\trules_rel_path\tsupports_presets\tsupports_also_skills\ttemplate_dir\tpost_hook\n' > "$bad_dir/empty.tsv"
+  printf 'id\tdisplay_name\tconfig_rel_dir\tskills_rel_dir\trules_mode\trules_rel_path\tsupports_managed_rules\tsupports_also_skills\ttemplate_dir\tpost_hook\n' > "$bad_dir/empty.tsv"
   printf 'foo\tFoo\t.foo\tskills\tdir\trules\t1\t0\t-\t-\nfoo\tFoo2\t.foo2\tskills\tdir\trules\t1\t0\t-\t-\n' > "$bad_dir/dup.tsv"
   printf 'foo\tFoo\t.foo\tskills\tinvalid-mode\trules\t1\t0\t-\t-\n' > "$bad_dir/bad-mode.tsv"
   printf 'foo\tFoo\t../escape\tskills\tdir\trules\t1\t0\t-\t-\n' > "$bad_dir/bad-path.tsv"
@@ -160,7 +160,7 @@ teardown() {
 @test "TC-03: synthetic hookless target, @xdg XDG_CONFIG_HOME routing/fallback, and set -e manifest guard" {
   local synth_tsv="$TEST_TMP/synth-targets.tsv"
   cat > "$synth_tsv" <<'TSV'
-id	display_name	config_rel_dir	skills_rel_dir	rules_mode	rules_rel_path	supports_presets	supports_also_skills	template_dir	post_hook
+id	display_name	config_rel_dir	skills_rel_dir	rules_mode	rules_rel_path	supports_managed_rules	supports_also_skills	template_dir	post_hook
 synth-ade	Synthetic ADE	.synth-ade	skills	managed-file	AGENTS.md	1	0	-	-
 TSV
 
@@ -170,9 +170,7 @@ TSV
     TIMESTAMP="20261125_060000"
     RESOLVED_EXTRA_DIRS=()
     source "$2"
-    GENERATED_PRESET_PATH=""
     GENERATED_LANG_PATH=""
-    ACTIVE_PRESET="host-default"
     deploy_target_spec "synth-ade" "$3" >/dev/null
   ' _ "$REPO_ROOT" "$COMMON_SH" "$synth_tsv"
 

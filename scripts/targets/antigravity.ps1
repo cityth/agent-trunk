@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Synchronizes ~/.gemini/config/{rules,skills} via the shared overlay engine
-    (including optional response-language.md plus any --extra-dir overlays; on-demand Model Map lives at ~/.agent-trunk/model-map.md),
+    (including optional response-language.md plus any --extra-dir overlays),
     optional -AlsoLinkSkills directory), persists ~/.gemini/config/.agent-trunk-manifest.json,
     and merges the PreToolUse shell guard into ~/.gemini/config/hooks.json.
 #>

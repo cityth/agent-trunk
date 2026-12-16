@@ -4,7 +4,7 @@ Project-specific map for `agent-trunk` (the model-agnostic trunk repository for 
 
 ## Absolute Rules
 - All PowerShell scripts (`install.ps1`, `setup.ps1`, `scripts/**/*.ps1`, `templates/**/*.ps1`, `tests/**/*.ps1`) MUST strictly target **PowerShell 7 (`#Requires -Version 7.0`) and stay ASCII-only, UTF-8 without BOM, and CRLF-only**, and tests must never mutate the real user profile (`USERPROFILE`/`HOME`) or repository worktree.
-- Never introduce editor-specific references (`cursor`, `@codebase-scout`, `@impl-worker`, `@verify-loop`), personal preferences, or concrete vendor model names (outside `presets/catalog.tsv`) into `templates/generic/` rules or skills.
+- Never introduce editor-specific references (`cursor`, `@codebase-scout`, `@impl-worker`, `@verify-loop`), personal preferences, or concrete vendor model names into `templates/generic/` rules or skills.
 - Keep `templates/<provider>/` (other than `generic`) strictly limited to thin provider protocol adapters (e.g., `hooks/`); never duplicate shared rules, skills, or subagents, and never hardcode concrete model names there.
 - Keep both root `AGENTS.md` and `templates/generic/AGENTS.md` as concise maps of `<= 40` lines.
 - Keep root `AUDIT.md` and `templates/generic/AUDIT.md` byte-for-byte identical.

@@ -19,7 +19,7 @@
 3. **越用越省心的「复利式农园管理」与严格的 Token 成本控制**
    借鉴 [Cloudflare *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) 与 [OpenAI *Harness engineering*](https://openai.com/index/harness-engineering/) 的工程实践，将**开发前、开发中、开发后**三个阶段浓缩为 **4 个核心技能**：首次接入用 **`till-repo`** 完成项目初始化（翻土建园）；日常由 **`lamp`** 用「入口 Execution Brief + 出口密封独立审计」包裹宿主原生的实现与 Orchestrator 调度（不再维护臃肿的自建 Swarm 状态机）；开发完成后通过 **`grow-roots` / `evolve-trunk`**，将踩过的坑和个人工程准则（`roots.md`）持续沉淀为不消耗 Token 的自动化检查与硬性护栏。
 4. **模型无关的主干 + 杜绝迎合偏差的「密封独立审计」**
-   常驻规则不硬编码任何具体厂商的模型名称，日常以 `host-default` 和抽象强度档位（`light` / `medium` / `heavy`）运行；仅在需要时从 [`catalog.tsv`](./templates/generic/presets/catalog.tsv) 按需生成具体模型分配表至 `~/.agent-trunk/model-map.md`。同时参考 [`pstack`](https://github.com/backnotprop/pstack) 与 [Cloudflare 风险分级审查](https://blog.cloudflare.com/ai-code-review/) 的思路，用严格隔离上下文的 **密封独立审计（[`AUDIT.md`](./AUDIT.md)）**（[arXiv:2605.00914](https://arxiv.org/abs/2605.00914)）取代容易互相迎合的多角色辩论（[arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)）。
+   常驻规则与仓库模板中完全不写死任何具体厂商的模型名称，日常以 `host-default` 和抽象强度档位（`light` / `medium` / `heavy`）运行；仅在需要固定跨厂商审计模型时，通过 `~/.agent-trunk/config.json` 的单一可选项 `auditModel` 指定。同时参考 [`pstack`](https://github.com/backnotprop/pstack) 与 [Cloudflare 风险分级审查](https://blog.cloudflare.com/ai-code-review/) 的思路，用严格隔离上下文的 **密封独立审计（[`AUDIT.md`](./AUDIT.md)）**（[arXiv:2605.00914](https://arxiv.org/abs/2605.00914)）取代容易互相迎合的多角色辩论（[arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)）。
 
 ---
 
@@ -27,7 +27,7 @@
 
 | 常见 Agent 配置中的 Token 浪费 | `agent-trunk` 的压缩手段 |
 | --- | --- |
-| **每轮都重复计费的臃肿常驻规则（`always_on`）** | 常驻规则通过 CI 严格限制行数与字符上限（`principles.md` 55 行以内、`model-routing.md` 55 行以内、`roots.md` 80 行以内、项目 `AGENTS.md` 40 行以内）。交互规范（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）、`model-map.md` 与全部 4 个技能均采用按需加载，**调用前 0 Token**。 |
+| **每轮都重复计费的臃肿常驻规则（`always_on`）** | 常驻规则通过 CI 严格限制行数与字符上限（`principles.md` 55 行以内、`model-routing.md` 55 行以内、`roots.md` 80 行以内、项目 `AGENTS.md` 40 行以内）。交互规范（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）与全部 4 个技能均采用按需加载，**调用前 0 Token**。 |
 | **日常小改动也拉起多代理协作**（`2–4` 倍 Token 开销） | `lamp` 直接在主会话中把实现与 Planner/Executor 调度交给宿主原生 Orchestrator（`host-default`），仅在广泛读取时按需派出 `0–1` 个轻量（`light` / `flash`）只读探索子代理，超大规模变更则在入口通过 **PR Split Gate** 提前拆分。 |
 | **每次都全量重扫上下文的过度审计循环** | 通过基础自动化检查（`0 failures`）的纯文档/微小修改以及声明在 `Audit-Exempt Paths` 中的变更，归入 `Tier 0` 直接放行（**0 子代理**）；`AGENTS.md` 的 Fast Path 还会在纯文档改动时跳过耗时测试套件。Tier 1/2 在**共享板外执行 1 次合并密封独立审计**（优先跨厂商；同厂商回退时 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）；局部修复后的 R2+ 只做轻量 **Delta Re-check**。 |
 | **用大模型做安全检查，或被冗长测试日志撑爆上下文** | 危险 Shell 命令拦截（`guard-shell`）、暂存区密钥扫描（`gitleaks`）与待办积压统计（`stop-backlog`）全部交由 **0 Token 原生脚本**完成；同时配合 [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）压缩冗长的测试输出，并保留原始日志作为审计证据。 |
@@ -36,9 +36,9 @@
 
 | 分层 | 包含文件数 | 总行数 | 估算 Token（`chars / 4`） | 是否每轮计费 |
 | --- | :---: | :---: | :---: | :---: |
-| **常驻主干 + 项目地图**（`AGENTS.md`、`principles.md`、`model-routing.md`、`roots.md`） | 4 | 159 | **约 4,590** | 是 |
-| **按需加载层：技能、规范与审计**（4 个 `SKILL.md`、`stage1-interop.md`、`AUDIT.md`、`catalog.tsv`、`.agents/rules/installer-invariants.md`） | 8 | 630 | **约 17,520** | **否（调用前 0 Token）** |
-| **若全部改为每轮常驻的合计占用** | 12 | 789 | 約 22,110 | **每轮减少约 79% 固定上下文开销**（20 轮会话约省 35 万 input tokens） |
+| **常驻主干 + 项目地图**（`AGENTS.md`、`principles.md`、`model-routing.md`、`roots.md`） | 4 | 159 | **约 4,560** | 是 |
+| **按需加载层：技能、规范与审计**（4 个 `SKILL.md`、`stage1-interop.md`、`AUDIT.md`、`.agents/rules/installer-invariants.md`） | 7 | 502 | **约 14,855** | **否（调用前 0 Token）** |
+| **若全部改为每轮常驻的合计占用** | 11 | 661 | 约 19,414 | **每轮减少约 77% 固定上下文开销**（20 轮会话约省 30 万 input tokens） |
 
 > **真实应用基准测试（Track A 连续 4 PR 对比 `heavy` 常驻多代理 + Track C Sequence v2：3 款前沿模型 × `N = 3` = 54 个 PR）**：
 > - **对比 `heavy` 常驻多代理**（[`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)）：`heavy` 仅 **PR 1 就膨胀到 `+1,656` 行 / 15 个文件且耗时超 21 分钟仍未完成**；而 `agent-trunk` 仅用 **19 分 45 秒、累计 `+855` 行** 跑完全部 4 个 PR，其中 **PR 2 纯文档变更仅耗时 60 秒且 0 子代理**（`Fast Path` + `Tier 0`），并在 **PR 3 中通过 Tier 2 密封审计在提交前实际拦截了明文 Token 泄漏**。
@@ -68,7 +68,7 @@
 git clone https://github.com/cityth/agent-trunk.git ~/agent-trunk
 cd ~/agent-trunk
 
-# 启动 3 步交互式向导（自动检测本机已安装的 AI 编程工具）
+# 启动 2 步交互式向导（自动检测本机已安装的 AI 编程工具）
 ./install.sh
 
 # 或直接指定目标工具 / 全部工具部署
@@ -86,12 +86,11 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\install.ps1" `
   -Target claude,cursor,codex -ExtraDir "$HOME\agent-trunk-private"
 ```
 
-在交互式终端中省略 `--target` / `-Target` 运行安装脚本时，会启动 **3 步引导向导**：
+在交互式终端中省略 `--target` / `-Target` 运行安装脚本时，会启动 **2 步引导向导**：
 1. **选择目标工具**：以双列网格列出全部 10 款支持工具，并标注 `[detected]`（已检测）与 `[synced]`（已同步）状态（支持 `d` 选中已检测项、`a` 全选、`1-3` 范围选择或逗号分隔 ID）。
 2. **回复语言** *（仅在选择支持规则托管的工具时出现）*：`auto`（默认，跟随用户或项目语言）、`en` 或 `ja`。
-3. **按需模型分配表** *（可选）*：`1) Host default (Recommended)`（默认，不绑定任何具体模型）或 `2) Configure vendor / multi-vendor map`（从 `catalog.tsv` 的 7 套内置预设中选择，附每百万 Token USD 参考价）。
 
-安装完成后，脚本会输出简洁的 **Setup Summary**、**Deployment Changes**（统计 `+新增 / ~更新 / =未变 / -清理`，传入 `--detail` / `-Detail` 可查看每个文件的具体路径）、可选的 **On-Demand Model Map** 以及 **Next Steps**。
+安装完成后，脚本会输出简洁的 **Setup Summary**（含 `Audit Model`）、**Deployment Changes**（统计 `+新增 / ~更新 / =未变 / -清理`，传入 `--detail` / `-Detail` 可查看每个文件的具体路径）以及 **Next Steps**。
 
 ---
 
@@ -136,9 +135,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 ### 部署路径一览（全部 10 款支持工具）
 
 - **公共主目录（`~/.agent-trunk/`，可通过 `AGENT_TRUNK_HOME` 修改）**：
-  - `config.json` —— 跨工具统一配置正本（`preset`［默认 `host-default`］、`lang`、`budgetProfile`［`economy` | `full`］、`backlogThreshold`、`backlogAutoTrigger`、`extraDirs`）
-  - `model-map.md` —— 供跨厂商审计与可选覆写按需读取的模型分配表（`host-default` 下不生成；升级重跑时自动清理旧版 `model-preset.md`）
-  - `generated/rules/response-language.md` —— 仅在显式指定 `--lang en|ja` 时生成（切回 `auto` 时自动删除）
+  - `config.json` —— 跨工具统一配置正本（`lang`、`auditModel`［默认 `""` = 宿主自动选择，优先跨厂商］、`backlogThreshold`、`backlogAutoTrigger`、`extraDirs`）
+  - `generated/rules/response-language.md` —— 仅在显式指定 `--lang en|ja` 时生成（切回 `auto` 时自动删除；升级重跑时也会自动清理 v0.2 旧版模型文件）
   - `evolution/backlog.md` —— 由 `lamp` Judge Report 记录的跨项目规则与检查项改进清单
 - **全局 Git 钩子（`~/.git-hooks/pre-commit`）**：通过 `gitleaks` 扫描暂存区密钥泄漏，同时借助转发机制兼容并串联执行仓库自带的 `pre-commit` 以及 `pre-push`、`commit-msg`、Git LFS 等 24 种常见 Git 钩子。
 
@@ -160,9 +158,9 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 ### 环境差异与日常升级说明
 - **与已有配置及第三方技能安全共存**：每个目标工具仅通过 `.agent-trunk-manifest.json` 追踪自己托管的条目；单文件合并类工具（如 `CLAUDE.md` 等）也只在 `<!-- BEGIN/END agent-trunk managed rules -->` 区块内更新，更新前会自动备份为 `.bak`，若检测到标记损坏则立即中止（fail-closed），绝不误伤你手写的规则或通过 `npx skills add` 安装的第三方技能。
 - **`git pull` 后的同步时机**：
-  - **Unix（`install.sh`）**：全部 10 款工具的技能目录与 `antigravity` 规则（`rules_mode=dir`）均采用逐项符号链接，修改既有技能文件（及 `antigravity` 规则）后 `git pull` 即刻生效；但 8 款 **`managed-file` 工具**（`claude`、`codex`、`opencode`、`copilot`、`gemini`、`qwen`、`kimi`、`kiro`）会将规则正文合并写入托管区块，**`cursor`** 则需要通过剪贴板粘贴——因此只要 `rules/*.md` 或 `catalog.tsv` 有更新，或新增/删除了规则与技能，请重新执行 `install.sh`。
+  - **Unix（`install.sh`）**：全部 10 款工具的技能目录与 `antigravity` 规则（`rules_mode=dir`）均采用逐项符号链接，修改既有技能文件（及 `antigravity` 规则）后 `git pull` 即刻生效；但 8 款 **`managed-file` 工具**（`claude`、`codex`、`opencode`、`copilot`、`gemini`、`qwen`、`kimi`、`kiro`）会将规则正文合并写入托管区块，**`cursor`** 则需要通过剪贴板粘贴——因此只要 `rules/*.md` 有更新，或新增/删除了规则与技能，请重新执行 `install.sh`。
   - **Windows（`install.ps1`）**：由于部分工具在扫描技能时会跳过 NTFS Junction，脚本改用带 SHA-256 校验的真实目录副本进行同步（并自动迁移旧版 Junction），因此每次 `git pull` 后都需要重新执行 `install.ps1`。
-  - **重跑时的配置继承与 `--extra-dir` / `--target` 注意事项**：重新运行安装脚本时，会自动沿用 `~/.agent-trunk/config.json` 中已保存的常规配置项（`preset`、`lang`、`budgetProfile`、`backlogThreshold`、`backlogAutoTrigger`），但 `--target` / `-Target` 与 `--extra-dir` / `-ExtraDir` 仅对当次运行生效。如果未设置环境变量 `AGENT_TRUNK_EXTRA_DIR` 且重跑时省略了 `--extra-dir`，脚本会按设计回退为纯公开版本并自动清理之前的个人覆盖条目——建议在 Shell 配置中导出 `AGENT_TRUNK_EXTRA_DIR`，或重跑时传入相同的 `--extra-dir` / `-ExtraDir`。
+  - **重跑时的配置继承与 `--extra-dir` / `--target` 注意事项**：重新运行安装脚本时，会自动沿用 `~/.agent-trunk/config.json` 中已保存的常规配置项（`lang`、`auditModel`、`backlogThreshold`、`backlogAutoTrigger`），但 `--target` / `-Target` 与 `--extra-dir` / `-ExtraDir` 仅对当次运行生效。如果未设置环境变量 `AGENT_TRUNK_EXTRA_DIR` 且重跑时省略了 `--extra-dir`，脚本会按设计回退为纯公开版本并自动清理之前的个人覆盖条目——建议在 Shell 配置中导出 `AGENT_TRUNK_EXTRA_DIR`，或重跑时传入相同的 `--extra-dir` / `-ExtraDir`。
 - **Cursor User Rules**：执行 `install` 时，脚本会自动将去除 YAML 头部元信息（frontmatter）后的 `principles.md` 与 `roots.md` 正文复制到剪贴板；首次安装及上述规则有更新时，粘贴到 **Cursor Settings > Rules > User Rules** 即可。
 - **同时使用 Husky / Python `pre-commit` 的用户**：若仓库本地设置了 `core.hooksPath`（例如 Husky），本地配置会覆盖全局 Git 钩子；此外，Python `pre-commit` 框架在检测到全局 `core.hooksPath` 时会拒绝运行 `pre-commit install`。此类机器建议在安装时加上 `--skip-git-hook` / `-SkipGitHook`，并在各仓库的 `.pre-commit-config.yaml` 中单独配置 `gitleaks`。
 
@@ -205,7 +203,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ## 个人配置覆盖层（`--extra-dir` / `-ExtraDir`）：叠加私有规则与技能
 
-让公开的 `agent-trunk` 仓库始终保持干净，同时从独立的私有目录（例如 `agent-trunk-private/`）叠加个人规则、专属 `roots.md`、自定义预设与私有技能。合并遵循**后者优先（last-wins）**原则（`templates/generic/` -> 第 1 个 `--extra-dir` -> 第 2 个 `--extra-dir` ...）。
+让公开的 `agent-trunk` 仓库始终保持干净，同时从独立的私有目录（例如 `agent-trunk-private/`）叠加个人规则、专属 `roots.md` 与私有技能。合并遵循**后者优先（last-wins）**原则（`templates/generic/` -> 第 1 个 `--extra-dir` -> 第 2 个 `--extra-dir` ...）。
 
 ```text
 公开主干 (templates/generic/)              个人覆盖层 (--extra-dir, 后者优先)          部署到目标工具 (~/.<host>/)
@@ -215,7 +213,6 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 │                                          rules/personal-preferences.md       ─────►  rules/personal-preferences.md [新增]
 ├── skills/ (4 个公开技能)     ─────────►  skills/product-gtm/ (heavy 档位)    ─────►  skills/{4 个公开 + 私有}      [新增]
 │                                          skills/youtube-research/ (light)    ─────►  skills/youtube-research/      [新增]
-├── presets/catalog.tsv        ─────────►  presets/<name>.md (可选映射覆盖)    ─────►  ~/.agent-trunk/model-map.md   [同名覆盖]
 └── AGENTS.md / AUDIT.md       ─────────►  templates/{AGENTS,AUDIT}.md (可选)  ─────►  供 setup --extra-dir 使用     [同名覆盖]
                                            docs/roadmap.md                     ──✕──►  (不同步，保持私密)            [私密隔离]
 ```
@@ -229,31 +226,23 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ---
 
-## 按需模型分配表（`catalog.tsv` —— 7 套内置预设）与 CLI 参数参考
+## 为什么移除按成本分派的模型预设矩阵（v0.3）与 CLI 参数参考
 
-默认情况下，`install.{sh,ps1}` 将 `preset` 设为 `"host-default"`，**不生成**任何具体模型配置文件，日常直接沿用宿主工具当前选择的模型。只有当你传入 `--preset <name>` / `-Preset <name>`（或在安装向导第 3 步选 `2`）时，脚本才会根据 [`templates/generic/presets/catalog.tsv`](./templates/generic/presets/catalog.tsv)（共 12 款模型、**7 套内置预设**：4 套单厂商 + 3 套跨厂商）按确定规则生成 `~/.agent-trunk/model-map.md`（支持用 `<extra-dir>/presets/<name>.md` 后者优先覆盖；如果指定的覆盖文件不存在或残留了旧版预设 ID，会给出警告并安全回退至 `host-default`）。
+告别 v0.2 里那张按角色和价格划分的模型成本矩阵难免有些不舍，但**结果反而是省下了更多的钱和时间**：
 
-| 预设（`--preset`） | 分类与主力厂商 | 参考价（USD / 每百万输入 / 输出 Token） | Commander | Investigator | Implementer | Auditor（内部） | Consistency | 跨厂商密封审计（Tier 1 / Tier 2） |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`host-default`** *（默认）* | 宿主当前模型（零绑定） | 跟随宿主套餐 | 宿主模型（`inherit`） | `flash` / `light` | 宿主模型（`inherit`） | 宿主模型（`inherit`） | 宿主模型（`inherit`） | 宿主支持的其他厂商，或 Same-Vendor Sealed |
-| `google` | 单厂商（`Google`） | `$1.5-$4 / $7.5-$20` | Gemini 4 Carbon | Gemini 4 Hydrogen | Gemini 4 Carbon / Gemini 4 Neon | Gemini 4 Neon | Gemini 4 Carbon | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `anthropic` | 单厂商（`Anthropic`） | `$0.1-$4 / $0.5-$20` | Claude Opus 5.5 | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 | Claude Opus 5.5 | Gemini 4 Neon / Gemini 4 Carbon |
-| `openai` | 单厂商（`OpenAI`） | `$0.1-$8 / $0.5-$40` | GPT-6.2 Astra | GPT-6 Luna | GPT-6.2 Sol | GPT-6.2 Astra | GPT-6.2 Astra | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `xai` | 单厂商（`xAI`） | `$2 / $6` | Grok 4.7 | Grok 4.7（`low`） | Grok 4.7（`med->high`） | Grok 4.7 | Grok 4.7 | Claude Sonnet 5.5 / Claude Opus 5.5 |
-| `strong` | 跨厂商强力档（`Google & Anthropic`） | `$1.5-$4 / $7.5-$20` | Claude Opus 5.5 | Gemini 4 Hydrogen | Gemini 4 Carbon | Claude Opus 5.5 | Gemini 4 Carbon | GPT-6.2 Sol / GPT-6.2 Astra |
-| `balanced` | 跨厂商均衡档（`Google & Anthropic`） | `$1.5-$3 / $7.5-$15` | Gemini 4 Neon | Gemini 4 Hydrogen | Claude Sonnet 5.5 | Gemini 4 Neon | Claude Sonnet 5.5 | GPT-6.2 Sol / GPT-6.2 Astra |
-| `light` | 跨厂商轻量档（`Google & Anthropic`） | `$0.1-$2 / $0.5-$10` | Claude Sonnet 5.5 | Gemini 4 Hydrogen | Gemini 4 Hydrogen | Claude Haiku 5.5 | Claude Sonnet 5.5 | GPT-6.1 Terra / GPT-6.2 Sol |
+- **交给宿主原生的 Orchestrator 更合理**：如今各大 IDE / CLI 已原生提供规划与执行阶段的分层模型路由（`host-default`）。在框架侧维护独立价格与角色分配表不仅持续带来模型更新维护成本，实际派生子代理时还常被主会话的高价模型牵连。
+- **真实基准测试验证（`agent-trunk-bench` Suite 2，共 39 个 PR）**：只保留入口需求对齐（Execution Brief）与出口密封独立审计的轻量化三明治结构，把实现交由单个宿主 Orchestrator 执行后，取得了 **9/9（100%）一次通过、0 返工、总耗时降低 39.6%（29.8 分钟）、测试代码量减少 48.9%、主会话输入 Token 减少 26.3%** 的成绩——靠消除返工省下来的费用远胜于手动精打细算角色价格表。
+- **把真正有价值的一点收束为 `auditModel`**：跨厂商独立审计依然极具价值，因此 `v0.3` 将整套预设机制精简为 `~/.agent-trunk/config.json` 中唯一的选填字段 `auditModel`（`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`）。留空（默认）时自动遵循「优先跨厂商 -> 同厂商分级回退（Tier 1 用 `light`/`flash`，Tier 2 用 `inherit`/`heavy`）」。*（旧版 v0.2 多代理 Swarm 与预设表已通过 `v0.2.3` 标签归档保留。）*
 
 ### 常用安装参数与环境变量（`install.sh` / `install.ps1`）
 
-会持久化保存的常规配置项（`preset`、`lang`、`budgetProfile`、`backlogThreshold`、`backlogAutoTrigger`）按以下优先级生效：**CLI 参数 -> `AGENT_TRUNK_*` 环境变量 -> `~/.agent-trunk/config.json` 已保存的值 -> 默认值**。而目标工具（`--target`）与个人覆盖层（`--extra-dir` -> `AGENT_TRUNK_EXTRA_DIR` -> 无）每次运行时单独解析，不会持久化。
+会持久化保存的常规配置项（`lang`、`auditModel`、`backlogThreshold`、`backlogAutoTrigger`）按以下优先级生效：**CLI 参数 -> `AGENT_TRUNK_*` 环境变量 -> `~/.agent-trunk/config.json` 已保存的值 -> 默认值**。而目标工具（`--target`）与个人覆盖层（`--extra-dir` -> `AGENT_TRUNK_EXTRA_DIR` -> 无）每次运行时单独解析，不会持久化。
 
 | Bash 参数 | PowerShell 7 参数 | 对应环境变量 | 默认值与用途 |
 | --- | --- | --- | --- |
-| `--target <id[,id]\|all>` | `-Target <id[,id]\|all>` | — | 每次运行单独指定：交互式终端中省略会启动 3 步向导；非交互 / `--no-prompt` 默认 `antigravity` |
-| `--preset <name>` | `-Preset <name>` | `AGENT_TRUNK_PRESET` | `host-default`（可选 `google`、`anthropic`、`openai`、`xai`、`strong`、`balanced`、`light` 或 `<extra>/presets/<name>.md`） |
+| `--target <id[,id]\|all>` | `-Target <id[,id]\|all>` | — | 每次运行单独指定：交互式终端中省略会启动 2 步向导；非交互 / `--no-prompt` 默认 `antigravity` |
 | `--lang <auto\|en\|ja>` | `-Lang <auto\|en\|ja>` | — | `auto`（指定 `en`/`ja` 时生成 `response-language.md`；切回 `auto` 自动删除） |
-| `--budget-profile <economy\|full>` | `-BudgetProfile <economy\|full>` | `AGENT_TRUNK_BUDGET_PROFILE` | `economy`（保留至后续预设清理前的兼容参数；当前规则统一走合并单轮密封审计与 R2+ Delta Re-check） |
+| `--audit-model <model\|auto>` | `-AuditModel <model\|auto>` | `AGENT_TRUNK_AUDIT_MODEL` | `""`（`host-auto`：优先跨厂商 -> 同厂商分级回退；传入 `auto` 或 `host-default` 重置为自动选择） |
 | `--extra-dir <dir>` | `-ExtraDir "<d1>;<d2>"` | `AGENT_TRUNK_EXTRA_DIR` | 每次运行单独指定（POSIX 用 `:` 分隔，Windows 用 `;` 分隔）；后者优先覆盖（两者均省略时回退纯公开基线并清理覆盖层条目） |
 | `--backlog-threshold <N>` | `-BacklogThreshold <N>` | `AGENT_TRUNK_BACKLOG_THRESHOLD` | `3`（`evolution/backlog.md` 中未处理条目数达到 `N` 时触发 `Stop` 钩子提醒，`>= 1`） |
 | `--backlog-auto-trigger <notify\|evolve>` | `-BacklogAutoTrigger <notify\|evolve>` | `AGENT_TRUNK_BACKLOG_AUTO_TRIGGER` | `notify`（零 Token 提醒；设为 `evolve` 可手动开启后续演进流程自动触发） |
@@ -281,7 +270,7 @@ agent-trunk/
 │   ├── lib/                          # Bash/PS7 共享核心（common.{sh,ps1}）与 SHA-256 校验清单 *-release.json
 │   └── targets/                      # 声明式 targets.tsv 目录 + antigravity/cursor/claude 轻量化后置钩子
 ├── templates/
-│   ├── generic/                      # 共享英文 SSOT：AGENTS.md、AUDIT.md、presets/catalog.tsv、rules/、skills/、hooks/
+│   ├── generic/                      # 共享英文 SSOT：AGENTS.md、AUDIT.md、rules/、skills/、hooks/
 │   └── {cursor,claude}/hooks/        # 仅含各工具专属的轻量化钩子适配层（零重复规则或技能）
 └── tests/                            # 隔离运行的 BATS（run_bash.sh）与 Pester v5（run_pwsh.ps1）自动测试套件
 ```
