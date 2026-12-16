@@ -238,6 +238,10 @@ def check_audit_md():
             "Follow `roots.md` Testing Discipline: do not demand redundant tests" in audit_text,
             "AUDIT.md Criterion 6 must enforce roots.md Testing Discipline against redundant tests",
         )
+        check(
+            "Silent Polar Star / architecture drift" in audit_text,
+            "AUDIT.md Criterion 1 must include optional Polar Star / architecture drift check",
+        )
         check("Sealed Independent Audit" in audit_text, "missing 'Sealed Independent Audit' in AUDIT.md")
         m_proto = re.search(
             r"^## Sealed Independent Audit Protocol\n(.*?)(?=^## |\Z)",
@@ -642,6 +646,10 @@ def check_generic_templates():
                 "Auto Deep Interview",
                 "- Execution Topology:",
                 "multi-turn loop to convergence",
+                "polar-star.md",
+                ".agents/evolution/backlog.md",
+                "reviewCadence",
+                "AGENT_TRUNK_REVIEW_CADENCE",
                 "1 question per turn",
                 "Bidirectional UI Command Handoff",
                 "External Skill Chaining",
@@ -707,6 +715,7 @@ def check_generic_templates():
                 "recommended option",
                 "Never dump a bulk",
                 "Auto Deep Interview (multi-turn)",
+                "Polar Star & Architecture-Expansion Check",
                 "Execution Topology",
                 "Interactive Loop Completion",
                 "without vendor lock-in",
@@ -732,6 +741,10 @@ def check_generic_templates():
             evo_txt = read_text(evolve_md)
             for needle in (
                 "evolution/backlog.md",
+                ".agents/evolution/backlog.md",
+                "polar-star.md",
+                "reviewCadence",
+                "Whole-repo Polar Star & architecture drift",
                 "## [YYYY-MM-DD]",
                 "stop-backlog.{sh,ps1}",
                 "Backlog Consumption Rule",
@@ -807,6 +820,16 @@ def check_generic_templates():
         check(os.path.isfile(hook_full), f"missing shared Stop hook core: templates/generic/hooks/{core_hook}")
         if core_hook.endswith(".sh") and os.path.isfile(hook_full):
             check(os.access(hook_full, os.X_OK), f"templates/generic/hooks/{core_hook} must be executable")
+        if os.path.isfile(hook_full):
+            hook_txt = read_text(hook_full)
+            for needle in ("AGENT_TRUNK_REVIEW_CADENCE", "reviewCadence", "--first-parent", ".agents/rules"):
+                check(needle in hook_txt, f"missing {needle!r} in templates/generic/hooks/{core_hook}")
+            if core_hook.endswith(".ps1"):
+                for enc_needle in (
+                    "StandardOutputEncoding = [System.Text.Encoding]::UTF8",
+                    "StandardErrorEncoding = [System.Text.Encoding]::UTF8",
+                ):
+                    check(enc_needle in hook_txt, f"missing {enc_needle!r} in templates/generic/hooks/{core_hook}")
 
     # Scan ALL text files under templates/generic/ for editor-specific, personal, model, and CLI-pipe leaks
     generic_root = os.path.join(repo_root, "templates/generic")

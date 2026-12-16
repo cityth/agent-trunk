@@ -119,7 +119,7 @@ assert len(stop_cmds) == 1 and sys.argv[3] in stop_cmds[0]
 
   # Stop hook: silent when absent, emits systemMessage at >= 3 entries, silent when stop_hook_active=true
   local stop_empty stop_hit stop_loop
-  stop_empty="$(printf '{"stop_hook_active":false}' | sh -c "$reg_stop")"
+  stop_empty="$(printf '{"stop_hook_active":false,"cwd":"%s"}' "$TEST_HOME" | sh -c "$reg_stop")"
   [ -z "$stop_empty" ]
 
   mkdir -p "$TEST_HOME/.agent-trunk/evolution"
@@ -131,10 +131,10 @@ assert len(stop_cmds) == 1 and sys.argv[3] in stop_cmds[0]
 ## [2026-11-22] Entry 3
 - Detail 3
 MD
-  stop_hit="$(printf '{"stop_hook_active":false}' | sh -c "$reg_stop")"
+  stop_hit="$(printf '{"stop_hook_active":false,"cwd":"%s"}' "$TEST_HOME" | sh -c "$reg_stop")"
   python3 -c 'import json, sys; o=json.loads(sys.argv[1]); assert "3 pending entries" in o["systemMessage"] and "decision" not in o' "$stop_hit"
 
-  stop_loop="$(printf '{"stop_hook_active":true}' | sh -c "$reg_stop")"
+  stop_loop="$(printf '{"stop_hook_active":true,"cwd":"%s"}' "$TEST_HOME" | sh -c "$reg_stop")"
   [ -z "$stop_loop" ]
 }
 

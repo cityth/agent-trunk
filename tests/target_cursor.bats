@@ -184,12 +184,12 @@ PY
   mkdir -p "$TEST_HOME/.agent-trunk/evolution"
   printf '## [2026-11-20] A\n## [2026-11-21] B\n## [2026-11-22] C\n' > "$TEST_HOME/.agent-trunk/evolution/backlog.md"
   local cur_stop_notify cur_stop_err="$TEST_TMP/cur-stop-notify.err" cur_stop_evolve cur_stop_loop
-  cur_stop_notify="$(printf '{"status":"completed","loop_count":0}' | "$CURSOR_STOP_SH" 2>"$cur_stop_err")"
+  cur_stop_notify="$(printf '{"status":"completed","loop_count":0,"cwd":"%s"}' "$TEST_HOME" | "$CURSOR_STOP_SH" 2>"$cur_stop_err")"
   python3 -c 'import json, sys; d = json.loads(sys.argv[1]); assert d == {}' "$cur_stop_notify"
   grep -q '3 pending entries' "$cur_stop_err"
-  cur_stop_evolve="$(printf '{"status":"completed","loop_count":0}' | AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve "$CURSOR_STOP_SH")"
+  cur_stop_evolve="$(printf '{"status":"completed","loop_count":0,"cwd":"%s"}' "$TEST_HOME" | AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve "$CURSOR_STOP_SH")"
   python3 -c 'import json, sys; d = json.loads(sys.argv[1]); assert "evolve-trunk" in d["followup_message"]' "$cur_stop_evolve"
-  cur_stop_loop="$(printf '{"status":"completed","loop_count":1}' | AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve "$CURSOR_STOP_SH")"
+  cur_stop_loop="$(printf '{"status":"completed","loop_count":1,"cwd":"%s"}' "$TEST_HOME" | AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve "$CURSOR_STOP_SH")"
   [ -z "$cur_stop_loop" ]
 }
 

@@ -29,6 +29,9 @@ Deep requirements alignment is self-contained inside Stage 1 so it works identic
   - Inspect observable codebase facts first; never ask for facts derivable from code.
   - Walk unresolved decision branches iteratively across turns — each turn shaped by the user's previous answer, using Priority 1 (native structured question tool) or Priority 2 (strictly 1 question per turn) with the recommended option first.
   - Probe only decisions that change design, scope, risk boundary, PR split, or execution topology.
+- **Polar Star & Architecture-Expansion Check (Optional Anchor)**:
+  - When the repository includes a Polar Star / architecture map (e.g., `.agents/rules/polar-star.md` or a map linked from `AGENTS.md`), read it during Auto Deep Interview (and whenever adding a new runtime, language, or subsystem) to check goal alignment, non-goals, component boundaries, SSOT ownership, and subtraction opportunities.
+  - Polar Star is a living map, not a rigid ban: when a change intentionally expands architecture or shifts direction, include same-PR updates to the Polar Star and `AGENTS.md` verification commands in the Execution Brief to prevent silent drift.
 - **Convergence, Topology Sizing & Single Entry Gate**:
   - Exit the interview loop once no material unresolved branches remain, or immediately when the user signals to proceed.
   - Use the resolved boundaries and dependency graph to decide both the **PR Split Gate** and **Execution Topology** (`single-session (default)` vs. `host-native parallel (<independent workstreams>)`, warranted only when independent write surfaces are confirmed).

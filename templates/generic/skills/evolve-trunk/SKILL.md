@@ -24,18 +24,19 @@ Review the 6 sources below (in parallel per source where supported).
 
 | Source | How to Review |
 | --- | --- |
-| Evolution backlog | `<AGENT_TRUNK_HOME>/evolution/backlog.md` (default `~/.agent-trunk/evolution/backlog.md`) — queued `lamp` Judge Report trunk candidates (1 entry per `## [YYYY-MM-DD] <summary>` heading, monitored by zero-token `Stop` hook `stop-backlog.{sh,ps1}`) |
-| Recent commits | `git log --oneline -n 50` and `git log -p` for repeated fixes, reverts, and consecutive fix commits |
+| Evolution backlog | `<AGENT_TRUNK_HOME>/evolution/backlog.md` (default `~/.agent-trunk/evolution/backlog.md`) and opt-in `<repo>/.agents/evolution/backlog.md` (if present) — queued `lamp` candidates (`## [YYYY-MM-DD] <summary>`, monitored alongside Git first-parent `reviewCadence` [default `8`] by `stop-backlog.{sh,ps1}`) |
+| Recent commits | `git log --oneline -n 50` and `git log -p` for repeated fixes, reverts, consecutive fix commits, and recurring change hotspots |
 | Current uncommitted diff | `git status` / `git diff` |
 | Project-local skills | `SKILL.md` files under `.agents/skills/` |
-| Project rules | `AGENTS.md`, `AUDIT.md`, `.agents/rules/` |
+| Project rules & Polar Star | `AGENTS.md`, `AUDIT.md`, `.agents/rules/` (including optional `.agents/rules/polar-star.md` if present) |
 | Conversation, Judge Reports & audit history | Primary verification failure loops, Sealed Independent Audit (`AUDIT.md`) findings, Judge Report candidates, human corrections |
 
-Extract across 4 angles:
+Extract across 5 angles:
 1. **Deterministic check candidates (Layer 1/2/3 Maintenance)**: Recurring mistakes or human corrections convertible into zero-token PR sensors, change-volume sweeps, or weekly backlog tasks.
 2. **Root causes of rework & audit findings**: Defect patterns caught by read-only gates and gaps missed by primary verification.
 3. **Cross-project reusable skills**: Skills under `.agents/skills/` reusable across your repositories -> route to `private` (`<extra-dir>/skills/`) once project-specific paths and secrets are stripped (never expand the fixed `public` skill set).
 4. **New design criteria (Engineering Roots)**: Repeatedly requested or rejected patterns not yet recorded in `roots.md` -> route to `private` (`<extra-dir>/rules/roots.md`) and hand off systematic real-code extraction to `grow-roots`.
+5. **Whole-repo Polar Star & architecture drift (`project` scope)**: Compare the optional Polar Star / `AGENTS.md` against recent `git log` history to surface non-goal creep, newly added runtimes/subsystems missing map or verification-command sync, SSOT splits, recurring change hotspots, and subtraction candidates (dead legacy paths/flags). When the drift surface is large or contested, optionally run **1 fresh, non-forked, read-only sealed audit pass** (`AUDIT.md` mindset) to surface unbiased holistic drift findings before Phase 3 proposals.
 
 ### Phase 2: Locate Target Repositories (`project`, `private`, `public`)
 1. **`project`**: Current repository root.
@@ -48,7 +49,7 @@ Assign every candidate to the lowest tier in the gravity table below that can ho
 
 | Gravity | Scope | Destinations | Promotion Criteria & Boundary |
 | --- | --- | --- | --- |
-| **1 (Default)** | `project` | Project PR sensors/tests, `AGENTS.md` (`<= 40` lines), `.agents/rules/<theme>.md`, `.agents/skills/` | Repo-, stack-, or domain-specific checks, rules, and workflows. Default landing spot for single-repo learnings. |
+| **1 (Default)** | `project` | Project PR sensors/tests, `AGENTS.md` (`<= 40` lines), `.agents/rules/<theme>.md` (incl. optional `polar-star.md`), `.agents/skills/` | Repo-, stack-, or domain-specific checks, rules, Polar Star sync, and workflows. Default landing spot for single-repo learnings. |
 | **2 (Overlay)** | `private` | `<extra-dir>/rules/roots.md` (`## Sync Log` +1 line), `<extra-dir>/rules/*.md`, `<extra-dir>/skills/*/` | Cross-project personal/team preferences, fixed language/runtime defaults, `roots.md` criteria, and reusable personal/domain skills. Never spill into `public` when `--extra-dir` is unconfigured. |
 | **3 (Strictest)** | `public` | `templates/generic/rules/{principles,model-routing}.md`, `templates/generic/AUDIT.md` (+ byte-synced root `AUDIT.md`), existing core `templates/generic/skills/*/`, `templates/generic/hooks/`, `scripts/check-drift.sh` | **Universal skeleton & subtraction only**: model- and host-agnostic core invariants, audit/guard/sensor fixes, or pruning stale prose/dead helpers (English SSOT, within line/char budgets, zero personal/project/editor/model leaks). |
 
@@ -69,7 +70,7 @@ Approve by item numbers (e.g., `1,3`, `all`, `none`), optionally with scope over
    - **`project`**: Apply approved project edits/sensors -> run the project's `AGENTS.md` primary verification and Sealed Independent Audit per risk tier.
    - **`private` (`<extra-dir>`)**: Apply approved overlay edits without touching `public` -> run the overlay's verification/audit if defined (or inspect `git -C <extra-dir> diff` cleanly).
    - **`public` (`agent-trunk`)**: Apply only approved universal-skeleton or subtraction edits; keep root `AUDIT.md` byte-identical when editing `templates/generic/AUDIT.md`, and sync `README*.md` / `principles.md` if structure changed -> run full `agent-trunk` primary verification and consolidated Sealed Independent Audit per risk tier.
-3. **Backlog Consumption Rule**: After items sourced from `<AGENT_TRUNK_HOME>/evolution/backlog.md` are applied or explicitly rejected by the user, consume (remove the entire `## [YYYY-MM-DD] ...` section for) those resolved entries from `evolution/backlog.md` while retaining any deferred or unreviewed entries untouched so the zero-token `Stop` hook pending count stays accurate.
+3. **Backlog Consumption Rule**: After items sourced from `<AGENT_TRUNK_HOME>/evolution/backlog.md` or opt-in `<repo>/.agents/evolution/backlog.md` are applied or explicitly rejected by the user, consume (remove the entire `## [YYYY-MM-DD] ...` section for) those resolved entries from the corresponding backlog file(s) while retaining deferred or unreviewed entries untouched so `stop-backlog.{sh,ps1}` counts stay accurate.
 
 ### Phase 4: Post-Apply Guidance
 ```markdown

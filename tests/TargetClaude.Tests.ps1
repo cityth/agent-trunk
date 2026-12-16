@@ -149,14 +149,16 @@ Describe 'Claude Code target wiring' {
         $entries = "## [2026-11-20] E1`n- a`n## [2026-11-21] E2`n- b`n## [2026-11-22] E3`n- c`n"
         [System.IO.File]::WriteAllText($backlogFile, $entries, $script:Utf8NoBom)
 
-        $stopEnv = @{ AGENT_TRUNK_HOME = $trunkHome }
-        $rStop = Invoke-PwshWithStdin -ScriptPath $script:ClaudeStopPs1 -StdinText '{"stop_hook_active":false}' -EnvMap $stopEnv
+        $stopEnv = @{ AGENT_TRUNK_HOME = $trunkHome; AGENT_TRUNK_REVIEW_CADENCE = $null; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
+        $stopPayload = (@{ stop_hook_active = $false; cwd = $runHome } | ConvertTo-Json -Compress)
+        $rStop = Invoke-PwshWithStdin -ScriptPath $script:ClaudeStopPs1 -StdinText $stopPayload -EnvMap $stopEnv
         $rStop.ExitCode | Should -Be 0
         $stopObj = $rStop.Stdout | ConvertFrom-Json
         $stopObj.systemMessage | Should -Match '3 pending entries'
         $stopObj.PSObject.Properties['decision'] | Should -BeNullOrEmpty
 
-        $rLoop = Invoke-PwshWithStdin -ScriptPath $script:ClaudeStopPs1 -StdinText '{"stop_hook_active":true}' -EnvMap $stopEnv
+        $loopPayload = (@{ stop_hook_active = $true; cwd = $runHome } | ConvertTo-Json -Compress)
+        $rLoop = Invoke-PwshWithStdin -ScriptPath $script:ClaudeStopPs1 -StdinText $loopPayload -EnvMap $stopEnv
         $rLoop.ExitCode | Should -Be 0
         $rLoop.Stdout.Trim() | Should -BeNullOrEmpty
     }
