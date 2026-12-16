@@ -417,6 +417,9 @@ def check_generic_templates():
             "evolution/backlog.md",
             "post-process",
             "lamp/references/stage1-interop.md",
+            "Default `lamp` Entry",
+            "Turn-Yield Gate",
+            "end your turn and wait for confirmation",
         ):
             check(needle in ptxt, f"missing {needle!r} in {rel(principles_path)}")
         for stale in ("`Single` [default]", "commander/references/swarm-routing.md", "9 Skills"):
@@ -655,6 +658,9 @@ def check_generic_templates():
                 "External Skill Chaining",
                 "Testing Discipline",
                 "existing suite only",
+                "invoke BEFORE editing files",
+                "Turn-Yield Gate",
+                "end your turn to wait for user confirmation",
             ):
                 check(needle in txt, f"missing {needle!r} in {rel(lamp_md)}")
             for stale in (
@@ -720,6 +726,7 @@ def check_generic_templates():
                 "Interactive Loop Completion",
                 "without vendor lock-in",
                 "Trunk Invariants Remain Non-Negotiable",
+                "end the turn to wait for user confirmation",
             ):
                 check(
                     needle in si_txt,
