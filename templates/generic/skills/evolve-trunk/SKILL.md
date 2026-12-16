@@ -5,13 +5,13 @@ description: After/Periodic Gardener skill (1->N). Converts git history, Sealed 
 
 # evolve-trunk
 
-Operate the **After / Periodic (1->N)** layer of the 9-skill lifecycle (`till-repo` [Before: 0->1] -> `lamp` + Swarm roles [During: in-PR mechanical resolution] -> `evolve-trunk` / `grow-roots` [After / Periodic: cross-project evolution & roots cultivation]) defined in `principles.md`. Route learnings, human corrections, Judge Report candidates, and audit history in **gravity order (`project` -> `private` [`--extra-dir`] -> `public`)**, prioritizing zero-token deterministic checks and subtraction over new prose.
+Operate the **After / Periodic (1->N)** layer of the 4-skill lifecycle (`till-repo` [Before: 0->1] -> `lamp` [During: entry brief, verification & sealed audit] -> `evolve-trunk` / `grow-roots` [After / Periodic: cross-project evolution & roots cultivation]) defined in `principles.md`. Route learnings, human corrections, Judge Report candidates, and audit history in **gravity order (`project` -> `private` [`--extra-dir`] -> `public`)**, prioritizing zero-token deterministic checks and subtraction over new prose.
 
 ## Execution Rules (Strict)
 
 - **Gravity-First Promotion (`project` -> `private` -> `public`)**: Pull every candidate downward to the narrowest viable scope (`project` first, `private` [`--extra-dir`] second, `public` last). Promote upward only when the lower tier structurally cannot hold the lesson.
 - **Public Bar (Universal Skeleton & Subtraction Only)**: Admit changes to `public` (`agent-trunk`) ONLY when they improve the **model- and host-agnostic universal skeleton** (core invariants, lifecycle/audit protocol, physical shell guards, zero-token drift sensors) OR **subtract** stale prose, duplicate definitions, or dead helpers. Never add personal preferences, stack/domain-specific rules, or new public skills outside the fixed core skeleton; when `--extra-dir` is unconfigured, never spill `private` items into `public`.
-- **Sensor-First (Prompt-to-Sensor Offloading & Same-PR Rule)**: In-PR defects are closed mechanically during `lamp` / `implementer`; `evolve-trunk` harvests recurring failure modes into zero-token deterministic checks (lint rules, regression tests, schema checks, static invariants) before adding prose rules.
+- **Sensor-First (Prompt-to-Sensor Offloading & Same-PR Rule)**: In-PR defects are closed mechanically during `lamp`; `evolve-trunk` harvests recurring failure modes into zero-token deterministic checks (lint rules, regression tests, schema checks, static invariants) before adding prose rules.
 - **Subtraction-First**: Prefer deleting stale rules, duplicate definitions, and dead helpers over appending new instructions.
 - **Same-Graph Invariant**: Any applied cleanup, gardening, or evolution change MUST pass through the target repository's primary verification and Sealed Independent Audit graph.
 - **Evidence-Backed Single Approval Gate**: Attach concrete evidence (commit hash, `path/to/file:line`, audit finding, Judge Report note, or conversation event) to every proposal, present the unified numbered proposal list **once**, and apply only user-approved items (preserving this write-approval gate during automatic `lamp` post-process unless automatic writes are explicitly permitted). For unwritten criteria, ask at most 1 question with 2 concrete examples.
@@ -24,7 +24,7 @@ Review the 6 sources below (in parallel per source where supported).
 
 | Source | How to Review |
 | --- | --- |
-| Evolution backlog | `<AGENT_TRUNK_HOME>/evolution/backlog.md` (default `~/.agent-trunk/evolution/backlog.md`) — queued `lamp` Phase 5 Judge Report trunk candidates (1 entry per `## [YYYY-MM-DD] <summary>` heading, monitored by zero-token `Stop` hook `stop-backlog.{sh,ps1}`) |
+| Evolution backlog | `<AGENT_TRUNK_HOME>/evolution/backlog.md` (default `~/.agent-trunk/evolution/backlog.md`) — queued `lamp` Judge Report trunk candidates (1 entry per `## [YYYY-MM-DD] <summary>` heading, monitored by zero-token `Stop` hook `stop-backlog.{sh,ps1}`) |
 | Recent commits | `git log --oneline -n 50` and `git log -p` for repeated fixes, reverts, and consecutive fix commits |
 | Current uncommitted diff | `git status` / `git diff` |
 | Project-local skills | `SKILL.md` files under `.agents/skills/` |

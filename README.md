@@ -4,11 +4,9 @@ English | [日本語](./README.ja.md) | [简体中文](./README.zh-CN.md) | [繁
 
 A low-token, model-agnostic **Garden Trunk** unifying fragmented **AI coding IDEs, ADEs, and CLIs** (`antigravity`, `cursor`, `claude`, `codex`, `opencode`, `copilot`, `gemini`, `qwen`, `kimi`, and `kiro`).
 
-**You don't bring an excavator to plant a tomato seedling.** Manage your codebase like a self-tending **garden**: run daily work with a hand trowel (low-token solo `/lamp`), call **`Landscaper (Swarm)`** only for heavy jobs, and turn lessons into zero-token physical guards — with fork-free personal overrides via `--extra-dir`.
+**You don't bring an excavator to plant a tomato seedling.** Manage your codebase like a self-tending **garden**: lock the **entry** (requirements alignment via `/lamp`) and **exit** (deterministic verification + board-external Sealed Independent Audit), let your host's native orchestrator handle implementation model routing, and turn lessons into zero-token physical guards — with fork-free personal overrides via `--extra-dir`.
 
 ![agent-trunk — one garden trunk unifying fragmented AI coding IDEs, ADEs, and CLIs](./docs/assets/hero.png)
-
-![agent-trunk Architecture and Two-Step Onboarding](./docs/assets/architecture.drawio.png)
 
 ---
 
@@ -19,7 +17,7 @@ A low-token, model-agnostic **Garden Trunk** unifying fragmented **AI coding IDE
 2. **Rub the Magic Lamp (`/lamp`) — End-to-End Delivery With Zero Mid-Run Stalls**
    No need to memorize dozens of workflows. `/lamp <wish>` shapes requests into a 1-page **Execution Brief**, routes bidirectionally with host-native commands (`/plan`, `/grill-me`, Plan Mode, etc.) and third-party `SKILL.md` skills, emits `[Progress k/N]` heartbeats, and delivers verified, audited code + a **Judge Report**.
 3. **Compounding Garden Management & Aggressive Token Discipline**
-   Drawing on [Cloudflare's *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) and [OpenAI's *Harness engineering*](https://openai.com/index/harness-engineering/), `agent-trunk` matches tools across **Before, During, and After** stages: **`till-repo`** tills the soil once, **`lamp`** keeps light existing edits in solo **`Single` × `economy`** and routes net-new features/code to zero-parallelism **`Swarm` `1-lane` bounded Waves** (calling parallel **`Landscaper (Swarm)`** only when scale/risk justifies the **2–4x token tradeoff**), and **`grow-roots` / `evolve-trunk`** turn lessons and personal coding criteria (`roots.md`) into zero-token mechanical fences.
+   Drawing on [Cloudflare's *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) and [OpenAI's *Harness engineering*](https://openai.com/index/harness-engineering/), `agent-trunk` focuses on **4 core skills across Before, During, and After** stages: **`till-repo`** tills the soil once, **`lamp`** wraps host-native implementation/orchestrator execution with an entry **Execution Brief** and exit **Sealed Independent Audit** (no heavy self-managed swarm state machine), and **`grow-roots` / `evolve-trunk`** turn lessons and personal coding criteria (`roots.md`) into zero-token mechanical fences.
 4. **Model-Agnostic Trunk + Structural Anti-Sycophancy Audit**
    Always-on rules stay free of concrete vendor model names (`host-default` + abstract `light` / `medium` / `heavy` bands; concrete maps render on demand from [`catalog.tsv`](./templates/generic/presets/catalog.tsv) to `~/.agent-trunk/model-map.md`). Inspired by [`pstack`](https://github.com/backnotprop/pstack) and [Cloudflare's risk-tiered code review](https://blog.cloudflare.com/ai-code-review/), pre-completion review replaces sycophancy-prone debate ([arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)) with a context-isolated **Sealed Independent Audit ([`AUDIT.md`](./AUDIT.md))** ([arXiv:2605.00914](https://arxiv.org/abs/2605.00914)).
 
@@ -29,18 +27,18 @@ A low-token, model-agnostic **Garden Trunk** unifying fragmented **AI coding IDE
 
 | Token Drain in Typical Setups | How `agent-trunk` Cuts It |
 | --- | --- |
-| **Bloated `always_on` system rules** billed on every single turn | Always-on rules are capped by CI (`principles.md <= 65` lines, `model-routing.md <= 65` lines, `roots.md <= 80` lines, project `AGENTS.md <= 40` lines). Heavy specs ([`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md), [`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)), `model-map.md`, and all 9 skills cost **0 tokens until loaded on demand**. |
-| **Spawning multi-agent swarms on routine tasks** (`2–4x` token overhead) | `economy` (default) runs `investigator = 0` and **`Single`** implementation for light existing-code edits (`1–16` files; bug fixes, docs/config, small refactors), routes net-new features/code, large-file edits, or `17–30`-file work to zero-parallelism **`Swarm` `1-lane` sequential** (`isolationMode: single`, bounded Waves with fresh `implementer` per Wave), and reserves multi-lane **`Landscaper` (`Swarm`)** strictly for explicit opt-in or large/high-risk work where avoiding context overflow justifies the `2–4x` token tradeoff. |
-| **Redundant full-context review loops** | Machine-verified (`0 failures`) pure docs/small edits and declared `Audit-Exempt Paths` close with **0 subagents** (`Tier 0`), and `AGENTS.md` Fast Path skips heavy suites for docs-only diffs; `economy` Tier 1/2 skip prior full internal audit and run **1 consolidated Sealed Audit**; localized R2+ fixes run lightweight **Delta Re-check** (`prior findings + fix-diff + Execution Proof`) instead of re-auditing the whole diff. |
+| **Bloated `always_on` system rules** billed on every single turn | Always-on rules are capped by CI (`principles.md <= 55` lines, `model-routing.md <= 55` lines, `roots.md <= 80` lines, project `AGENTS.md <= 40` lines). On-demand references ([`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)), `model-map.md`, and all 4 skills cost **0 tokens until loaded on demand**. |
+| **Spawning multi-agent swarms on routine tasks** (`2–4x` token overhead) | `lamp` delegates implementation and planner/executor routing directly to the active host (`host-default` / host orchestrator) in a single parent session, using `0–1` lightweight (`light` / `flash`) read-only exploration subagents only for broad reads and splitting oversized work up front via the Stage 1 **PR Split Gate**. |
+| **Redundant full-context review loops** | Machine-verified (`0 failures`) pure docs/small edits and declared `Audit-Exempt Paths` close with **0 subagents** (`Tier 0`), and `AGENTS.md` Fast Path skips heavy suites for docs-only diffs; Tier 1/2 run **1 consolidated board-external Sealed Independent Audit** (cross-vendor preferred; same-vendor fallback uses `light`/`flash` for Tier 1 and `inherit`/`heavy` for Tier 2); localized R2+ fixes run lightweight **Delta Re-check** (`prior findings + fix-diff + Execution Proof`). |
 | **LLM policing safety & noisy test logs** | Physical shell blocking (`guard-shell`), staged secret scanning (`gitleaks`), and backlog counting (`stop-backlog`) run as **0-token native scripts**, and [`rtk`](https://github.com/rtk-ai/rtk) (`rtk --tee`) compresses verbose test output while preserving raw logs for audit proof. |
 
 ### Measured Fixed-Context Footprint (This Repository)
 
 | Layer | Tracked Files | Total Lines | Est. Tokens (`chars / 4`) | Billed Every Turn? |
 | --- | :---: | :---: | :---: | :---: |
-| **Always-on Trunk + Project Map** (`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`) | 4 | 170 | **~5,280** | Yes |
-| **On-demand Skills, Specs, Schema & Audit** (9 `SKILL.md`, 4 skill references/schemas, `AUDIT.md`, `catalog.tsv`, `.agents/rules/installer-invariants.md`) | 16 | 1,305 | **~33,070** | **No (0 tokens until loaded)** |
-| **Total if loaded eagerly every turn** | 20 | 1,475 | ~38,350 | **~86% fixed-context cut / turn** (~661k input tokens saved per 20-turn session) |
+| **Always-on Trunk + Project Map** (`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`) | 4 | 159 | **~4,590** | Yes |
+| **On-demand Skills, Reference & Audit** (4 `SKILL.md`, `stage1-interop.md`, `AUDIT.md`, `catalog.tsv`, `.agents/rules/installer-invariants.md`) | 8 | 630 | **~17,520** | **No (0 tokens until loaded)** |
+| **Total if loaded eagerly every turn** | 12 | 789 | ~22,110 | **~79% fixed-context cut / turn** (~350k input tokens saved per 20-turn session) |
 
 > **Real-App Benchmarks (Track A 4-PR vs. `heavy` Swarm + Track C Sequence v2 across 3 Frontier Models × `N = 3` = 54 PRs)**:
 > - **vs. `heavy` always-on swarm** ([`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)): `heavy` bloated PR 1 alone to **`+1,656` lines across 15 files (>21 min, incomplete)** while `agent-trunk` finished **all 4 PRs in 19m 45s with `+855` total lines**, ran PR 2 docs in **60s with 0 subagents** (`Fast Path` + `Tier 0`), and caught a **real secret-token leak in PR 3** before commit via Tier 2 Sealed Audit.
@@ -63,7 +61,7 @@ A low-token, model-agnostic **Garden Trunk** unifying fragmented **AI coding IDE
 
 ### Step 1 — Global Machine Setup (Run Once per Machine: `install.sh` / `install.ps1`)
 
-Deploys Common Home (`~/.agent-trunk/`), model-agnostic rules, the 9 shared skills, physical shell guards, zero-token `Stop` backlog hooks, and the global Gitleaks `pre-commit` hook.
+Deploys Common Home (`~/.agent-trunk/`), model-agnostic rules, the 4 shared skills, physical shell guards, zero-token `Stop` backlog hooks, and the global Gitleaks `pre-commit` hook.
 
 **macOS / Linux / WSL**
 ```bash
@@ -91,7 +89,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\install.ps1" `
 Running `./install.sh` or `install.ps1` on an interactive terminal without `--target` / `-Target` launches a **3-step wizard**:
 1. **Target Selection**: 2-column grid of all 10 hosts with `[detected]` and `[synced]` badges (`d` = detected hosts, `a` = all, ranges like `1-3`, or comma-separated IDs).
 2. **Response Language** *(managed-rules targets)*: `auto` (default — follows user/project language), `en`, or `ja`.
-3. **`Landscaper (Heavy Harness)` Model Map** *(optional)*: `1) Host default (Recommended)` (zero concrete model lock-in) or `2) Configure vendor / multi-vendor map` (selects from the 7 built-in presets in `catalog.tsv` with 1M-token USD list pricing).
+3. **On-Demand Model Map** *(optional)*: `1) Host default (Recommended)` (zero concrete model lock-in) or `2) Configure vendor / multi-vendor map` (selects from the 7 built-in presets in `catalog.tsv` with 1M-token USD list pricing).
 
 At completion, the installer prints a compact **Setup Summary**, **Deployment Changes** (`+added / ~updated / =unchanged / -pruned`; pass `--detail` / `-Detail` for per-file paths), optional **On-Demand Model Map**, and **Next Steps**.
 
@@ -139,10 +137,9 @@ Once your garden is tilled, everyday work takes one gesture — **rub the magic 
 
 - **Common Home (`~/.agent-trunk/`, overridable via `AGENT_TRUNK_HOME`)**:
   - `config.json` — cross-target settings SSOT (`preset` [default `host-default`], `lang`, `budgetProfile` [`economy` | `full`], `backlogThreshold`, `backlogAutoTrigger`, `extraDirs`)
-  - `model-map.md` — optional on-demand seat map for `Landscaper` & cross-vendor audit (omitted under `host-default`; legacy `model-preset.md` files are auto-pruned on upgrade)
+  - `model-map.md` — optional on-demand map for cross-vendor audit and host overrides (omitted under `host-default`; legacy `model-preset.md` files are auto-pruned on upgrade)
   - `generated/rules/response-language.md` — generated only when `--lang en|ja` is set (pruned on `auto`)
-  - `evolution/backlog.md` — cross-project rule/check candidates queued by `lamp` Phase 5
-  - `state/<project-slug>/tasks.json` — worktree-external `Swarm` state
+  - `evolution/backlog.md` — cross-project rule/check candidates queued by `lamp` Judge Reports
 - **Global Git Hook (`~/.git-hooks/pre-commit`)**: Scans staged secrets via `gitleaks` while chaining repo-local `pre-commit` and 24 safe Git hooks (`pre-push`, `commit-msg`, LFS, etc.).
 
 | `--target` / `-Target` | Host | Global Rules Target | Global Skills Target | Wired Hooks & Extras |
@@ -173,47 +170,36 @@ Once your garden is tilled, everyday work takes one gesture — **rub the magic 
 
 ## Skills & Mechanism of Action
 
-### The 9 Garden Skills Across 3 Lifecycle Stages
+### The 4 Garden Skills Across 3 Lifecycle Stages
 
-Detailed contracts live in their single authoritative sources: [`principles.md`](./templates/generic/rules/principles.md), [`model-routing.md`](./templates/generic/rules/model-routing.md), [`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md), [`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md), and [`AUDIT.md`](./AUDIT.md).
+Detailed contracts live in their single authoritative sources: [`principles.md`](./templates/generic/rules/principles.md), [`model-routing.md`](./templates/generic/rules/model-routing.md), [`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md), and [`AUDIT.md`](./AUDIT.md).
 
 | Garden Stage | Skill(s) | Role & Handoff Boundary |
 | --- | --- | --- |
 | **Before · Till the Soil (`0 -> 1`)** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | One-time repo initializer: detects tech stack, verifies real commands, populates `AGENTS.md` (`<= 40` lines, including `Fast Path` & `Audit Scope`) + `.agents/rules/*.md`, and sets up baseline 0-token checks. |
-| **During · Rub the Magic Lamp (`In-PR`)** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *(magic-lamp hub)*<br>+ **Landscaper (`Swarm`) crew**:<br>[`commander`](./templates/generic/skills/commander/SKILL.md), [`investigator`](./templates/generic/skills/investigator/SKILL.md), [`implementer`](./templates/generic/skills/implementer/SKILL.md), [`auditor`](./templates/generic/skills/auditor/SKILL.md), [`consistency`](./templates/generic/skills/consistency/SKILL.md) | `lamp` takes any rough wish or host `/plan`, builds the **Execution Brief** (`Todo (N items)`), emits **Progress Heartbeat** (`[Progress k/N]`), runs low-token **`Single`** on light existing edits or **`Landscaper` (`Swarm`)** (`1-lane` bounded Waves by default for net-new features/code; parallel lanes on large/high-risk work), closes bugs with same-PR regression fences, runs **Sealed Independent Audit**, and logs reusable lessons to `~/.agent-trunk/evolution/backlog.md`. |
+| **During · Rub the Magic Lamp (`In-PR`)** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *(sandwich delivery hub)* | Takes any rough wish or host `/plan`, confirms the **Execution Brief** (`Todo (N items)` + PR Split Gate) at entry, delegates implementation/model routing to the active host or orchestrator while emitting **Progress Heartbeat** (`[Progress k/N]`), enforces `roots.md` + unmodified Execution Proof, closes defects with same-PR regression fences, runs a **board-external Sealed Independent Audit**, and logs reusable lessons to `~/.agent-trunk/evolution/backlog.md`. |
 | **After · Grow Roots & Evolve Trunk (`1 -> N`)** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | Compounding garden maintenance: `evolve-trunk` turns queued `evolution/backlog.md` items and audit lessons into 0-token deterministic checks while pruning stale prose; `grow-roots` extracts your personal coding judgment from real code into `roots.md`. |
 
-### Harness Execution Flow: `lamp`, Host Handoffs & `Landscaper (Swarm)`
+### Sandwich Execution Flow: Entry Brief -> Host-Native Execution -> Exit Sealed Audit
 
-![lamp and Landscaper Harness Execution Flow](./docs/assets/harness-flow.drawio.png)
-
-#### Routing & Decision Matrix: Change Scale × Budget Profile (`economy` | `full`) × Risk Tier
-
-![Routing and Decision Matrix](./docs/assets/routing-matrix.drawio.png)
-
-- **Two orthogonal axes**: `budgetProfile` (`economy` default | `full`) is independent of execution tier (`Single` vs. `Swarm`) and Model Maps — it switches 5 levers together (Swarm threshold, `investigator` fan-out, 1-pass vs. 2-stage audit, R2+ Delta vs. Full re-audit, and per-PR auto mutation).
-- **Configurable default + per-run override**: Change your machine default anytime via `--budget-profile <economy|full>` / `AGENT_TRUNK_BUDGET_PROFILE` (`~/.agent-trunk/config.json`), or override per task (e.g., `/lamp full ...`) when a change cannot be split cleanly.
-- **Entry confirmation before `Swarm`**: Under `economy`, `Single` is used for light existing-code edits (`1–16` files; bug fixes, docs/config, small refactors); any net-new feature/code, large-file edit, or `17–30`-file task defaults to zero-parallelism **`Swarm` `1-lane` sequential** (`isolationMode: single`, bounded Waves with fresh `implementer` per Wave) to protect parent and worker context (optional 2 parallel lanes only at `17–30` files × `2–3` domains, or explicit opt-in). For unplanned requests, Stage 1 presents the Execution Brief (`Single`/`Swarm` choice and any PR Split Gate) and starts Stage 2 only after your OK (pass-through applies only to approved `/plan`, clear single bug fixes, or explicit "execute as-is").
-- **Pre-execution sizing & isolation**: During Stage 1 sizing, `economy` reads small known targets directly (`investigator = 0`, spawning `1` map-only `investigator` for broad/large reads) — as light as native Plan Mode — while `full` fans out read-only investigators. Both `Single`/`Swarm` (from total planned `modified + planned net-new` files × domains × risk) and isolation (`single` 1-lane sequential vs. `git worktree <= 30s` vs. `disjoint_scope > 1 min` / non-Git) are resolved up front in the Brief.
-
-#### `Landscaper (Heavy Harness / Swarm)`: Roles, Command/Review Topology & State Machine
-
-![Landscaper Heavy Harness Roles, Topology and State Machine](./docs/assets/landscaper-swarm.drawio.png)
+1. **Entry (`lamp` Stage 1)**: Confirm Goal, `scope`, `check`, `Todo (N items)`, and PR Split Gate (`> 30` files or `>= 4` domains) once before editing unplanned work.
+2. **Middle (Host-Native Execution)**: Implement in the parent session under the host's active model or orchestrator (`host-default`), applying `roots.md` and running `AGENTS.md` verification with unmodified Execution Proof.
+3. **Exit (Board-External Sealed Audit)**: Close Tier 0 with 0 subagents; run 1-pass `AUDIT.md` outside any shared swarm board for Tier 1/2 (Cross-Vendor preferred; Same-Vendor `light`/`flash` for Tier 1, `inherit`/`heavy` for Tier 2) and emit the Judge Report.
 
 ### Four Structural Mechanisms
 
-1. **Strict Seat Isolation (`LOAD` / `MUST NOT LOAD`) & Two-Failure Escalation**
-   In `Landscaper` (`Swarm`), only `implementer` writes code, only `commander` writes `tasks.json` (stored outside the worktree), and verification seats are 100% read-only. Each seat loads only its required context (`LOAD` / `MUST NOT LOAD`), and failing seats upgrade (`0 -> 1`) along `model_tier` or `reasoning_effort` only after 2 verification/audit failures ([`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md)).
+1. **Entry Alignment & Host-Native Delegation**
+   Stage 1 confirms Goal, `scope`, `check`, and PR Split Gate (`> 30` files or `>= 4` domains) once before editing unplanned work — preventing 2nd-PR overconfidence and giving host orchestrators a clean planning -> execution handoff. Implementation runs natively in the parent session (or host-native parallel tools only after Stage 1 agreement) with zero self-managed swarm overhead.
 2. **Zero-Token Physical Guards & Same-PR Mechanical Resolution**
    - **Physical Shell Guard (`guard-shell.{sh,ps1}`)**: Blocks `git push --force/-f`, `git reset --hard`, direct merges into `main`/`master`, plaintext `.env` access (`.env.example` allowed), and out-of-repo `rm -rf` / `Remove-Item -Recurse -Force` — normalizing `rtk` wrappers (`rtk --tee`, `rtk proxy`, `rtk exec --`, etc.) before evaluation.
    - **Zero-Token Backlog `Stop` Hook (`stop-backlog.{sh,ps1}`)**: Counts `## [YYYY-MM-DD]` entries outside fenced code blocks in `evolution/backlog.md` via pure POSIX `sh`/`awk` or PowerShell 7 at zero token cost, notifying once `backlogThreshold` (default `3`) is reached without infinite loops.
    - **Same-PR Regression Rule**: Defects caught in verification or audit are closed in the same PR with types, regression tests, or static checks rather than adding prose reminders.
 3. **Sealed Independent Audit (`AUDIT.md` — Context Independence + Information Restriction)**
    - Calibrated to real risk tiers in [`model-routing.md`](./templates/generic/rules/model-routing.md): `Tier 0 — skip` for verified low-risk docs/tiny changes, `Tier 1 — budget audit`, and `Tier 2 — final gate` for security/auth/secrets, billing, destructive ops, hooks/guards, breaking contracts, large runtime diffs, or repeated failures.
-   - **Mandatory Invariant**: Runs in a fresh, non-forked session isolated from implementation chat, internal audit conclusions, and `~/.agent-trunk/state/`, receiving only `AUDIT.md`, `git diff HEAD` (after `git add -N .`), and unmodified Execution Proof. Outputs single-line `LGTM` or `[path:line] Defect | Proof: <1-line repro>`.
-   - **Zero-Wait Backend Resolution**: Auto-prefers **Cross-Vendor Sealed** on hosts with native multi-vendor subagents or **ACP (Agent Client Protocol)** — combining strict context/information isolation with distinct-vendor diversity — and auto-completes via **Same-Vendor Sealed** on single-vendor or cloud hosts without CLI-pipe hacks or copy-paste waiting.
+   - **Mandatory Invariant**: Runs in a fresh, non-forked session strictly outside any shared host `/swarm` message board and isolated from implementation chat and `~/.agent-trunk/state/`, receiving only `AUDIT.md`, `git diff HEAD` (after `git add -N .`), and unmodified Execution Proof. Outputs single-line `LGTM` or `[path:line] Defect | Proof: <1-line repro>`.
+   - **Zero-Wait Backend Resolution**: Auto-prefers **Cross-Vendor Sealed** on hosts with native multi-vendor subagents or **ACP (Agent Client Protocol)** — combining strict context/information isolation with distinct-vendor diversity — and auto-completes via **Same-Vendor Sealed** (`light`/`flash` for Tier 1; `inherit`/`heavy` for Tier 2) on single-vendor or cloud hosts without CLI-pipe hacks or copy-paste waiting.
 4. **Bookend Human Judgment (`No Mid-Run Human Bottleneck`)**
-   Human checkpoints live only at **entry** (Stage 1 Brief / PR Split Gate) and **exit** (Judge Report / PR approval). Stuck lineages (`attempts >= 5` or `budgetCap`) halt cleanly into an async `STATE.md` packet without blocking unrelated tasks.
+   Human checkpoints live only at **entry** (Stage 1 Brief / PR Split Gate) and **exit** (Judge Report / PR approval). Stuck runs (`attempts >= 5` or unresolvable blockers) halt cleanly into an async `STATE.md` packet.
 
 ---
 
@@ -227,7 +213,7 @@ Public Trunk (templates/generic/)          Private Overlay (--extra-dir, last-wi
 ├── rules/model-routing.md     ─────────►  (inherited as-is)                         ─────►  rules/model-routing.md       [Base]
 ├── rules/roots.md (starter)   ────✕────►  rules/roots.md (extracted from your code) ─────►  rules/roots.md               [Override]
 │                                          rules/personal-preferences.md             ─────►  rules/personal-preferences.md [Add]
-├── skills/ (9 public skills)  ─────────►  skills/product-gtm/ (heavy band)          ─────►  skills/{9 public + private}  [Add]
+├── skills/ (4 public skills)  ─────────►  skills/product-gtm/ (heavy band)          ─────►  skills/{4 public + private}  [Add]
 │                                          skills/youtube-research/ (light band)     ─────►  skills/youtube-research/     [Add]
 ├── presets/catalog.tsv        ─────────►  presets/<name>.md (optional map override) ─────►  ~/.agent-trunk/model-map.md  [Override]
 └── AGENTS.md / AUDIT.md       ─────────►  templates/{AGENTS,AUDIT}.md (optional)    ─────►  used by setup --extra-dir    [Override]
@@ -238,7 +224,7 @@ Public Trunk (templates/generic/)          Private Overlay (--extra-dir, last-wi
 1. **Single-Source Language Pinning (`--lang auto` + Personal Rule)**: Keep the installer on `--lang auto` (no generated `response-language.md`) and declare your preferred language once inside `<extra-dir>/rules/personal-preferences.md`.
 2. **Tooling & Runtime Policies**: Enforce personal toolchain habits — such as running Python exclusively via `uv run` (`uv run pytest`, `uv run --with <pkg> ...`) — without imposing them on public contributors.
 3. **Automatic Routing of Personal Updates**: When `extraDirs` is recorded in `~/.agent-trunk/config.json`, running `grow-roots` or `evolve-trunk` automatically writes personal design criteria and private rules into `<extra-dir>/` rather than dirtying the public `agent-trunk` repo.
-4. **Model-Churn-Proof Private Skills**: Route private skills by abstract **Model Strength Bands** (`heavy` for deep product/strategy critique, `light` for transcript/research gathering) per [`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md) instead of hardcoding model names.
+4. **Model-Churn-Proof Private Skills**: Route private skills by abstract strength tiers (`heavy` for deep product/strategy critique, `light` for transcript/research gathering) per [`model-routing.md`](./templates/generic/rules/model-routing.md) instead of hardcoding model names.
 5. **Project Template Isolation**: `setup.sh` / `setup.ps1` only read overrides from `<extra-dir>/templates/{AGENTS.md,AUDIT.md}`, so your private repo's own root `AGENTS.md` never leaks into other repositories.
 
 ---
@@ -267,7 +253,7 @@ Precedence for persisted scalar settings (`preset`, `lang`, `budgetProfile`, `ba
 | `--target <id[,id]\|all>` | `-Target <id[,id]\|all>` | — | Per-run: interactive 3-step wizard on TTY; `antigravity` in non-TTY / `--no-prompt` |
 | `--preset <name>` | `-Preset <name>` | `AGENT_TRUNK_PRESET` | `host-default` (or `google`, `anthropic`, `openai`, `xai`, `strong`, `balanced`, `light`, `<extra>/presets/<name>.md`) |
 | `--lang <auto\|en\|ja>` | `-Lang <auto\|en\|ja>` | — | `auto` (`en`/`ja` generates `response-language.md`; `auto` prunes it) |
-| `--budget-profile <economy\|full>` | `-BudgetProfile <economy\|full>` | `AGENT_TRUNK_BUDGET_PROFILE` | `economy` (1-pass consolidated external audit & R2+ Delta Re-check; `full` enables multi-lane scale defaults & 2-stage defense) |
+| `--budget-profile <economy\|full>` | `-BudgetProfile <economy\|full>` | `AGENT_TRUNK_BUDGET_PROFILE` | `economy` (legacy compatibility flag retained until preset/profile cleanup; runtime rules use consolidated 1-pass sealed audit & R2+ Delta Re-check) |
 | `--extra-dir <dir>` | `-ExtraDir "<d1>;<d2>"` | `AGENT_TRUNK_EXTRA_DIR` | Per-run (`:`-separated on POSIX, `;`-separated on Windows); last-wins overlay (omitting both reverts to base-only & prunes overlay entries) |
 | `--backlog-threshold <N>` | `-BacklogThreshold <N>` | `AGENT_TRUNK_BACKLOG_THRESHOLD` | `3` (integer `>= 1` pending entries in `evolution/backlog.md` before `Stop` hook notifies) |
 | `--backlog-auto-trigger <notify\|evolve>` | `-BacklogAutoTrigger <notify\|evolve>` | `AGENT_TRUNK_BACKLOG_AUTO_TRIGGER` | `notify` (zero-token reminder; `evolve` is opt-in post-process trigger) |
@@ -287,11 +273,7 @@ agent-trunk/
 ├── .agents/                          # installer-invariants.md + multi-cloud bootstrap (.agents/install.sh)
 ├── docs/
 │   ├── assets/
-│   │   ├── hero.png                  # Top hero illustration: hand trowel, central trunk & magic lamp, excavator
-│   │   ├── architecture.drawio.png     # Editable 2x Draw.io diagram: architecture & 2-step onboarding
-│   │   ├── harness-flow.drawio.png     # Editable 2x Draw.io diagram: lamp & Landscaper execution flow
-│   │   ├── routing-matrix.drawio.png   # Editable 2x Draw.io diagram: scale x budgetProfile x risk tier decision matrix
-│   │   └── landscaper-swarm.drawio.png # Editable 2x Draw.io diagram: Landscaper (Swarm) roles, topology & state machine
+│   │   └── hero.png                  # Top hero illustration: hand trowel, central trunk & magic lamp, excavator
 │   ├── benchmarks/                   # Track A 4-PR & Sequence v2 3-model N=3 real-app benchmark reports
 │   └── host-interop.md               # 10-target capability matrix & cloud sandbox entrypoints
 ├── scripts/

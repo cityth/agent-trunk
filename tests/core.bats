@@ -275,49 +275,43 @@ PY
     cp -R "$item" "$neg_repo/"
   done
   rm -f "$neg_repo/templates/generic/presets/catalog.tsv"
-  python3 - "$neg_repo/templates/generic/skills/commander/references/tasks.schema.json" "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" <<'PY'
-import json, sys
-p = sys.argv[1]
-with open(p, "r", encoding="utf-8") as f:
-    data = json.load(f)
-data["$defs"]["task"]["properties"].pop("modelBand", None)
-with open(p, "w", encoding="utf-8") as f:
-    json.dump(data, f, indent=2)
-with open(sys.argv[2], "r", encoding="utf-8") as f:
+  python3 - "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" <<'PY'
+import sys
+with open(sys.argv[1], "r", encoding="utf-8") as f:
     routing_txt = f.read()
 routing_txt = routing_txt.replace("<= 30` changed lines", "<= 10` changed lines", 1)
 routing_txt = routing_txt.replace("security/auth/secrets", "redacted-surface", 1)
-routing_txt = routing_txt.replace("**0 subagents** (unmodified Execution Proof is the gate; record `Internal: skipped`)", "Internal `auditor` 1 pass", 1)
-with open(sys.argv[2], "w", encoding="utf-8") as f:
+routing_txt = routing_txt.replace("**0 subagents** (0-failure unmodified Execution Proof is the gate)", "Internal `auditor` 1 pass", 1)
+with open(sys.argv[1], "w", encoding="utf-8") as f:
     f.write(routing_txt + "\n### Model Strength Bands\n" + ("x" * 9000) + "\n")
+with open(sys.argv[2], "a", encoding="utf-8") as f:
+    f.write("\nDuplicated threshold: `<= 5` changed lines\nLegacy ref: clone-taste.md\nStale stop: budgetCap\n```mermaid\ngraph TD\n```\n")
 with open(sys.argv[3], "a", encoding="utf-8") as f:
-    f.write("\nDuplicated threshold: `<= 5` changed lines\nLegacy ref: clone-taste.md\n```mermaid\ngraph TD\n```\n")
-with open(sys.argv[4], "a", encoding="utf-8") as f:
     f.write("\n変更が300行以下\n")
-with open(sys.argv[5], "a", encoding="utf-8") as f:
+with open(sys.argv[4], "a", encoding="utf-8") as f:
     f.write("\n重複閾値: `<= 300` 変更行以下\n")
-with open(sys.argv[9], "r", encoding="utf-8") as f:
+with open(sys.argv[8], "r", encoding="utf-8") as f:
     tmpl_audit = f.read()
-with open(sys.argv[9], "w", encoding="utf-8") as f:
+with open(sys.argv[8], "w", encoding="utf-8") as f:
     f.write(tmpl_audit.replace("Treat path-conditioned skips declared in `AGENTS.md`", "Treat skips", 1))
-with open(sys.argv[6], "r", encoding="utf-8") as f:
+with open(sys.argv[5], "r", encoding="utf-8") as f:
     agents_txt = f.read()
 agents_txt = agents_txt.replace("`README.ja.md`, `README.zh-CN.md`, `README.zh-TW.md`, `docs/**`; mirrors", "`README.zh-CN.md`, `README.zh-TW.md`, `docs/**`; mirrors", 1)
 agents_txt = agents_txt.replace(", `scripts/check-drift.sh`; mirrors", "; mirrors", 1)
 agents_txt = agents_txt.replace("- Audit-Exempt Paths: `README.md`", "- Audit-Exempt Paths: `scripts/**`, `README.md`", 1)
-with open(sys.argv[6], "w", encoding="utf-8") as f:
+with open(sys.argv[5], "w", encoding="utf-8") as f:
     f.write(agents_txt)
-with open(sys.argv[7], "a", encoding="utf-8") as f:
+with open(sys.argv[6], "a", encoding="utf-8") as f:
     f.write("\n- Tier 0 -> internal `auditor` 1 pass.\n")
-with open(sys.argv[8], "r", encoding="utf-8") as f:
+with open(sys.argv[7], "r", encoding="utf-8") as f:
     tmpl_agents = f.read()
-with open(sys.argv[8], "w", encoding="utf-8") as f:
-    f.write(tmpl_agents.replace("## Audit Scope\n", "", 1))
-with open(sys.argv[10], "r", encoding="utf-8") as f:
+with open(sys.argv[7], "w", encoding="utf-8") as f:
+    f.write(tmpl_agents.replace("## Audit Scope\n", "", 1) + "\n- Broken ref: tasks.schema.json\n")
+with open(sys.argv[9], "r", encoding="utf-8") as f:
     zh_cn_txt = f.read()
-with open(sys.argv[10], "w", encoding="utf-8") as f:
+with open(sys.argv[9], "w", encoding="utf-8") as f:
     f.write(zh_cn_txt.replace("(./README.zh-TW.md)", "(./broken.md)", 1))
-with open(sys.argv[11], "r", encoding="utf-8") as f:
+with open(sys.argv[10], "r", encoding="utf-8") as f:
     evo_txt = f.read()
 evo_txt = evo_txt.replace("Approval-Time Apply Flow", "Legacy Apply Notes")
 evo_txt = evo_txt.replace("| 1 | project |", "| 1 | public |", 1)
@@ -327,12 +321,12 @@ evo_txt += (
     "templates/generic/skills/xxx/\n"
     "## Project-Local Proposals (Do Not Add to Trunk)\n"
 )
-with open(sys.argv[11], "w", encoding="utf-8") as f:
+with open(sys.argv[10], "w", encoding="utf-8") as f:
     f.write(evo_txt)
-with open(sys.argv[12], "r", encoding="utf-8") as f:
+with open(sys.argv[11], "r", encoding="utf-8") as f:
     roots_txt = f.read()
 roots_txt = roots_txt.replace("# Engineering Roots", "# Renamed Roots", 1)
-with open(sys.argv[12], "w", encoding="utf-8") as f:
+with open(sys.argv[11], "w", encoding="utf-8") as f:
     f.write(roots_txt + "\n<!-- BEGIN agent-trunk managed rules -->\n")
 PY
   printf -- '---\ntrigger: always_on\ndescription: extra\n---\n# Extra\n' > "$neg_repo/templates/generic/rules/extra.md"
@@ -361,6 +355,8 @@ PY
   grep -qF "missing '# Engineering Roots' in templates/generic/rules/roots.md" <<<"$output"
   grep -qF "templates/generic/rules/roots.md must not contain reserved managed rules BEGIN/END markers" <<<"$output"
   grep -qF "templates/generic/AGENTS.md missing '## Audit Scope' section" <<<"$output"
+  grep -qF "removed v0.2 Swarm artifact reference (tasks.schema.json) forbidden in templates/generic/AGENTS.md" <<<"$output"
+  grep -qF "README.md must not reintroduce removed budgetCap reference" <<<"$output"
   grep -qF "must be 0 subagents in templates/generic/skills/lamp/SKILL.md" <<<"$output"
   grep -qF "README.md must not reintroduce inline Mermaid diagram replaced by .drawio.png" <<<"$output"
   grep -qF "legacy docs/assets/architecture.svg must be removed" <<<"$output"
@@ -1492,7 +1488,7 @@ PY
   assert_find_count -eq 0 "$TEST_HOME/.agents" -maxdepth 1 -name '*_backup_*'
 
   local sk rl
-  for sk in lamp commander investigator implementer auditor consistency till-repo grow-roots evolve-trunk; do
+  for sk in lamp till-repo grow-roots evolve-trunk; do
     [ -L "$TEST_HOME/.gemini/config/skills/$sk" ]
     [ -L "$TEST_HOME/.agents/skills/$sk" ]
     [ -L "$TEST_HOME/.claude/skills/$sk" ]
@@ -1506,7 +1502,7 @@ PY
   [ ! -e "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
   [ ! -L "$TEST_HOME/.gemini/config/rules/model-preset.md" ]
   grep -q 'targets=antigravity,claude,cursor,' <<<"$vm_out"
-  grep -q 'skills=9, rules=3' <<<"$vm_out"
+  grep -q 'skills=4, rules=3' <<<"$vm_out"
   grep -q 'actionlint 1.7.12-stub,' <<<"$vm_out"
   assert_not_grep_text 'installed by test' "$vm_out"
   grep -q 'Bats 1.14.0,' <<<"$vm_out"
@@ -1555,7 +1551,7 @@ PY
   [ ! -e "$TEST_HOME/.codex/skills/private-alpha" ]
   grep -q 'taste A' "$TEST_HOME/.gemini/config/rules/roots.md"
   grep -q 'taste A' "$TEST_HOME/.claude/CLAUDE.md"
-  grep -q 'skills=10, rules=4' <<<"$ov_out"
+  grep -q 'skills=5, rules=4' <<<"$ov_out"
 
   AGENT_TRUNK_EXTRA_DIR="" PATH="$vm_bin:$vm_clean" bash "$iso_repo/.agents/install.sh" >/dev/null 2>&1
   [ ! -L "$TEST_HOME/.gemini/config/skills/private-alpha" ]
@@ -1650,7 +1646,7 @@ PY
   [ ! -e "$TEST_HOME/.codex" ]
   [ ! -e "$TEST_HOME/.agents/skills" ]
   grep -q 'targets=claude,' <<<"$claude_out"
-  grep -q 'skills=9, rules=1' <<<"$claude_out"
+  grep -q 'skills=4, rules=1' <<<"$claude_out"
 
   # 1b) Pre-existing ~/.agents/skills/ext/SKILL.md must not shadow target skills count (pure-POSIX path)
   local vm_nopy="$CLOUD_CACHE_TMP/vm-no-py-bin"
@@ -1665,7 +1661,7 @@ PY
   [ -f "$claude_ext_home/.agents/skills/ext/SKILL.md" ]
   [ ! -e "$claude_ext_home/.agents/skills/lamp" ]
   grep -q 'targets=claude,' <<<"$claude_ext_out"
-  grep -q 'skills=9, rules=1' <<<"$claude_ext_out"
+  grep -q 'skills=4, rules=1' <<<"$claude_ext_out"
 
   # 1c) Non-default @xdg target (opencode) with relative XDG_CONFIG_HOME falls back to ~/.config and reports real counts (pure-POSIX path)
   local opencode_home="$TEST_TMP/opencode-home"
@@ -1677,7 +1673,7 @@ PY
   [ -L "$opencode_home/.config/opencode/skills/lamp" ]
   [ ! -e "$opencode_home/.agents/skills" ]
   grep -q 'targets=opencode,' <<<"$opencode_out"
-  grep -q 'skills=9, rules=1' <<<"$opencode_out"
+  grep -q 'skills=4, rules=1' <<<"$opencode_out"
 
   # 1d) Codex-dedicated override deploys ~/.codex/{AGENTS.md,skills} without duplicating into ~/.agents/skills
   local codex_home="$TEST_TMP/codex-home"
@@ -1690,7 +1686,7 @@ PY
   [ -L "$codex_home/.codex/skills/lamp" ]
   [ ! -e "$codex_home/.agents/skills/lamp" ]
   grep -q 'targets=codex,' <<<"$codex_out"
-  grep -q 'skills=9, rules=1' <<<"$codex_out"
+  grep -q 'skills=4, rules=1' <<<"$codex_out"
 
   # 2) Unknown target, empty token, trailing delimiter, and whitespace-only AGENT_TRUNK_CLOUD_TARGETS fail closed
   run env AGENT_TRUNK_EXTRA_DIR="" AGENT_TRUNK_CLOUD_TARGETS="unknown_host" PATH="$vm_bin:$vm_clean" bash "$iso_repo/.agents/install.sh"
@@ -2689,17 +2685,17 @@ MD
   assert_ascii_dashboard "$nc_out" "antigravity, cursor, claude" "host-default (use host-selected model)" "Deployment Changes" "till-repo"
 }
 
-@test "C-37: T7 compact change counters (+3/=3 rules, +9/=9 skills, -1 auto-prune on legacy model-preset.md & bootstrap-harness) and --detail flag" {
-  # 1. Fresh compact install (non-TTY): +3 model-agnostic rules, +9 skills, zero ANSI, no per-entry [link] spam
+@test "C-37: T7 compact change counters (+3/=3 rules, +4/=4 skills, -1 auto-prune on legacy model-preset.md & bootstrap-harness) and --detail flag" {
+  # 1. Fresh compact install (non-TTY): +3 model-agnostic rules, +4 skills, zero ANSI, no per-entry [link] spam
   local out1
   out1="$(AGENT_TRUNK_EXTRA_DIR="" "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook 2>&1)"
-  assert_ascii_dashboard "$out1" "Deployment Changes" "+3" "+9" "till-repo" "Setup complete (targets: antigravity)"
+  assert_ascii_dashboard "$out1" "Deployment Changes" "+3" "+4" "till-repo" "Setup complete (targets: antigravity)"
   assert_not_grep_text '\[link\]' "$out1"
 
-  # 2. Idempotent re-run: =3 rules, =9 skills
+  # 2. Idempotent re-run: =3 rules, =4 skills
   local out2
   out2="$(AGENT_TRUNK_EXTRA_DIR="" "$INSTALL_SH" --target antigravity --no-prompt --skip-shell-guard --skip-git-hook 2>&1)"
-  assert_ascii_dashboard "$out2" "=3" "=9"
+  assert_ascii_dashboard "$out2" "=3" "=4"
   assert_not_grep_text '\[ok\]      /' "$out2"
 
   # 3. Legacy bootstrap-harness -> till-repo AND legacy model-preset.md -> on-demand model-map.md auto-prune (-1 each)
@@ -2728,7 +2724,7 @@ PY
   [ -L "$TEST_HOME/.gemini/config/skills/till-repo" ]
   grep -q '\[prune\]' <<<"$out3"
   grep -q '=3 -1' <<<"$out3"
-  grep -q '=9 -1' <<<"$out3"
+  grep -q '=4 -1' <<<"$out3"
 
   # 4. --detail prints per-entry paths
   local out4

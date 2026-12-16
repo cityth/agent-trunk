@@ -56,7 +56,7 @@ JSON
   [ ! -e "$TEST_HOME/.cursor/agents" ]
   [ ! -e "$TEST_HOME/.cursor/commands" ]
   [ "$(readlink "$TEST_HOME/.cursor/skills/lamp")" = "$REPO_ROOT/templates/generic/skills/lamp" ]
-  [ "$(readlink "$TEST_HOME/.cursor/skills/commander")" = "$REPO_ROOT/templates/generic/skills/commander" ]
+  [ "$(readlink "$TEST_HOME/.cursor/skills/till-repo")" = "$REPO_ROOT/templates/generic/skills/till-repo" ]
   [ -f "$TEST_HOME/.cursor/.agent-trunk-manifest.json" ]
   assert_json_file "$TEST_HOME/.cursor/.agent-trunk-manifest.json" \
     'assert d["mode"] == "overlay" and "lamp" in d["skills"] and "agents" not in d and "commands" not in d and "baseGenericDir" not in d and "preset" not in d'

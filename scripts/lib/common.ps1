@@ -1807,7 +1807,7 @@ function Render-CatalogPresetMarkdown {
     $out = New-Object System.Collections.Generic.List[string]
     $out.Add('# Model Map: `' + $preset.PresetId + '` (' + $preset.Label + ' ' + $emDash + ' ' + $preset.PriceRangeUsd1M + ' per 1M in/out)')
     $out.Add('')
-    $out.Add('On-demand concrete model map for **Landscaper (Heavy Harness ' + $emDash + ' internal `Swarm`)** and Sealed Independent Audit (' + $preset.Summary + '). Stored at `~/.agent-trunk/model-map.md` and never injected into always-on target rules; invariants, escalation mechanics, and audit protocols live in `model-routing.md`, `principles.md`, `AUDIT.md`, and `commander/references/swarm-routing.md`.')
+    $out.Add('On-demand concrete model map for Sealed Independent Audit and optional host overrides (' + $preset.Summary + '). Stored at `~/.agent-trunk/model-map.md` and never injected into always-on target rules; invariants and audit protocols live in `model-routing.md`, `principles.md`, and `AUDIT.md`.')
     $out.Add('')
     $out.Add('## Swarm Role Assignments')
     $out.Add('')

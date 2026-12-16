@@ -4,11 +4,9 @@
 
 乱立する **AI コーディング IDE / ADE / CLI**（`antigravity`, `cursor`, `claude`, `codex`, `opencode`, `copilot`, `gemini`, `qwen`, `kimi`, `kiro`）を 1 本の「**幹（Trunk）**」で束ねる、**省トークン・モデル非依存の農園管理型ハーネス**です。
 
-**「トマトの苗を植えるのに重機は持ち出さない」**——日常は手スコップ（省トークンの単独実行＋魔法のランプ `/lamp`）、大工事だけ造園チーム（`Landscaper (Swarm)`）を呼び、踏んだ不具合は 0 トークンの物理ガード（根）へ落として育てる「**農園管理**」体験を提供します。個人設定は `--extra-dir` からフォークなしで重ね掛けできます。
+**「トマトの苗を植えるのに重機は持ち出さない」**——**入口（`/lamp` の要件合意・PR 分割）** と **出口（決定論的検証＋ボード外の封印独立監査）** だけを薄く締め、実装のモデル切替や並列処理はホスト標準の Orchestrator 等に委ね、踏んだ不具合は 0 トークンの物理ガード（根）へ落として育てる「**農園管理**」体験を提供します。個人設定は `--extra-dir` からフォークなしで重ね掛けできます。
 
 ![agent-trunk — 乱立する IDE / ADE / CLI を束ねる 1 本の農園の幹](./docs/assets/hero.png)
-
-![agent-trunk Architecture and Two-Step Onboarding](./docs/assets/architecture.drawio.png)
 
 ---
 
@@ -19,7 +17,7 @@
 2. **魔法のランプ `/lamp` — 投げるだけで途中の人待ちゼロ完走**
    細かい手順を覚える必要はありません。`/lamp <やりたいこと>` で 1 枚の実行契約（Execution Brief）に整理し、各ホスト標準の `/plan`・`/grill-me`・Plan Mode や外部スキル（`SKILL.md`）とも双方向に連携しながら、`[Progress k/N]` を出して検証・監査・Judge Report まで自動でやり切ります。
 3. **使うほど楽になる「複利の農園管理」と省トークン設計**
-   [Cloudflare *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) や [OpenAI *Harness engineering*](https://openai.com/index/harness-engineering/) の知見にならい、**前工程・開発中・開発後**の 3 段階で道具を持ち替えます。初回は **`till-repo`** で土を耕し、日常は既存コードの軽い変更を **`Single` × `economy`**、新規機能・新規実装コードは並列トークン税（2〜4 倍）を払わない **`Swarm` `1-lane` 直列（Wave 小分け）** で親と子を守り（大規模・高リスクな大工事だけ並列の造園チーム **`Landscaper (Swarm)`** を出動）、開発後は踏んだ不具合や自分の設計基準（`roots.md`）を **`grow-roots` / `evolve-trunk`** で 0 トークンの柵・機械チェックへ落とし続けます。
+   [Cloudflare *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) や [OpenAI *Harness engineering*](https://openai.com/index/harness-engineering/) の知見にならい、**前工程・開発中・開発後**の 3 段階を **4 つのコアスキル** に凝縮しました。初回は **`till-repo`** で土を耕し、日常は **`lamp`** がホスト標準の Orchestrator／単独実装を「入口の Execution Brief ＋ 出口の封印独立監査」で挟み込み（重厚な自前 Swarm 状態機械なし）、開発後は踏んだ不具合や自分の設計基準（`roots.md`）を **`grow-roots` / `evolve-trunk`** で 0 トークンの柵・機械チェックへ落とし続けます。
 4. **モデル非依存の「幹」＋ 迎合を断つ「封印独立監査」**
    変動の激しい具体モデル名は常駐ルールに書かず、日常は `host-default` と抽象バンド（`light` / `medium` / `heavy`）で運用します（具体配役は必要なときだけ [`catalog.tsv`](./templates/generic/presets/catalog.tsv) から `~/.agent-trunk/model-map.md` へ生成）。また [`pstack`](https://github.com/backnotprop/pstack) や [Cloudflare の変更重要度ティア](https://blog.cloudflare.com/ai-code-review/) に学び、議論型の迎合バイアス（[arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)）を避ける **封印独立監査（[`AUDIT.md`](./AUDIT.md)）**（[arXiv:2605.00914](https://arxiv.org/abs/2605.00914)）を採用しています。
 
@@ -29,18 +27,18 @@
 
 | 一般的なエージェント構成で起きるトークン浪費 | `agent-trunk` の削減アプローチ |
 | --- | --- |
-| **毎ターン課金される肥大化した常駐ルール** | 常駐ルールは 3 ファイル（`principles.md` 65 行以内、`model-routing.md` 65 行以内、`roots.md` 80 行以内、各リポジトリ `AGENTS.md` 40 行以内）に CI で物理制限。Swarm 細則（[`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md)）・対話仕様（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）・`model-map.md`・全 9 スキルは**使う瞬間まで 0 トークン（遅延ロード）**。 |
-| **日常作業での過剰なマルチエージェント並列**（`2〜4 倍` のトークン消費） | 既定の `economy` は既存コードの軽い変更（`1〜16` ファイルのバグ修正・ドキュメント/設定・小修正）を `investigator = 0`・単独実装の **`Single`** で実行し、新規機能・新規実装コード追加や巨大ファイル・`17〜30` ファイルは並列なしの **`Swarm` `1-lane` 直列**（`isolationMode: single`・Wave ごとにフレッシュな `implementer` へ小分け委譲）で親と子を保護。並列 **`Landscaper`（`Swarm`）** は明示 opt-in や高リスク対応で `2〜4 倍` のコストが見合う場面だけに限定。 |
-| **毎回フルコンテキストを舐める過剰な監査ループ** | 一次検証（0 failures）を通過した純ドキュメント・軽微変更・宣言済み `Audit-Exempt Paths` は `Tier 0` で **サブエージェント 0** のまま完了し、`AGENTS.md` の Fast Path でドキュメントのみの変更は重いテストスイートもスキップ。`economy` の Tier 1/2 は事前の内部全量監査を省いて **外部封印監査へ 1 パス直行** し、局所修正後の再監査（R2+）も差分だけの軽量 **Delta Re-check** で完結。 |
+| **毎ターン課金される肥大化した常駐ルール** | 常駐ルールは 3 ファイル（`principles.md` 55 行以内、`model-routing.md` 55 行以内、`roots.md` 80 行以内、各リポジトリ `AGENTS.md` 40 行以内）に CI で物理制限。対話仕様（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）・`model-map.md`・全 4 スキルは**使う瞬間まで 0 トークン（遅延ロード）**。 |
+| **日常作業での過剰なマルチエージェント並列**（`2〜4 倍` のトークン消費） | `lamp` は実装と Planner/Executor モデル切替をホスト標準の Orchestrator（`host-default`）へ直接委譲し、親セッション単体で完走します。広域探索のみ軽量（`light` / `flash`）サブエージェントを最大 1 体使い、大きい作業は入口の **PR Split Gate** で事前に分割します。 |
+| **毎回フルコンテキストを舐める過剰な監査ループ** | 一次検証（0 failures）を通過した純ドキュメント・軽微変更・宣言済み `Audit-Exempt Paths` は `Tier 0` で **サブエージェント 0** のまま完了し、`AGENTS.md` の Fast Path でドキュメントのみの変更は重いテストスイートもスキップ。Tier 1/2 は **ボード外の封印独立監査を 1 パス実行**（別ベンダー優先、同一ベンダー時は Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）、局所修正後の再監査（R2+）も差分だけの軽量 **Delta Re-check** で完結。 |
 | **安全確認や長大なテストログによるコンテキスト圧迫** | 危険コマンド遮断（`guard-shell`）・秘密情報検査（`gitleaks`）・未消化バックログ集計（`stop-backlog`）は **LLM を呼ばない 0 トークンスクリプト** で処理。さらに [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）連携で生ログ証拠を残したまま標準出力トークンを圧縮。 |
 
 ### 実リポジトリ計測値：毎ターンの固定コンテキスト消費
 
 | レイヤー | 対象ファイル数 | 合計行数 | 推定トークン（`chars / 4`） | 毎ターン課金 |
 | --- | :---: | :---: | :---: | :---: |
-| **常駐する幹＋プロジェクト地図**（`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`） | 4 | 170 | **約 5,280** | 毎ターン |
-| **オンデマンド分離層**（全 9 `SKILL.md`, 細則・スキーマ 4 ファイル, `AUDIT.md`, `catalog.tsv`, `.agents/rules/installer-invariants.md`） | 16 | 1,305 | **約 33,070** | **使う瞬間まで 0** |
-| **全ファイルを毎ターン常駐させた場合との比較** | 20 | 1,475 | 約 38,350 | **毎ターン約 86% 削減**（20 ターンで約 66 万 input tokens 節約） |
+| **常駐する幹＋プロジェクト地図**（`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`） | 4 | 159 | **約 4,590** | 毎ターン |
+| **オンデマンド分離層**（全 4 `SKILL.md`, `stage1-interop.md`, `AUDIT.md`, `catalog.tsv`, `.agents/rules/installer-invariants.md`） | 8 | 630 | **約 17,520** | **使う瞬間まで 0** |
+| **全ファイルを毎ターン常駐させた場合との比較** | 12 | 789 | 約 22,110 | **毎ターン約 79% 削減**（20 ターンで約 35 万 input tokens 節約） |
 
 > **実アプリベンチマーク（Track A 4 連続 PR 対 `heavy` Swarm ＋ Track C Sequence v2：3 フロンティアモデル × `N = 3` = 計 54 PR）**：
 > - **対 `heavy` 常駐マルチエージェント**（[`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)）：`heavy` が **PR 1 単体で `+1,656` 行・15 ファイル・21 分超未完** まで肥大化した一方、`agent-trunk` は **全 4 PR を 19 分 45 秒・合計 `+855` 行** で完走、PR 2（ドキュメント）は **`Fast Path`＋`Tier 0` で 60 秒・0 サブエージェント**、PR 3（認証）では **Tier 2 封印監査が生トークン漏洩をコミット前に実検出**。
@@ -63,7 +61,7 @@
 
 ### Step 1 — マシン全体へのグローバル導入（端末ごとに 1 回：`install.sh` / `install.ps1`）
 
-共通ホーム（`~/.agent-trunk/`）、モデル非依存の常駐ルール、共通 9 スキル、シェル物理ガード、0 トークン `Stop` バックログフック、Gitleaks グローバル `pre-commit` フックを一括導入します。
+共通ホーム（`~/.agent-trunk/`）、モデル非依存の常駐ルール、共通 4 スキル、シェル物理ガード、0 トークン `Stop` バックログフック、Gitleaks グローバル `pre-commit` フックを一括導入します。
 
 **macOS / Linux / WSL**
 ```bash
@@ -91,7 +89,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\install.ps1" `
 対話端末で `--target` / `-Target` を省略すると **3 ステップウィザード** が起動します：
 1. **ターゲット選択**：全 10 ホストの 2 列グリッド（`[detected]`・`[synced]` バッジ付き。`d`＝検出済み一括、`a`＝全件、`1-3` 範囲指定、カンマ区切り対応）。
 2. **応答言語** *（管理ルール対応ターゲット選択時）*：`auto`（既定：ユーザー／プロジェクト言語に追従）、`en`、`ja`。
-3. **`Landscaper (Heavy Harness)` Model Map** *（任意）*：`1) Host default (Recommended)`（既定：具体モデルのロックインなし）または `2) Configure vendor / multi-vendor map`（`catalog.tsv` の 7 プリセットを 1M トークン USD 定価ガイド付きで選択）。
+3. **オンデマンド Model Map** *（任意）*：`1) Host default (Recommended)`（既定：具体モデルのロックインなし）または `2) Configure vendor / multi-vendor map`（`catalog.tsv` の 7 プリセットを 1M トークン USD 定価ガイド付きで選択）。
 
 完了時には **Setup Summary**、**Deployment Changes**（`+追加 / ~更新 / =維持 / -削除` の件数表示。個別パス表示は `--detail` / `-Detail`）、任意の **On-Demand Model Map**、および **Next Steps** が表示されます。
 
@@ -139,10 +137,9 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 - **共通ホーム（`~/.agent-trunk/`、`AGENT_TRUNK_HOME` で変更可）**：
   - `config.json` — 全ターゲット共通の設定正本（`preset`［既定 `host-default`］, `lang`, `budgetProfile`［`economy` | `full`］, `backlogThreshold`, `backlogAutoTrigger`, `extraDirs`）
-  - `model-map.md` — `Landscaper` ＆別ベンダー監査用の任意オンデマンド配役表（`host-default` 時は未生成。旧 `model-preset.md` は再実行時に自動掃除）
+  - `model-map.md` — 別ベンダー監査・任意オーバーライド用のオンデマンド配役表（`host-default` 時は未生成。旧 `model-preset.md` は再実行時に自動掃除）
   - `generated/rules/response-language.md` — `--lang en|ja` 指定時のみ生成（`auto` で自動削除）
-  - `evolution/backlog.md` — `lamp` Phase 5 が記録する横断改善候補リスト
-  - `state/<project-slug>/tasks.json` — ワークツリー外の `Swarm` 状態管理ファイル
+  - `evolution/backlog.md` — `lamp` の Judge Report が記録する横断改善候補リスト
 - **グローバル Git フック（`~/.git-hooks/pre-commit`）**：`gitleaks` でステージ済みの秘密情報を検査しつつ、リポジトリ固有の `pre-commit` や `pre-push`・`commit-msg`・Git LFS 等 24 種の安全な Git フックを転送シムで連鎖実行します。
 
 | `--target` / `-Target` | ホスト | グローバルルール配置先 | グローバルスキル配置先 | フック配線・追加連携 |
@@ -171,49 +168,38 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ---
 
-## 9 つのスキルと作用機序（How It Works）
+## 4 つのスキルと作用機序（How It Works）
 
-### 農園ライフサイクルの 9 スキル構成
+### 農園ライフサイクルの 4 スキル構成
 
-詳細な仕様・席契約はそれぞれの単一正本を参照してください：[`principles.md`](./templates/generic/rules/principles.md)、[`model-routing.md`](./templates/generic/rules/model-routing.md)、[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)、[`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md)、[`AUDIT.md`](./AUDIT.md)。
+詳細な仕様・契約はそれぞれの単一正本を参照してください：[`principles.md`](./templates/generic/rules/principles.md)、[`model-routing.md`](./templates/generic/rules/model-routing.md)、[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)、[`AUDIT.md`](./AUDIT.md)。
 
 | 農園ステージ | スキル | 役割と受け渡し境界 |
 | --- | --- | --- |
 | **Before · 土を耕す（`0 -> 1`）** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | リポジトリごとの初回整備：技術スタック・境界を調べ、実走確認済みの `AGENTS.md`（40 行以内・`Fast Path` / `Audit Scope` 含む）・`.agents/rules/*.md`・最小の 0 トークンチェックを整える。 |
-| **During · 魔法のランプをこする（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（魔法のランプ窓口）*<br>＋ **Landscaper（造園 `Swarm`）5 ロール**：<br>[`commander`](./templates/generic/skills/commander/SKILL.md), [`investigator`](./templates/generic/skills/investigator/SKILL.md), [`implementer`](./templates/generic/skills/implementer/SKILL.md), [`auditor`](./templates/generic/skills/auditor/SKILL.md), [`consistency`](./templates/generic/skills/consistency/SKILL.md) | 雑多な願いやホスト `/plan` を受け、`Todo (N items)` 付きの実行契約を策定。Stage 2 で **Progress Heartbeat**（`[Progress k/N]`）を出しながら、既存の軽い変更は **`Single`**、新規機能・新規実装コードは並列なしの **`Swarm` `1-lane` 直列**（Wave 小分け）、大型・高リスクな大工事は並列 **`Landscaper (Heavy Harness)`** を出動させ、同一 PR の回帰柵と **封印独立監査** まで完走する（横断改善候補は `~/.agent-trunk/evolution/backlog.md` へ記録）。 |
+| **During · 魔法のランプをこする（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（サンドイッチ型窓口）* | 雑多な願いやホスト `/plan` を受け、入口で **Execution Brief**（`Todo (N items)`・PR 分割ゲート）を合意。Stage 2 では **Progress Heartbeat**（`[Progress k/N]`）を出しつつ実装・モデル切替をホスト標準の Orchestrator へ委譲し、`roots.md` 準拠・未加工 Execution Proof・同一 PR の回帰柵・**ボード外の封印独立監査**まで完走する（横断改善候補は `~/.agent-trunk/evolution/backlog.md` へ記録）。 |
 | **After · 根を張り幹を育てる（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利の農園メンテナンス：`evolve-trunk` は蓄積された `evolution/backlog.md` や監査履歴を 0 トークンの決定論チェックへ置き換えつつ不要ルールを引き算し、`grow-roots` は実コードから自分の設計判断基準を抽出して `roots.md` を育てる。 |
 
-### ハーネス動作フロー図：`lamp`・他社コマンド回送・`Landscaper (Swarm)`
+### サンドイッチ型実行フロー：入口の要件合意 → ホスト委譲実装 → 出口の封印監査
 
-![lamp and Landscaper Harness Execution Flow](./docs/assets/harness-flow.drawio.png)
-
-#### 条件分岐マトリクス：規模 × 予算プロファイル（`economy` | `full`）× リスク階層
-
-![Routing and Decision Matrix](./docs/assets/routing-matrix.drawio.png)
-
-- **直交する 2 つの軸**：予算プロファイル（既定 `economy` ｜ `full`）は実行形態（`Single` / `Swarm`）や Model Map と独立しており、5 項目（`Swarm` 発火条件・`investigator` 数・1 パス vs 2 段防御監査・R2+ Delta vs Full 再監査・PR 内自動ミューテーション）を一括切替します。
-- **既定値の変更 ＆ 案件ごとの実行時上書き**：端末の既定値は `--budget-profile <economy|full>` / `AGENT_TRUNK_BUDGET_PROFILE`（`~/.agent-trunk/config.json`）でいつでも変更でき、分割しづらい大型・高リスク案件だけ `/lamp full ...` で実行時上書きできます。
-- **`economy` での `Swarm` 起動条件と入口承認**：`economy` では既存コードの軽い変更（`1–16` ファイルのバグ修正・ドキュメント/設定・小修正）のみ `Single` とし、新規機能・新規実装コード追加や巨大ファイル・`17–30` ファイルは既定で並列なしの **`Swarm` `1-lane` 直列**（`isolationMode: single`・Wave ごとにフレッシュな `implementer` へ小分け委譲）で親と子を保護します（並列 2 レーンは `17–30` ファイル × `2–3` 領域のみ任意、または明示 opt-in）。未計画の依頼では Stage 1 の Execution Brief で実行モード（`Single`/`Swarm`）や PR 分割案を提示し、**入口で OK を確認してから**着工します（承認済み `/plan`・明確な単一バグ修正・明示の「そのまま実行」のみ素通り）。
-- **着工前の規模・分離方式判定**：Stage 1 の調査段階では、`economy` は既知の小範囲を親が直接読み（`investigator = 0`、広範囲・巨大ファイルのみ地図返却の `investigator` を `1` 体）通常の計画モードと同じ軽さで動き、`full` のときだけ読取専用の調査役を並列展開します。`Single`/`Swarm`（`modified + planned net-new` の総予定ファイル数 × 独立領域 × リスク）と、`single`（1-lane 直列）vs `git worktree`（`<= 30 秒`）vs `disjoint_scope`（重いビルド `> 1 分` / 非 Git）を Execution Brief 時点で確定して提示します。
-
-#### `Landscaper`（ヘビーハーネス / `Swarm`）：ロール責務・命令/レビュー先・状態遷移
-
-![Landscaper Heavy Harness Roles, Topology and State Machine](./docs/assets/landscaper-swarm.drawio.png)
+1. **入口（`lamp` Stage 1）**：未計画作業の着手前に Goal・`scope`・`check`・`Todo (N items)`・PR 分割ゲート（`> 30` ファイル / `>= 4` 領域）を一度だけ合意。
+2. **中身（ホスト委譲実装）**：ホスト標準のモデル／Orchestrator（`host-default`）に実装とモデル切替を委ね、`roots.md` 準拠と `AGENTS.md` 検証（未加工 Execution Proof）を実行。
+3. **出口（ボード外封印監査）**：Tier 0 はサブエージェント 0 で完了、Tier 1/2 は共有ボード外で 1 パス `AUDIT.md`（別ベンダー優先、同一ベンダー時は Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）を実行し Judge Report を出力。
 
 ### 4 つの作用機序
 
-1. **厳格な席分離（`LOAD` / `MUST NOT LOAD`）と 2 回失敗時の段階昇格**
-   `Landscaper`（`Swarm`）では、コード書き込みは `implementer` のみ、`tasks.json`（ワークツリー外）更新は `commander` のみ、検証席は 100% 読み取り専用に固定されます。各ロールは必要な情報だけを `LOAD` し不要情報を `MUST NOT LOAD` で遮断し、最初から高価なモデルを乱発せず 2 回検証／監査に失敗した席だけを `model_tier` または `reasoning_effort` で `0 -> 1` 昇格させます（[`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md)）。
+1. **入口合意 ＋ ホスト標準オーケストレータへの委譲**
+   未計画の作業では必ず Stage 1 で Goal・`scope`・`check`・PR 分割ゲート（`> 30` ファイル / `>= 4` 領域）を合意してから着手します。これにより「2 PR 目以降の慢心」を防ぎつつ、ホスト Orchestrator の計画→実行の切替境界を明確にします。実装自体は親セッション単体（並列が必要なときも Stage 1 合意後にホスト標準機能を利用）に任せ、自前 Swarm のオーバーヘッドを排除しています。
 2. **0 トークン物理ガード ＆ 同一 PR での機械的解決**
    - **シェル物理ガード（`guard-shell.{sh,ps1}`）**：`git push --force/-f`、`git reset --hard`、`main`/`master` 直接マージ、平文 `.env` 操作（`.env.example` は許可）、リポジトリ外 `rm -rf` / `Remove-Item -Recurse -Force` を物理遮断します。`rtk` ラッパー呼び出し（`rtk --tee`, `rtk proxy`, `rtk exec --` 等）も評価前に正規化します。
    - **0 トークン Backlog `Stop` フック（`stop-backlog.{sh,ps1}`）**：純 POSIX `sh`/`awk` および PowerShell 7 が `evolution/backlog.md` のコードフェンス外 `## [YYYY-MM-DD]` 見出し数を LLM トークン消費ゼロで監視し、閾値（既定 `3` 件）に達したときだけ通知します（無限ループ防止ガード内蔵）。
    - **同一 PR 回帰チェック原則**：検証や監査で見つかった欠陥は、プロンプトの注意書きを増やすのではなく同一 PR 内で型・テスト・静的チェックへ落とし込みます。
 3. **封印独立監査（`AUDIT.md` — 文脈独立性 ＋ 情報制限）**
    - [`model-routing.md`](./templates/generic/rules/model-routing.md) の実リスク重視ティア（機械検証済みの純ドキュメント・軽微修正は `Tier 0 — skip`、`Tier 1 — budget audit`、認証・秘密情報・課金・破壊的操作・フック/ガード・破壊的契約変更等は `Tier 2 — final gate`）に従って実行します。
-   - **必須不変条件**：実装セッション・内部監査の結論・`~/.agent-trunk/state/` から完全に隔離された**新規・非フォークセッション**に、`AUDIT.md`・`git diff HEAD`（事前に `git add -N .`）・未加工 Execution Proof のみを渡します。欠陥ゼロなら単一行 `LGTM`、欠陥があれば `[path:line] 欠陥と壊れるシナリオ | Proof: <1行再現条件>` のみを返します。
-   - **人待ちゼロの環境能力別バックエンド解決**：マルチベンダーサブエージェントや **ACP（Agent Client Protocol）** 等で他社モデルへシームレス接続できるホストでは、文脈隔離＋情報制限に加えて単一モデル／同一系統の相関した盲点も防ぐ **Cross-Vendor Sealed** を自動優先し、クラウドや単一ベンダー環境ではグレーな CLI パイプ渡しや手動コピペ待ちをせず **Same-Vendor Sealed** で自動完走します。
+   - **必須不変条件**：実装セッション・`~/.agent-trunk/state/`・ホスト `/swarm` の共有メッセージボードから完全に隔離された**新規・非フォークセッション**に、`AUDIT.md`・`git diff HEAD`（事前に `git add -N .`）・未加工 Execution Proof のみを渡します。欠陥ゼロなら単一行 `LGTM`、欠陥があれば `[path:line] 欠陥と壊れるシナリオ | Proof: <1行再現条件>` のみを返します。
+   - **人待ちゼロの環境能力別バックエンド解決**：マルチベンダーサブエージェントや **ACP（Agent Client Protocol）** 等で他社モデルへシームレス接続できるホストでは **Cross-Vendor Sealed** を自動優先し、クラウドや単一ベンダー環境ではグレーな CLI パイプ渡しや手動コピペ待ちをせず **Same-Vendor Sealed**（Tier 1 は `light`/`flash`、Tier 2 は `inherit`/`heavy`）で自動完走します。
 4. **人間判断の前後集約（`No Mid-Run Human Bottleneck`）**
-   人間の介入は入口（Stage 1 実行契約・PR 分割ゲート）と出口（Judge Report・PR 承認）のみに限定し、反復詰まり（系譜通算 `attempts >= 5`）や予算上限時は他タスクを止めずに `STATE.md` へ非同期停止パケットを出力します。
+   人間の介入は入口（Stage 1 実行契約・PR 分割ゲート）と出口（Judge Report・PR 承認）のみに限定し、反復詰まり（`attempts >= 5`）や解消不能なブロッカー時は `STATE.md` へ非同期停止パケットを出力して綺麗に停止します。
 
 ---
 
@@ -227,7 +213,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 ├── rules/model-routing.md     ─────────►  (そのまま継承)                          ─────►  rules/model-routing.md        [基本継承]
 ├── rules/roots.md (初期雛形)  ────✕────►  rules/roots.md (実コードから抽出済み)   ─────►  rules/roots.md                [同名上書き]
 │                                          rules/personal-preferences.md           ─────►  rules/personal-preferences.md [横並び追加]
-├── skills/ (公開 9 スキル)    ─────────►  skills/product-gtm/ (heavy バンド指定)  ─────►  skills/{公開9種 + 個人スキル} [横並び追加]
+├── skills/ (公開 4 スキル)    ─────────►  skills/product-gtm/ (heavy バンド指定)  ─────►  skills/{公開4種 + 個人スキル} [横並び追加]
 │                                          skills/youtube-research/ (light バンド) ─────►  skills/youtube-research/      [横並び追加]
 ├── presets/catalog.tsv        ─────────►  presets/<name>.md (任意マップ上書き)    ─────►  ~/.agent-trunk/model-map.md   [同名上書き]
 └── AGENTS.md / AUDIT.md       ─────────►  templates/{AGENTS,AUDIT}.md (任意)      ─────►  setup --extra-dir 時に適用    [同名上書き]
@@ -238,7 +224,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 1. **応答言語の単一正本化（`--lang auto` ＋ 個人ルール）**：インストーラ側は `--lang auto` のまま運用して重複する `response-language.md` を作らず、`<extra-dir>/rules/personal-preferences.md` 1 箇所で「常に日本語で応答」を管理する。
 2. **個人ランタイム・ツール規約の徹底**：「Python は直接起動せず必ず `uv run`（`uv run pytest`, `uv run --with <pkg> ...`）を使う」といった個人の開発環境ルールを公開側から分離して全プロジェクトへ効かせる。
 3. **個人向け更新の自動振り分け**：`~/.agent-trunk/config.json` に `extraDirs` が記録されていれば、`grow-roots` や `evolve-trunk` は個人向けの抽出結果を**自動的に `<extra-dir>/` 側へ書き戻す**ため、公開リポジトリに個人基準が誤混入しません。
-4. **モデル世代交代に耐える個人専用スキル設計**：個人スキル側でも具体モデル名を直書きせず、[`swarm-routing.md`](./templates/generic/skills/commander/references/swarm-routing.md) の強度バンド（プロダクト壁打ちは `heavy`、字幕・調査収集は `light` 等）で指定することで、モデル更新時もそのまま追従させる。
+4. **モデル世代交代に耐える個人専用スキル設計**：個人スキル側でも具体モデル名を直書きせず、[`model-routing.md`](./templates/generic/rules/model-routing.md) の抽象ティア（プロダクト壁打ちは `heavy`、字幕・調査収集は `light` 等）で指定することで、モデル更新時もそのまま追従させる。
 5. **プロジェクト雛形上書きの境界保護**：`setup.sh` / `setup.ps1` は `<extra-dir>/templates/{AGENTS.md,AUDIT.md}` のみを参照するため、個人オーバーレイ自身のリポジトリ直下 `AGENTS.md` が他プロジェクトへ誤配布されることはありません。
 
 ---
@@ -267,7 +253,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 | `--target <id[,id]\|all>` | `-Target <id[,id]\|all>` | — | 実行ごとに解決：TTY では 3 ステップ対話ウィザード起動、非対話 / `--no-prompt` 時は `antigravity` |
 | `--preset <name>` | `-Preset <name>` | `AGENT_TRUNK_PRESET` | `host-default`（または `google`, `anthropic`, `openai`, `xai`, `strong`, `balanced`, `light`, `<extra>/presets/<name>.md`） |
 | `--lang <auto\|en\|ja>` | `-Lang <auto\|en\|ja>` | — | `auto`（`en`/`ja` 指定時は `response-language.md` を生成、`auto` で自動削除） |
-| `--budget-profile <economy\|full>` | `-BudgetProfile <economy\|full>` | `AGENT_TRUNK_BUDGET_PROFILE` | `economy`（一括 1 回封印監査＋R2+ Delta Re-check。`full` は複数レーン標準化＋内部→外部 2 段防御） |
+| `--budget-profile <economy\|full>` | `-BudgetProfile <economy\|full>` | `AGENT_TRUNK_BUDGET_PROFILE` | `economy`（次期プリセット整理までの互換維持フラグ。現行ルールは一括 1 パス封印監査＋R2+ Delta Re-check に統一） |
 | `--extra-dir <dir>` | `-ExtraDir "<d1>;<d2>"` | `AGENT_TRUNK_EXTRA_DIR` | 実行ごとに解決（POSIX は `:` 区切り、Windows は `;` 区切り）。後勝ち合流（両方省略時は公開ベース単独に戻りオーバーレイ分を prune） |
 | `--backlog-threshold <N>` | `-BacklogThreshold <N>` | `AGENT_TRUNK_BACKLOG_THRESHOLD` | `3`（`evolution/backlog.md` の未消化候補が `N` 件以上で `Stop` フック通知） |
 | `--backlog-auto-trigger <notify\|evolve>` | `-BacklogAutoTrigger <notify\|evolve>` | `AGENT_TRUNK_BACKLOG_AUTO_TRIGGER` | `notify`（0 トークン通知。`evolve` は明示 opt-in の post-process 起動） |
@@ -287,11 +273,7 @@ agent-trunk/
 ├── .agents/                          # installer-invariants.md ＋ マルチクラウド初期起動（.agents/install.sh）
 ├── docs/
 │   ├── assets/
-│   │   ├── hero.png                  # トップイラスト：手スコップ・1 本の幹＆魔法のランプ・重機
-│   │   ├── architecture.drawio.png     # Draw.io 再編集可能な 2x 図解：全体構成＆2 段階導入
-│   │   ├── harness-flow.drawio.png     # Draw.io 再編集可能な 2x 図解：lamp ＆ Landscaper 動作フロー
-│   │   ├── routing-matrix.drawio.png   # Draw.io 再編集可能な 2x 図解：規模 × 予算プロファイル × リスク階層の条件分岐マトリクス
-│   │   └── landscaper-swarm.drawio.png # Draw.io 再編集可能な 2x 図解：Landscaper（Swarm）ロール・命令/レビュー・状態遷移
+│   │   └── hero.png                  # トップイラスト：手スコップ・1 本の幹＆魔法のランプ・重機
 │   ├── benchmarks/                   # Track A 4-PR ＆ Sequence v2 3 モデル N=3 実アプリベンチマーク報告
 │   └── host-interop.md               # 全 10 ターゲット機能対比表＆クラウド起動リファレンス
 ├── scripts/

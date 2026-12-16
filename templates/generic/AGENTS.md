@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Keep this file as a project-specific map (<= 40 lines). Refer to the global Rules (`principles.md`, `model-routing.md`, `roots.md` under your host's global rules directory, plus optional on-demand `~/.agent-trunk/model-map.md`) for shared principles, budget profiles, model routing, development flow, and Engineering Roots.
+Keep this file as a project-specific map (<= 40 lines). Refer to the global Rules (`principles.md`, `model-routing.md`, `roots.md` under your host's global rules directory, plus optional on-demand `~/.agent-trunk/model-map.md`) for shared principles, audit routing, development flow, and Engineering Roots.
 
 ## Project Overview
 - (Describe the project goal and primary stack in 1-2 lines.)
@@ -21,5 +21,5 @@ Keep this file as a project-specific map (<= 40 lines). Refer to the global Rule
 
 ## References
 - Sealed Independent Audit prompt (risk-tiered pre-completion gate per `model-routing.md`): [`AUDIT.md`](./AUDIT.md)
-- Swarm execution state (updated by `commander` only, outside the worktree): `~/.agent-trunk/state/<project-slug>/tasks.json` (see `commander` skill's `references/` for `tasks.schema.json`, `handoff.md`, and `<project-slug>` rules) / stop-state `STATE.md` (see the `lamp` skill for format)
+- Async stop-state record (only on blockers, `attempts >= 5`, or human holds): `STATE.md` (see the `lamp` skill for format)
 - Project-specific detailed rules (add as needed): `.agents/rules/*.md`

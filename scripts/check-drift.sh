@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Single-entry PR drift sensor for agent-trunk (Gardener Model Layer 1).
 # Enforces structural, neutrality, release-SSOT, PowerShell 7, preset/skill,
-# docs inventory, tasks.schema.json, BATS suites, and Pester suites in one fast pass.
+# docs inventory, BATS suites, and Pester suites in one fast pass.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -268,18 +268,13 @@ def check_audit_md():
 EXPECTED_RULES = sorted(["principles.md", "model-routing.md", "roots.md"])
 EXPECTED_SKILLS = sorted(
     [
-        "auditor",
-        "commander",
-        "consistency",
         "evolve-trunk",
         "grow-roots",
-        "implementer",
-        "investigator",
         "lamp",
         "till-repo",
     ]
 )
-SWARM_ROLES = ("commander", "investigator", "implementer", "auditor", "consistency")
+REMOVED_SWARM_SKILLS = ("commander", "investigator", "implementer", "auditor", "consistency")
 EDITOR_LEAK_RE = re.compile(r"cursor|@codebase-scout|@impl-worker|@verify-loop", re.IGNORECASE)
 PERSONAL_LEAK_RE = re.compile(
     r"常に日本語で応答|Always respond in Japanese|Respond in Japanese|uv run|product-gtm|youtube-research",
@@ -291,6 +286,8 @@ CONCRETE_MODEL_RE = re.compile(
 CLI_PIPE_RE = re.compile(r"\b(?:claude -p|codex exec|gemini -p)\b")
 LEGACY_ROOTS_NAME_RE = re.compile(r"\b(?:clone-taste|sync-taste)\b", re.IGNORECASE)
 LEGACY_HARNESS_NAME_RE = re.compile(r"\bbootstrap-harness\b", re.IGNORECASE)
+REMOVED_SWARM_ARTIFACT_RE = re.compile(r"tasks\.schema\.json|swarm-routing\.md|handoff\.md")
+STALE_DIAGRAM_SWARM_RE = re.compile(r"Landscaper|9 Orchard Skills|5 Landscaper seats|tasks\.json", re.IGNORECASE)
 LEGACY_TIER0_AUDITOR_RE = re.compile(
     r"Tier 0 -> internal `auditor` 1 pass|Tier 0 runs internal `auditor` once"
     r"|runs once for Tier 0 and is \*\*omitted\*\*|Tier 0 main gate in economy"
@@ -312,18 +309,17 @@ TIER_LINE_THRESHOLD_RE = re.compile(
     re.IGNORECASE,
 )
 RULE_LINE_CAPS = {
-    "principles.md": 65,
-    "model-routing.md": 65,
+    "principles.md": 55,
+    "model-routing.md": 55,
     "roots.md": 80,
 }
 DEFAULT_RULE_LINE_CAP = 120
 RULE_CHAR_CAPS = {
-    "principles.md": 6500,
-    "model-routing.md": 7000,
+    "principles.md": 6200,
+    "model-routing.md": 6000,
     "roots.md": 3500,
 }
 DEFAULT_RULE_CHAR_CAP = 12000
-SWARM_ROUTING_LINE_CAP = 130
 STAGE1_INTEROP_LINE_CAP = 110
 HOST_INTEROP_DOC_LINE_CAP = 160
 CONCRETE_HOST_NAME_RE = re.compile(
@@ -331,15 +327,10 @@ CONCRETE_HOST_NAME_RE = re.compile(
     re.IGNORECASE,
 )
 SKILL_LINE_CAPS = {
-    "lamp": 170,
-    "till-repo": 120,
-    "grow-roots": 120,
-    "evolve-trunk": 120,
-    "commander": 60,
-    "investigator": 60,
-    "implementer": 60,
-    "auditor": 60,
-    "consistency": 60,
+    "lamp": 135,
+    "till-repo": 100,
+    "grow-roots": 100,
+    "evolve-trunk": 110,
 }
 DEFAULT_SKILL_LINE_CAP = 150
 
@@ -414,17 +405,17 @@ def check_generic_templates():
             "[Progress k/N]",
             "Sealed Independent Audit",
             "Delta Re-check",
-            "2-4x token",
+            "4 Skills",
             "evolution/backlog.md",
             "post-process",
-            "commander/references/swarm-routing.md",
             "lamp/references/stage1-interop.md",
         ):
             check(needle in ptxt, f"missing {needle!r} in {rel(principles_path)}")
-        check(
-            "`Single` [default]" not in ptxt,
-            f"stale '`Single` [default]' bias must not remain in {rel(principles_path)}",
-        )
+        for stale in ("`Single` [default]", "commander/references/swarm-routing.md", "9 Skills"):
+            check(
+                stale not in ptxt,
+                f"stale {stale!r} must not remain in {rel(principles_path)}",
+            )
 
     roots_path = os.path.join(rules_dir, "roots.md")
     if os.path.isfile(roots_path):
@@ -443,14 +434,15 @@ def check_generic_templates():
     routing_path = os.path.join(rules_dir, "model-routing.md")
     if os.path.isfile(routing_path):
         rtxt = read_text(routing_path)
-        check(
-            "`Single` is the `economy` default" not in rtxt,
-            f"stale '`Single` is the `economy` default' bias must not remain in {rel(routing_path)}",
-        )
+        for stale in ("`Single` is the `economy` default", "commander/references/swarm-routing.md"):
+            check(
+                stale not in rtxt,
+                f"stale {stale!r} must not remain in {rel(routing_path)}",
+            )
         for needle in (
             "# Model Routing Constitution",
             "## Four Authority Invariants",
-            "commander/references/swarm-routing.md",
+            "Board-External Sealed Context",
             "attempts >= 5",
         ):
             check(needle in rtxt, f"missing {needle!r} in {rel(routing_path)}")
@@ -480,6 +472,8 @@ def check_generic_templates():
                 ("zero mid-run human waiting", r"zero mid-run human waiting"),
                 ("Cross-Vendor Sealed priority", r"Cross-Vendor Sealed"),
                 ("Same-Vendor Sealed fallback", r"Same-Vendor Sealed"),
+                ("Tier 1 same-vendor light/flash fallback", r"Tier 1[^\n]*`light`\s*/\s*`flash`"),
+                ("Tier 2 same-vendor inherit/heavy fallback", r"Tier 2[^\n]*`inherit`\s*/\s*`heavy`"),
                 ("Tier 0 row", r"Tier 0"),
                 ("Tier 1 row", r"Tier 1"),
                 ("Tier 2 row", r"Tier 2"),
@@ -565,184 +559,6 @@ def check_generic_templates():
                     f"legacy '> 100 changed lines' threshold must not remain in Tier 2 row of {rel(routing_path)}",
                 )
 
-        for econ_file in (
-            "templates/generic/rules/model-routing.md",
-            "templates/generic/skills/lamp/SKILL.md",
-            "templates/generic/skills/consistency/SKILL.md",
-            "templates/generic/skills/commander/SKILL.md",
-            "templates/generic/skills/commander/references/swarm-routing.md",
-        ):
-            efull = os.path.join(repo_root, econ_file)
-            if os.path.isfile(efull):
-                etxt = read_text(efull)
-                check(
-                    not re.search(
-                        r"optional\s+(?:conditional\s+)?`?consistency`?|pair conditional\s+`?consistency`?|optional in\s+`?economy`?|`?full`?\s*/\s*(?:cross-cutting\s+)?`?Swarm`?|Omitted in\s+`?economy`?\s*\(`?Single`?\)",
-                        etxt,
-                        re.IGNORECASE,
-                    ),
-                    f"economy separate consistency trigger or economy x Swarm contradiction must not remain in {econ_file} (AUDIT.md Criterion 5 covers 1-pass economy audit; separate consistency is full-only)",
-                )
-
-    swarm_routing_path = os.path.join(
-        repo_root, "templates/generic/skills/commander/references/swarm-routing.md"
-    )
-    check(os.path.isfile(swarm_routing_path), f"missing {rel(swarm_routing_path)}")
-    if os.path.isfile(swarm_routing_path):
-        srtxt = read_text(swarm_routing_path)
-        sr_lines = len(srtxt.splitlines())
-        check(
-            sr_lines <= SWARM_ROUTING_LINE_CAP,
-            f"{rel(swarm_routing_path)} exceeds line-count budget ({sr_lines} > {SWARM_ROUTING_LINE_CAP} lines)",
-        )
-        check(
-            "## Swarm Asymmetric Role Separation" in srtxt,
-            f"missing '## Swarm Asymmetric Role Separation' in {rel(swarm_routing_path)}",
-        )
-        m_scale = re.search(
-            r"^## Budget Profiles, Scale-Threshold Defaults & Vertical-Slice Lane Principle\b[^\n]*\n(.*?)(?=^## |\Z)",
-            srtxt,
-            re.MULTILINE | re.DOTALL,
-        )
-        check(
-            bool(m_scale),
-            f"missing '## Budget Profiles, Scale-Threshold Defaults & Vertical-Slice Lane Principle' section in {rel(swarm_routing_path)}",
-        )
-        if m_scale:
-            scale_sec = m_scale.group(1)
-            m_bands = re.search(
-                r"^### Model Strength Bands\b[^\n]*\n(.*?)(?=^### |\Z)",
-                scale_sec,
-                re.MULTILINE | re.DOTALL,
-            )
-            m_change = re.search(
-                r"^### Change Scale Defaults\b[^\n]*\n(.*?)(?=^### |\Z)",
-                scale_sec,
-                re.MULTILINE | re.DOTALL,
-            )
-            check(
-                bool(m_bands),
-                f"missing '### Model Strength Bands' subsection inside Scale-Threshold section of {rel(swarm_routing_path)}",
-            )
-            check(
-                bool(m_change),
-                f"missing '### Change Scale Defaults' subsection inside Scale-Threshold section of {rel(swarm_routing_path)}",
-            )
-            if m_bands and m_change:
-                check(
-                    m_bands.start() < m_change.start(),
-                    f"'### Model Strength Bands' must appear before '### Change Scale Defaults' in {rel(swarm_routing_path)}",
-                )
-            if m_bands:
-                bands_sec = m_bands.group(1)
-                for label, pat in (
-                    ("light band definition", r"\*\*`light`\*\*"),
-                    ("medium band definition", r"\*\*`medium`\*\*"),
-                    ("heavy band definition", r"\*\*`heavy`\*\*"),
-                    ("modelBand persistence", r"`modelBand`"),
-                    ("*-F preset tier rule", r"\*-F"),
-                    ("*-M preset tier rule", r"\*-M"),
-                    ("*-S preset tier rule", r"\*-S"),
-                    ("total deterministic first-match-wins rule", r"first match wins"),
-                    ("0 upgrade hops -> heavy rule", r"`?0`?\s+upgrade hops[^\n]*->[^\n]*`?heavy`?"),
-                    ("1 upgrade hop -> medium rule", r"`?1`?\s+upgrade hop[^\n]*->[^\n]*`?medium`?"),
-                    (">= 2 upgrade hops -> light rule", r"`?>=\s*2`?\s+upgrade hops[^\n]*->[^\n]*`?light`?"),
-                    (
-                        "cycle/alternate ceiling guard",
-                        r"alternate top-tier quota[^\n]*cycle terminal|cycle terminal[^\n]*alternate top-tier quota",
-                    ),
-                    (
-                        "Step 2 inherit Commander explicit single Band fallback",
-                        r"`?inherit`?[^\n]*`?Commander`?[^\n]*explicit\s+single\s+`?Band`?[^\n]*absent[/ ]+(?:or\s+)?multi-band[^\n]*`?medium`?",
-                    ),
-                    (
-                        "Step 3 unmapped-model Commander explicit single Band fallback",
-                        r"absent from the escalation mapping[^\n]*`?Commander`?[^\n]*explicit\s+single\s+`?Band`?[^\n]*absent[/ ]+(?:or\s+)?multi-band[^\n]*`?medium`?",
-                    ),
-                ):
-                    check(
-                        bool(re.search(pat, bands_sec)),
-                        f"missing {label} inside Model Strength Bands subsection of {rel(swarm_routing_path)}",
-                    )
-            if m_change:
-                change_sec = m_change.group(1)
-                for label, pat in (
-                    ("economy subsection", r"^####\s+`?economy`?"),
-                    ("full subsection", r"^####\s+`?full`?"),
-                    ("economy 1-16 files threshold", r"1-16`?\s+files"),
-                    ("economy 17-30 files threshold", r"17-30`?\s+files"),
-                    ("modified + planned net-new sizing", r"modified \+ planned net-new"),
-                    ("binary light existing-code edits Single gate", r"light existing-code edits only"),
-                    ("binary MECE-bounded net-new feature/code Swarm 1-lane gate", r"`1-16` files \(`1-3` domains\) with \*\*any net-new feature / new implementation code\*\*[^\n]*OR `17-30` files \(`1-3` domains\)"),
-                    ("1-lane sequential isolationMode: single path", r"1-lane`?\s+sequential[^\n]*isolationMode:\s*single"),
-                    ("bounded Waves fresh implementer per Wave", r"bounded Waves[^\n]*fresh `implementer` per Wave"),
-                    ("economy 2-lane > 16 / 17-30 files floor", r"optional max `?2`? parallel lanes only for `?17-30`? files"),
-                    ("full 1-10 files MECE row without ctx-pressure exclusion", r"\|\s*`1-10`\s+files\s+\(`1-3`\s+domains\),\s+OR\s+`11-30`\s+files"),
-                    ("full 1-10 files threshold", r"1-10`?\s+files"),
-                    ("full 11-20 files threshold", r"11-20`?\s+files"),
-                    ("full 21-30 files threshold", r"21-30`?\s+files"),
-                    ("full 11-30 files threshold", r"11-30`?\s+files"),
-                    ("> 30 files threshold", r">\s*30`?\s+files"),
-                    ("30-50 hard split ceiling", r"30-50`?\s+files"),
-                    (">= 4 independent domains threshold", r">=\s*4`?\s+independent domains"),
-                    ("min(independent domains, 3) lane cap", r"min\(independent domains,\s*3\)"),
-                    ("0-hop ceiling model heavy band ref", r"`?0`?-hop ceiling model"),
-                ):
-                    check(
-                        bool(re.search(pat, change_sec, re.IGNORECASE | re.MULTILINE)),
-                        f"missing {label} inside Change Scale Defaults subsection of {rel(swarm_routing_path)}",
-                    )
-            check(
-                "broad unverified surfaces" not in srtxt,
-                f"stale 'broad unverified surfaces' wording must not remain in {rel(swarm_routing_path)}",
-            )
-            check(
-                "heavy net-new" not in srtxt,
-                f"subjective 'heavy net-new' gate must not remain in {rel(swarm_routing_path)}",
-            )
-            for label, pat in (
-                ("2-4x token parallelization tradeoff", r"2-4x token"),
-                ("single 1-lane sequential Swarm isolation", r"`single` \(`1-lane` sequential `Swarm`\)"),
-                ("git worktree <= 30s isolation threshold", r"git worktree[^\n]*<=\s*30s"),
-                ("disjoint_scope > 1 min isolation threshold", r"disjoint_scope[^\n]*>\s*1 min"),
-                ("vertical-slice lane principle", r"vertical[- ]slices?"),
-                ("1 lane = 1 feature principle", r"1 lane = 1 feature"),
-                ("Wave 0 SSOT lock", r"\bWave 0\b"),
-            ):
-                check(
-                    bool(re.search(pat, scale_sec, re.IGNORECASE)),
-                    f"missing {label} inside Scale-Threshold section of {rel(swarm_routing_path)}",
-                )
-
-        m_esc_row = re.search(r"^\|[^\n]*0 -> 1[^\n]*$", srtxt, re.MULTILINE)
-        check(bool(m_esc_row), f"missing '0 -> 1' escalation table row in {rel(swarm_routing_path)}")
-        if m_esc_row:
-            esc_row = m_esc_row.group(0)
-            check(
-                "`modelBand`" in esc_row and "### Model Strength Bands" in esc_row,
-                f"0 -> 1 row of {rel(swarm_routing_path)} must reference `modelBand` and `### Model Strength Bands`",
-            )
-            check(
-                bool(
-                    re.search(
-                        r"light`?\s*/\s*`?medium`?\s+bands[^.;]{0,60}prioritize[^.;]{0,20}model_tier[^.;]{0,20}first",
-                        esc_row,
-                        re.IGNORECASE,
-                    )
-                ),
-                f"missing light/medium -> model_tier first priority in 0 -> 1 row of {rel(swarm_routing_path)}",
-            )
-            check(
-                bool(
-                    re.search(
-                        r"heavy`?\s+band[^.;]{0,160}prioritize[^.;]{0,20}reasoning_effort[^.;]{0,20}first",
-                        esc_row,
-                        re.IGNORECASE,
-                    )
-                ),
-                f"missing heavy -> reasoning_effort first priority in 0 -> 1 row of {rel(swarm_routing_path)}",
-            )
-
     skills_dir = os.path.join(repo_root, "templates/generic/skills")
     check(os.path.isdir(skills_dir), "missing templates/generic/skills")
     if os.path.isdir(skills_dir):
@@ -755,6 +571,11 @@ def check_generic_templates():
             actual_skills == EXPECTED_SKILLS,
             f"public skills mismatch: actual={actual_skills}, expected={EXPECTED_SKILLS}",
         )
+        for removed in REMOVED_SWARM_SKILLS:
+            check(
+                not os.path.exists(os.path.join(skills_dir, removed)),
+                f"removed v0.2 Swarm role skill must not exist in templates/generic/skills: {removed}",
+            )
         for priv in ("product-gtm", "youtube-research"):
             check(
                 not os.path.exists(os.path.join(skills_dir, priv)),
@@ -781,73 +602,6 @@ def check_generic_templates():
                     f"{rel(skill_md)} exceeds prompt line-count budget ({line_count} > {cap} lines)",
                 )
 
-        for role in SWARM_ROLES:
-            role_md = os.path.join(skills_dir, role, "SKILL.md")
-            if os.path.isfile(role_md):
-                txt = read_text(role_md)
-                check(
-                    bool(re.search(r"^## LOAD\b", txt, re.MULTILINE)),
-                    f"missing ## LOAD section in {rel(role_md)}",
-                )
-                check(
-                    bool(re.search(r"^## MUST NOT LOAD\b", txt, re.MULTILINE)),
-                    f"missing ## MUST NOT LOAD section in {rel(role_md)}",
-                )
-
-        for rtk_skill in ("implementer", "auditor"):
-            rtk_md = os.path.join(skills_dir, rtk_skill, "SKILL.md")
-            if os.path.isfile(rtk_md):
-                txt = read_text(rtk_md)
-                check("RTK" in txt, f"missing RTK guidance in {rel(rtk_md)}")
-                check("--tee" in txt, f"missing --tee raw log guidance in {rel(rtk_md)}")
-
-        impl_md = os.path.join(skills_dir, "implementer", "SKILL.md")
-        if os.path.isfile(impl_md):
-            impl_txt = read_text(impl_md)
-            for needle in (
-                "End-to-End Output Ownership",
-                "Mechanical Resolution",
-                "isolationMode: single",
-            ):
-                check(needle in impl_txt, f"missing {needle!r} in {rel(impl_md)}")
-
-        inv_md = os.path.join(skills_dir, "investigator", "SKILL.md")
-        if os.path.isfile(inv_md):
-            inv_txt = read_text(inv_md)
-            for needle in (
-                "modified + planned net-new",
-                "raw file bodies",
-                "broad or large-file reads",
-            ):
-                check(needle in inv_txt, f"missing {needle!r} in {rel(inv_md)}")
-            check(
-                "broad unverified surfaces" not in inv_txt,
-                f"stale 'broad unverified surfaces' wording must not remain in {rel(inv_md)}",
-            )
-
-        cmd_md = os.path.join(skills_dir, "commander", "SKILL.md")
-        if os.path.isfile(cmd_md):
-            cmd_txt = read_text(cmd_md)
-            for needle in (
-                "broad or large-file reads",
-                "only when `> 16` files + `>= 2` independent domains",
-                "fresh `implementer` per Wave",
-            ):
-                check(needle in cmd_txt, f"missing {needle!r} in {rel(cmd_md)}")
-
-        auditor_md = os.path.join(skills_dir, "auditor", "SKILL.md")
-        if os.path.isfile(auditor_md):
-            auditor_txt = read_text(auditor_md)
-            for needle in (
-                "Sealed Independent Audit",
-                "1-line `Proof`",
-                "| Proof:",
-                "structured verdict-only",
-                "Delta Re-check",
-                "Full Re-audit",
-            ):
-                check(needle in auditor_txt, f"missing {needle!r} in {rel(auditor_md)}")
-
         lamp_md = os.path.join(skills_dir, "lamp", "SKILL.md")
         if os.path.isfile(lamp_md):
             txt = read_text(lamp_md)
@@ -856,31 +610,25 @@ def check_generic_templates():
                 "Stage 2",
                 "Execution Brief",
                 "Contract-only",
-                "Single",
-                "Swarm",
                 "PR Split Gate",
                 "human gate `decide`",
                 "only PR 1's scope",
-                "git worktree",
                 "1-line `Proof`",
                 "structured verdict-only",
                 "restate the Goal in your own words",
                 "measure the blast radius",
                 "modified + planned net-new",
-                "light existing-code edits only",
-                "isolationMode: single",
-                "fresh `implementer` per Wave",
-                "grows beyond `Single` bounds mid-run",
-                "only for `17-30` files with `2-3` domains",
-                "only when `> 16` files + `>= 2` independent domains",
-                "- Budget Profile:",
+                "outside any shared host `/swarm` message board",
+                "- External Audit Tier:",
                 "- Sealed Backend:",
-                "- Scale Defaults Deviation:",
                 "Delta Re-check",
+                "Full Re-audit",
                 "No Mid-Run Human Bottleneck",
                 "Progress Heartbeat",
                 "Todo (N items)",
                 "[Progress k/N]",
+                "RTK",
+                "--tee",
                 "evolution/backlog.md",
                 "## [YYYY-MM-DD]",
                 "stop-backlog.{sh,ps1}",
@@ -894,27 +642,16 @@ def check_generic_templates():
                 "existing suite only",
             ):
                 check(needle in txt, f"missing {needle!r} in {rel(lamp_md)}")
-            for stale in ("Single (default)", "Single *(default)*", "heavy net-new"):
-                check(
-                    stale not in txt,
-                    f"stale {stale!r} bias must not remain in {rel(lamp_md)}",
-                )
-            check(
-                bool(re.search(r"vertical-slice\*{0,2}\s+lane default", txt)),
-                f"missing vertical-slice lane default in {rel(lamp_md)}",
-            )
-            for label, pat in (
-                ("economy 1-16 files threshold", r"1-16`?\s+files"),
-                ("economy 17-30 files threshold", r"17-30`?\s+files"),
-                ("1-lane sequential isolationMode: single", r"1-lane`?\s+sequential[^\n]*isolationMode:\s*single"),
-                ("full 11-20 threshold", r"11-20`?"),
-                ("full 21-30 threshold", r"21-30`?"),
-                ("min(independent domains, 3) lane cap", r"min\(independent domains,\s*3\)"),
-                ("0-hop ceiling model heavy band ref", r"`?0`?-hop ceiling model"),
+            for stale in (
+                "commander/references/swarm-routing.md",
+                "tasks.schema.json",
+                "handoff.md",
+                "Single (default)",
+                "heavy net-new",
             ):
                 check(
-                    bool(re.search(pat, txt)),
-                    f"missing {label} in {rel(lamp_md)}",
+                    stale not in txt,
+                    f"stale {stale!r} must not remain in {rel(lamp_md)}",
                 )
 
         grow_roots_md = os.path.join(skills_dir, "grow-roots", "SKILL.md")
@@ -962,33 +699,6 @@ def check_generic_templates():
                 not m_host,
                 f"concrete host/editor name ({m_host.group(0) if m_host else ''}) forbidden in {rel(stage1_interop_path)}",
             )
-
-        commander_md = os.path.join(skills_dir, "commander", "SKILL.md")
-        if os.path.isfile(commander_md):
-            cmd_txt = read_text(commander_md)
-            for needle in (
-                "Progress Heartbeat",
-                "Todo (N items)",
-                "[Progress k/N]",
-                "references/swarm-routing.md",
-            ):
-                check(needle in cmd_txt, f"missing {needle!r} in {rel(commander_md)}")
-
-        for ref_skill in ("lamp", "implementer", "investigator"):
-            rs_md = os.path.join(skills_dir, ref_skill, "SKILL.md")
-            if os.path.isfile(rs_md):
-                check(
-                    "commander/references/swarm-routing.md" in read_text(rs_md),
-                    f"missing 'commander/references/swarm-routing.md' pointer in {rel(rs_md)}",
-                )
-
-        for gen_rel in ("scripts/lib/common.sh", "scripts/lib/common.ps1"):
-            gen_path = os.path.join(repo_root, gen_rel)
-            if os.path.isfile(gen_path):
-                check(
-                    "commander/references/swarm-routing.md" in read_text(gen_path),
-                    f"missing 'commander/references/swarm-routing.md' pointer in preset generator {gen_rel}",
-                )
 
         evolve_md = os.path.join(skills_dir, "evolve-trunk", "SKILL.md")
         if os.path.isfile(evolve_md):
@@ -1126,6 +836,17 @@ def check_generic_templates():
                 not m_legacy_harness,
                 f"legacy skill name ({m_legacy_harness.group(0) if m_legacy_harness else ''}) must be migrated to till-repo in {rpath}",
             )
+            m_removed_swarm = REMOVED_SWARM_ARTIFACT_RE.search(txt)
+            check(
+                not m_removed_swarm,
+                f"removed v0.2 Swarm artifact reference ({m_removed_swarm.group(0) if m_removed_swarm else ''}) forbidden in {rpath}",
+            )
+            if rpath == "templates/generic/AGENTS.md":
+                for stale_tmpl in ("commander", "tasks.json", "budget profiles"):
+                    check(
+                        stale_tmpl not in txt,
+                        f"removed v0.2 reference ({stale_tmpl}) forbidden in {rpath}",
+                    )
 
     # Check root AUDIT.md and README*.md for model / CLI-pipe / duplicated tier-threshold / legacy-name leaks
     root_audit = os.path.join(repo_root, "AUDIT.md")
@@ -1871,12 +1592,12 @@ def check_presets_docs_and_schema():
                 f"generated {pid}.md must not contain deprecated 'CLI Fallback' line",
             )
             check(
-                "commander/references/swarm-routing.md" in text,
-                f"generated {pid}.md must reference commander/references/swarm-routing.md",
+                "commander/references/swarm-routing.md" not in text,
+                f"generated {pid}.md must not reference removed commander/references/swarm-routing.md",
             )
             check(
-                "1 -> 2 per model-routing.md" not in text,
-                f"generated {pid}.md must not point 1 -> 2 escalation to model-routing.md (use commander/references/swarm-routing.md)",
+                "model-routing.md" in text,
+                f"generated {pid}.md must reference model-routing.md",
             )
             check(
                 not re.search(r"[{}]", text),
@@ -2074,16 +1795,11 @@ def check_presets_docs_and_schema():
     for doc_needle in (
         "Progress Heartbeat",
         "evolution/backlog.md",
-        "swarm-routing.md",
         "stage1-interop.md",
         "model-map.md",
         "host-default",
-        "Landscaper",
         "docs/host-interop.md",
-        "docs/assets/architecture.drawio.png",
-        "docs/assets/harness-flow.drawio.png",
-        "docs/assets/routing-matrix.drawio.png",
-        "docs/assets/landscaper-swarm.drawio.png",
+        "docs/assets/hero.png",
         "rules_mode=dir",
         "managed-file",
         "AGENT_TRUNK_EXTRA_DIR",
@@ -2100,6 +1816,11 @@ def check_presets_docs_and_schema():
             r"re-run `install\.sh` only when rules/skills are added or removed|追加・削除時[^\n]*のみ `install\.sh` を再実行",
         ),
         ("legacy docs/assets/architecture.svg reference", r"docs/assets/architecture\.svg"),
+        ("removed swarm-routing.md reference", r"swarm-routing\.md"),
+        ("removed tasks.schema.json reference", r"tasks\.schema\.json"),
+        ("removed budgetCap reference", r"\bbudgetCap\b"),
+        ("removed 2-stage audit defense claim", r"2-stage defense|2\s*段防御|两阶段审计|兩階段稽核"),
+        ("removed Landscaper Swarm reference", r"\bLandscaper\b"),
         ("inline Mermaid diagram replaced by .drawio.png", r"^```mermaid\b"),
     )
     for doc_label, doc_body in readmes.items():
@@ -2122,16 +1843,8 @@ def check_presets_docs_and_schema():
     legacy_arch_svg = os.path.join(repo_root, "docs/assets/architecture.svg")
     check(not os.path.exists(legacy_arch_svg), "legacy docs/assets/architecture.svg must be removed (replaced by .drawio.png)")
 
-    for rel_diag in (
-        "docs/assets/architecture.drawio.png",
-        "docs/assets/harness-flow.drawio.png",
-        "docs/assets/routing-matrix.drawio.png",
-        "docs/assets/landscaper-swarm.drawio.png",
-    ):
-        diag_path = os.path.join(repo_root, rel_diag)
-        check(os.path.isfile(diag_path), f"missing {rel_diag}")
-        if not os.path.isfile(diag_path):
-            continue
+    for diag_path in sorted(glob.glob(os.path.join(repo_root, "docs/assets/*.drawio.png"))):
+        rel_diag = rel(diag_path)
         png_raw = read_bytes(diag_path)
         valid_sig = len(png_raw) >= 33 and png_raw[:8] == b"\x89PNG\r\n\x1a\n" and png_raw[12:16] == b"IHDR"
         check(valid_sig, f"{rel_diag} must be a valid PNG with IHDR")
@@ -2175,380 +1888,11 @@ def check_presets_docs_and_schema():
                 not m_diag_cjk,
                 f"non-English CJK text ({m_diag_cjk.group(0) if m_diag_cjk else ''}) forbidden in {rel_diag}",
             )
-            if rel_diag == "docs/assets/routing-matrix.drawio.png":
-                for diag_needle in (
-                    "modified + planned net-new",
-                    "1-16f (1-3d) with net-new feature/code",
-                    "1-lane sequential",
-                    "bounded Waves",
-                    "Isolation: single",
-                ):
-                    check(
-                        diag_needle in mx_xml,
-                        f"{rel_diag} embedded mxfile missing {diag_needle!r}",
-                    )
-                check(
-                    "heavy net-new" not in mx_xml,
-                    f"{rel_diag} embedded mxfile must not retain subjective 'heavy net-new' gate",
-                )
-            elif rel_diag == "docs/assets/harness-flow.drawio.png":
-                for diag_needle in (
-                    "LIGHT EXISTING EDITS",
-                    "1-LANE NET-NEW / PARALLEL",
-                    "single (1-lane seq)",
-                ):
-                    check(
-                        diag_needle in mx_xml,
-                        f"{rel_diag} embedded mxfile missing {diag_needle!r}",
-                    )
-                for stale_diag in ("1x DEFAULT LANE", "2-4x HEAVY HARNESS"):
-                    check(
-                        stale_diag not in mx_xml,
-                        f"{rel_diag} embedded mxfile must not retain stale {stale_diag!r}",
-                    )
-            elif rel_diag == "docs/assets/architecture.drawio.png":
-                for diag_needle in (
-                    "Light Edits: Single + economy + host-default",
-                    "Swarm 1-lane bounded Waves",
-                ):
-                    check(
-                        diag_needle in mx_xml,
-                        f"{rel_diag} embedded mxfile missing {diag_needle!r}",
-                    )
-                check(
-                    "1x Default:" not in mx_xml,
-                    f"{rel_diag} embedded mxfile must not retain stale '1x Default:'",
-                )
-            elif rel_diag == "docs/assets/landscaper-swarm.drawio.png":
-                for diag_needle in (
-                    "Wave 1+ (Bounded / Parallel): single (1-lane seq)",
-                    "1x / 1-lane bias",
-                ):
-                    check(
-                        diag_needle in mx_xml,
-                        f"{rel_diag} embedded mxfile missing {diag_needle!r}",
-                    )
-                check(
-                    "Wave 1+ (Parallel):" not in mx_xml,
-                    f"{rel_diag} embedded mxfile must not retain stale 'Wave 1+ (Parallel):'",
-                )
-
-    # tasks.schema.json & handoff.md integrity
-    tasks_schema_path = os.path.join(repo_root, "templates/generic/skills/commander/references/tasks.schema.json")
-    handoff_md_path = os.path.join(repo_root, "templates/generic/skills/commander/references/handoff.md")
-    check(os.path.isfile(tasks_schema_path), f"missing {rel(tasks_schema_path)}")
-    check(os.path.isfile(handoff_md_path), f"missing {rel(handoff_md_path)}")
-    schema = None
-    if os.path.isfile(tasks_schema_path):
-        schema = json.loads(read_text(tasks_schema_path))
-        check(
-            schema.get("$schema") == "https://json-schema.org/draft/2020-12/schema",
-            "tasks.schema.json unexpected $schema",
-        )
-        bp_desc = schema.get("$defs", {}).get("budgetProfile", {}).get("description", "")
-        check(
-            "single-model bias" not in bp_desc and "1-lane bounded Waves" in bp_desc,
-            "tasks.schema.json budgetProfile description must align with 1-lane bounded Waves (no single-model bias)",
-        )
-        wave_desc = schema.get("$defs", {}).get("task", {}).get("properties", {}).get("wave", {}).get("description", "")
-        check(
-            "isolationMode: single" in wave_desc,
-            "tasks.schema.json wave description must include bounded sequential [isolationMode: single] Waves",
-        )
-        defs = schema.get("$defs")
-        check(isinstance(defs, dict) and bool(defs), "tasks.schema.json missing $defs")
-        if isinstance(defs, dict):
-            def walk(node):
-                if isinstance(node, dict):
-                    ref = node.get("$ref")
-                    if isinstance(ref, str):
-                        check(ref.startswith("#/$defs/"), f"unsupported $ref: {ref}")
-                        if ref.startswith("#/$defs/"):
-                            key = ref[len("#/$defs/") :]
-                            check(key in defs, f"broken $ref target: {ref}")
-                    if "required" in node and "properties" in node:
-                        props = node["properties"]
-                        for req in node["required"]:
-                            check(req in props, f"required key {req!r} missing from properties")
-                    for v in node.values():
-                        walk(v)
-                elif isinstance(node, list):
-                    for item in node:
-                        walk(item)
-
-            walk(schema)
-
-            rv = schema["properties"]["routingVariant"]
-            rv_pat = rv.get("pattern")
-            rv_def = rv.get("default")
-            check(rv.get("type") == "string", "routingVariant must be string")
-            check(rv_pat == "^[A-Za-z0-9][A-Za-z0-9:_-]*$", f"unexpected routingVariant pattern: {rv_pat!r}")
-            check(rv_def == "host-default", f"unexpected routingVariant default: {rv_def!r}")
-            if isinstance(rv_pat, str):
-                rv_re = re.compile(rv_pat)
-                for valid_rv in ["host-default"] + canonical_presets + ["google-strong-default", "team:custom_v1"]:
-                    check(bool(rv_re.fullmatch(valid_rv)), f"routingVariant rejected valid value: {valid_rv!r}")
-                for invalid_rv in ("", "../evil", "-bad", "has space", "_leading", ":leading", "foo/bar"):
-                    check(not rv_re.fullmatch(invalid_rv), f"routingVariant accepted invalid value: {invalid_rv!r}")
-
-            check(schema["properties"]["schemaVersion"].get("const") == "2.2", "expected schemaVersion const 2.2")
+            m_diag_swarm = STALE_DIAGRAM_SWARM_RE.search(mx_xml)
             check(
-                schema["properties"]["tier"].get("enum") == ["Single", "Swarm"],
-                "tier enum must be ['Single', 'Swarm']",
+                not m_diag_swarm,
+                f"removed v0.2 Swarm label ({m_diag_swarm.group(0) if m_diag_swarm else ''}) forbidden in {rel_diag}",
             )
-            check(
-                "budgetProfile" in schema["required"] and "budgetProfile" in schema["properties"],
-                "missing required root field: budgetProfile",
-            )
-            check(
-                defs.get("budgetProfile", {}).get("enum") == ["economy", "full"],
-                "unexpected budgetProfile enum (expected ['economy', 'full'])",
-            )
-            check(
-                defs.get("budgetProfile", {}).get("default") == "economy",
-                "unexpected budgetProfile default (expected 'economy')",
-            )
-            check(
-                "isolationMode" in schema["properties"] and "isolationMode" not in schema["required"],
-                "isolationMode must be an optional root property",
-            )
-            if "isolationMode" in schema["properties"]:
-                check(
-                    schema["properties"]["isolationMode"].get("enum") == ["single", "worktree", "disjoint_scope"],
-                    "unexpected isolationMode enum",
-                )
-            check(
-                "maxParallelLanes" in schema["properties"] and "maxParallelLanes" not in schema["required"],
-                "maxParallelLanes must be an optional root property",
-            )
-            if "maxParallelLanes" in schema["properties"]:
-                mpl = schema["properties"]["maxParallelLanes"]
-                check(mpl.get("type") == "integer", "maxParallelLanes type must be integer")
-                check(mpl.get("minimum") == 1, "maxParallelLanes minimum == 1")
-                check(mpl.get("maximum") == 3, "maxParallelLanes maximum == 3")
-            for rk in ("externalAuditTier", "budgetCap"):
-                check(
-                    rk in schema["required"] and rk in schema["properties"],
-                    f"missing required root field: {rk}",
-                )
-            check("humanGate" not in schema["properties"], "humanGate must live on task only (no root duplication)")
-            check(schema["properties"]["auditRounds"].get("maximum") == 3, "auditRounds must cap at 3")
-            check("lastAuditCategory" in schema["properties"], "missing lastAuditCategory")
-            check(defs["externalAuditTier"]["enum"] == ["tier0_skip", "tier1_budget", "tier2_final"], "unexpected externalAuditTier enum")
-            check(defs["humanGate"]["enum"] == ["auto", "notify", "approve", "decide"], "unexpected humanGate enum")
-
-            task_def = defs["task"]
-            all_of = task_def.get("allOf", [])
-            blocked_guard = [
-                c for c in all_of if c.get("if", {}).get("properties", {}).get("status", {}).get("const") == "blocked"
-            ]
-            check(
-                bool(blocked_guard) and "blocker" in blocked_guard[0]["then"]["required"],
-                "missing blocked->blocker guard",
-            )
-            done_guard = [
-                c for c in all_of if c.get("if", {}).get("properties", {}).get("status", {}).get("const") == "done"
-            ]
-            check(
-                bool(done_guard) and done_guard[0]["then"]["properties"]["evidenceAttached"].get("const") is True,
-                "missing done->evidenceAttached guard",
-            )
-            for tk in (
-                "unit",
-                "check",
-                "scope",
-                "lane",
-                "humanGate",
-                "consecutiveSameCauseFailures",
-                "lastFailureCause",
-                "escalationLevel",
-            ):
-                check(
-                    tk in task_def["required"] and tk in task_def["properties"],
-                    f"missing required task field: {tk}",
-                )
-            check(
-                "externalAuditTier" not in task_def["properties"],
-                "externalAuditTier must live at root only (no task duplication)",
-            )
-            check(task_def["properties"]["scope"].get("uniqueItems") is True, "scope must set uniqueItems")
-            check(task_def["properties"]["scope"]["items"].get("minLength", 0) >= 1, "scope items minLength >= 1")
-            check(task_def["properties"]["check"].get("minItems", 0) >= 1, "check minItems >= 1")
-            check(task_def["properties"]["escalationLevel"].get("minimum") == 0, "escalationLevel minimum == 0")
-            check(task_def["properties"]["escalationLevel"].get("maximum") == 2, "escalationLevel maximum == 2")
-            check("parentTaskId" in task_def["properties"], "missing parentTaskId")
-            check(
-                "wave" in task_def["properties"] and "wave" not in task_def["required"],
-                "wave must be an optional task property",
-            )
-            if "wave" in task_def["properties"]:
-                wave = task_def["properties"]["wave"]
-                check(wave.get("type") == "integer", "wave type must be integer")
-                check(wave.get("minimum") == 0, "wave minimum == 0")
-            check(
-                "cumulativeFailures" in task_def["properties"] and "cumulativeFailures" not in task_def["required"],
-                "cumulativeFailures must be an optional task property",
-            )
-            if "cumulativeFailures" in task_def["properties"]:
-                cf = task_def["properties"]["cumulativeFailures"]
-                check(cf.get("type") == "integer", "cumulativeFailures type must be integer")
-                check(cf.get("minimum") == 0, "cumulativeFailures minimum == 0")
-            check(
-                "escalationAxis" in task_def["properties"] and "escalationAxis" not in task_def["required"],
-                "escalationAxis must be an optional task property",
-            )
-            if "escalationAxis" in task_def["properties"]:
-                check(
-                    task_def["properties"]["escalationAxis"].get("enum") == ["reasoning_effort", "model_tier", None],
-                    "unexpected escalationAxis enum",
-                )
-            check(
-                "modelBand" in task_def["properties"] and "modelBand" not in task_def["required"],
-                "modelBand must be an optional task property",
-            )
-            if "modelBand" in task_def["properties"]:
-                mb = task_def["properties"]["modelBand"]
-                check(mb.get("type") == ["string", "null"], "unexpected modelBand type")
-                check(
-                    mb.get("enum") == ["light", "medium", "heavy", None],
-                    "unexpected modelBand enum",
-                )
-
-            # Cross-SSOT enum parity: tasks.schema.json <-> model-routing.md <-> swarm-routing.md <-> lamp/SKILL.md <-> catalog.tsv
-            routing_md_path = os.path.join(repo_root, "templates/generic/rules/model-routing.md")
-            swarm_routing_md_path = os.path.join(
-                repo_root, "templates/generic/skills/commander/references/swarm-routing.md"
-            )
-            lamp_md_path = os.path.join(repo_root, "templates/generic/skills/lamp/SKILL.md")
-            routing_txt = read_text(routing_md_path) if os.path.isfile(routing_md_path) else ""
-            swarm_routing_txt = (
-                read_text(swarm_routing_md_path) if os.path.isfile(swarm_routing_md_path) else ""
-            )
-            lamp_txt = read_text(lamp_md_path) if os.path.isfile(lamp_md_path) else ""
-
-            schema_bp_enum = defs.get("budgetProfile", {}).get("enum", [])
-            for bp in schema_bp_enum:
-                check(f"`{bp}`" in routing_txt, f"model-routing.md missing tasks.schema.json budgetProfile enum value `{bp}`")
-                check(f"`{bp}`" in swarm_routing_txt, f"swarm-routing.md missing tasks.schema.json budgetProfile enum value `{bp}`")
-                check(f"`{bp}`" in lamp_txt, f"lamp/SKILL.md missing tasks.schema.json budgetProfile enum value `{bp}`")
-
-            schema_tier_enum = schema.get("properties", {}).get("tier", {}).get("enum", [])
-            for tval in schema_tier_enum:
-                check(f"`{tval}`" in routing_txt, f"model-routing.md missing tasks.schema.json tier enum value `{tval}`")
-                check(f"`{tval}`" in swarm_routing_txt, f"swarm-routing.md missing tasks.schema.json tier enum value `{tval}`")
-                check(f"`{tval}`" in lamp_txt, f"lamp/SKILL.md missing tasks.schema.json tier enum value `{tval}`")
-
-            schema_ext_enum = defs.get("externalAuditTier", {}).get("enum", [])
-            for ext_val in schema_ext_enum:
-                check(ext_val in lamp_txt, f"lamp/SKILL.md missing tasks.schema.json externalAuditTier enum value {ext_val!r}")
-
-            schema_bands = {
-                v for v in task_def.get("properties", {}).get("modelBand", {}).get("enum", []) if v is not None
-            }
-            catalog_bands = {m["band"] for m in models.values()}
-            check(
-                schema_bands == valid_bands and catalog_bands.issubset(schema_bands),
-                f"modelBand enum mismatch between tasks.schema.json ({sorted(schema_bands)}) and catalog.tsv ({sorted(catalog_bands)})",
-            )
-            schema_roles_set = set(defs.get("role", {}).get("enum", []))
-            check(
-                schema_roles_set == internal_swarm_keys,
-                f"role enum mismatch between tasks.schema.json ({sorted(schema_roles_set)}) and catalog.tsv internal Swarm roles ({sorted(internal_swarm_keys)})",
-            )
-
-    # Schema-driven handoff.md vs tasks.schema.json enum parity check
-    if os.path.isfile(handoff_md_path) and isinstance(schema, dict):
-        handoff_txt = read_text(handoff_md_path)
-        defs = schema.get("$defs", {})
-        task_props = defs.get("task", {}).get("properties", {})
-
-        schema_bp = set(defs.get("budgetProfile", {}).get("enum", []))
-        m_bp = re.search(r"budgetProfile=<([^>]+)>", handoff_txt)
-        check(bool(m_bp), "handoff.md missing budgetProfile=<...> in Handoff Meta")
-        if m_bp:
-            bp_tokens = {tok.strip() for tok in m_bp.group(1).split("|") if tok.strip()}
-            check(
-                bp_tokens == schema_bp,
-                f"handoff.md budgetProfile enum mismatch with tasks.schema.json: actual={sorted(bp_tokens)}, schema={sorted(schema_bp)}",
-            )
-
-        schema_roles = set(defs.get("role", {}).get("enum", []))
-        for label in ("From Role", "To Role"):
-            m_role = re.search(rf"^- {re.escape(label)}:\s*(.+)$", handoff_txt, re.MULTILINE)
-            check(bool(m_role), f"handoff.md missing '{label}:' line in Handoff Meta")
-            if m_role:
-                actual_roles = {tok.strip().strip("`") for tok in m_role.group(1).split("|") if tok.strip()}
-                check(
-                    actual_roles == schema_roles,
-                    f"handoff.md {label} enum mismatch with tasks.schema.json: actual={sorted(actual_roles)}, schema={sorted(schema_roles)}",
-                )
-
-        schema_mb = {"null" if v is None else v for v in task_props.get("modelBand", {}).get("enum", [])}
-        m_mb = re.search(r"modelBand=<([^>]+)>", handoff_txt)
-        check(bool(m_mb), "handoff.md missing modelBand=<...> in Handoff Meta")
-        if m_mb:
-            mb_tokens = [tok.strip() for tok in m_mb.group(1).split("|") if tok.strip()]
-            check(
-                "none" not in mb_tokens,
-                "handoff.md forbids 'none' in modelBand=<...> (must match tasks.schema.json null)",
-            )
-            check(
-                set(mb_tokens) == schema_mb,
-                f"handoff.md modelBand enum mismatch with tasks.schema.json: actual={sorted(set(mb_tokens))}, schema={sorted(schema_mb)}",
-            )
-
-        schema_iso = set(schema.get("properties", {}).get("isolationMode", {}).get("enum", []))
-        m_iso = re.search(r"isolationMode=<([^>]+)>", handoff_txt)
-        check(bool(m_iso), "handoff.md missing isolationMode=<...> in Handoff Meta")
-        if m_iso:
-            iso_tokens = {tok.strip() for tok in m_iso.group(1).split("|") if tok.strip()}
-            check(
-                iso_tokens == schema_iso,
-                f"handoff.md isolationMode enum mismatch with tasks.schema.json: actual={sorted(iso_tokens)}, schema={sorted(schema_iso)}",
-            )
-
-        schema_ea = {"null" if v is None else v for v in task_props.get("escalationAxis", {}).get("enum", [])}
-        m_ea = re.search(r"escalationAxis=<([^>]+)>", handoff_txt)
-        check(bool(m_ea), "handoff.md missing escalationAxis=<...> in Handoff Meta")
-        if m_ea:
-            ea_tokens = [tok.strip() for tok in m_ea.group(1).split("|") if tok.strip()]
-            check(
-                "none" not in ea_tokens,
-                "handoff.md forbids 'none' in escalationAxis=<...> (must match tasks.schema.json null)",
-            )
-            check(
-                set(ea_tokens) == schema_ea,
-                f"handoff.md escalationAxis enum mismatch with tasks.schema.json: actual={sorted(set(ea_tokens))}, schema={sorted(schema_ea)}",
-            )
-
-        el_prop = task_props.get("escalationLevel", {})
-        exp_el_range = f"{el_prop.get('minimum')}..{el_prop.get('maximum')}"
-        m_el = re.search(r"escalationLevel=<([^>]+)>", handoff_txt)
-        check(bool(m_el), "handoff.md missing escalationLevel=<...> in Handoff Meta")
-        if m_el:
-            actual_el_range = m_el.group(1).strip()
-            check(
-                actual_el_range == exp_el_range,
-                f"handoff.md escalationLevel range mismatch with tasks.schema.json: actual={actual_el_range!r}, schema={exp_el_range!r}",
-            )
-
-        schema_hg = set(defs.get("humanGate", {}).get("enum", []))
-        m_sec5 = re.search(
-            r"^## 5\. Blocker / Escalation / Human Gate Packet[^\n]*\n(.*?)(?=^## |^````|\Z)",
-            handoff_txt,
-            re.MULTILINE | re.DOTALL,
-        )
-        check(bool(m_sec5), "handoff.md missing Section 5 Blocker / Escalation / Human Gate Packet")
-        if m_sec5:
-            m_hg = re.search(r"^- Human Gate:\s*(.+)$", m_sec5.group(1), re.MULTILINE)
-            check(bool(m_hg), "handoff.md Section 5 missing '- Human Gate:' line")
-            if m_hg:
-                hg_tokens = [t.strip() for t in re.findall(r"`([^`]+)`", m_hg.group(1))]
-                hg_enum_tokens = {t for t in hg_tokens if t != "N/A (ESCALATE)"}
-                check(
-                    bool(hg_enum_tokens) and hg_enum_tokens.issubset(schema_hg),
-                    f"handoff.md Section 5 Human Gate tokens must be non-empty subset of tasks.schema.json humanGate enum: actual={sorted(hg_enum_tokens)}, schema={sorted(schema_hg)}",
-                )
 
 
 # ------------------------------------------------------------------------------
@@ -3178,7 +2522,7 @@ run_section("2. AUDIT.md byte-identical sync & protocol", check_audit_md)
 run_section("3. templates/generic/ neutrality & structure", check_generic_templates)
 run_section("4. scripts/lib/*-release.json schema & zero hardcoded 64-hex SHA-256", check_release_manifests_and_sha)
 run_section("5. All *.ps1 PowerShell 7 invariants", check_ps1_invariants)
-run_section("6. Catalog SSOT (7 presets), skills (9), docs inventory, & tasks.schema.json/handoff parity", check_presets_docs_and_schema)
+run_section("6. Catalog SSOT (7 presets), skills (4), & docs inventory", check_presets_docs_and_schema)
 run_section("7. BATS suites (no legacy test_*.sh, LF/no-BOM, static guards)", check_bats_suites)
 run_section("8. Pester suites (no legacy test_*.ps1, PS7 invariants, static guards)", check_pester_suites)
 run_section("9. Provider templates (templates/<provider>/) thin-adapter invariants", check_provider_thin_adapters)

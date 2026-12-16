@@ -41,7 +41,7 @@ ROLE	google	grow-roots	gemini-4-carbon	-	-
 ESCALATE	google	gemini-4-hydrogen	gemini-4-neon	-
 ESCALATE	google	gemini-4-neon	gemini-4-carbon	-
 ESCALATE	google	gemini-4-carbon/gemini-4-neon	gemini-4-carbon	or increase reasoning_effort if already running {gemini-4-carbon}
-ESCALATE	google	gemini-4-carbon	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	google	gemini-4-carbon	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per model-routing.md
 AUDIT	google	claude-sonnet-5.5	claude-opus-5.5
 
 ROLE	anthropic	commander	claude-opus-5.5	Heavy: {claude-fable-5.2}	inherit
@@ -54,8 +54,8 @@ ROLE	anthropic	till-repo	claude-sonnet-5.5	-	-
 ROLE	anthropic	grow-roots	claude-opus-5.5	-	-
 ESCALATE	anthropic	claude-haiku-5.5	claude-sonnet-5.5	-
 ESCALATE	anthropic	claude-sonnet-5.5	claude-opus-5.5	-
-ESCALATE	anthropic	claude-opus-5.5	claude-fable-5.2	prioritize reasoning_effort first on heavy band, or upgrade when reasoning depth is maxed; else 1 -> 2 per commander/references/swarm-routing.md
-ESCALATE	anthropic	claude-fable-5.2	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	anthropic	claude-opus-5.5	claude-fable-5.2	prioritize reasoning_effort first on heavy band, or upgrade when reasoning depth is maxed; else 1 -> 2 per model-routing.md
+ESCALATE	anthropic	claude-fable-5.2	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per model-routing.md
 AUDIT	anthropic	gemini-4-neon	gemini-4-carbon
 
 ROLE	openai	commander	gpt-6.2-astra	Reserve: {gpt-6.2-sol}	inherit
@@ -69,7 +69,7 @@ ROLE	openai	grow-roots	gpt-6.2-astra	-	-
 ESCALATE	openai	gpt-6-luna	gpt-6.1-terra	-
 ESCALATE	openai	gpt-6.1-terra	gpt-6.2-sol	-
 ESCALATE	openai	gpt-6.2-sol	gpt-6.2-astra	-
-ESCALATE	openai	gpt-6.2-astra	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	openai	gpt-6.2-astra	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per model-routing.md
 AUDIT	openai	claude-sonnet-5.5	claude-opus-5.5
 
 ROLE	xai	commander	grok-4.7	Reasoning effort: high ({grok-4.7})	inherit
@@ -80,7 +80,7 @@ ROLE	xai	consistency	grok-4.7	Reasoning effort: high ({grok-4.7})	inherit
 ROLE	xai	external_audit	claude-opus-5.5	Anthropic (budget: {claude-sonnet-5.5}; fallback: {gemini-4-carbon})	N/A (cross-vendor)
 ROLE	xai	till-repo	grok-4.7	-	-
 ROLE	xai	grow-roots	grok-4.7	-	-
-ESCALATE	xai	grok-4.7	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	xai	grok-4.7	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per model-routing.md
 AUDIT	xai	claude-sonnet-5.5	claude-opus-5.5
 
 ROLE	strong	commander	claude-opus-5.5	Reserve: {gemini-4-carbon}	inherit
@@ -94,8 +94,8 @@ ROLE	strong	grow-roots	claude-opus-5.5	-	-
 ESCALATE	strong	gemini-4-hydrogen	gemini-4-neon	-
 ESCALATE	strong	gemini-4-neon	gemini-4-carbon	-
 ESCALATE	strong	claude-sonnet-5.5	claude-opus-5.5	-
-ESCALATE	strong	gemini-4-carbon	claude-opus-5.5	alternate top-tier quota; else 1 -> 2 per commander/references/swarm-routing.md
-ESCALATE	strong	claude-opus-5.5	gemini-4-carbon	alternate top-tier quota; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	strong	gemini-4-carbon	claude-opus-5.5	alternate top-tier quota; else 1 -> 2 per model-routing.md
+ESCALATE	strong	claude-opus-5.5	gemini-4-carbon	alternate top-tier quota; else 1 -> 2 per model-routing.md
 AUDIT	strong	gpt-6.2-sol	gpt-6.2-astra
 
 ROLE	balanced	commander	gemini-4-neon	Heavy: {claude-opus-5.5}	inherit
@@ -109,8 +109,8 @@ ROLE	balanced	grow-roots	claude-sonnet-5.5	-	-
 ESCALATE	balanced	gemini-4-hydrogen	gemini-4-neon	-
 ESCALATE	balanced	gemini-4-neon	gemini-4-carbon	-
 ESCALATE	balanced	claude-sonnet-5.5	claude-opus-5.5	-
-ESCALATE	balanced	gemini-4-carbon	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
-ESCALATE	balanced	claude-opus-5.5	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	balanced	gemini-4-carbon	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per model-routing.md
+ESCALATE	balanced	claude-opus-5.5	-	prioritize reasoning_effort increase on heavy band; else 1 -> 2 per model-routing.md
 AUDIT	balanced	gpt-6.2-sol	gpt-6.2-astra
 
 ROLE	light	commander	claude-sonnet-5.5	Heavy: {gemini-4-neon}	inherit
@@ -124,5 +124,5 @@ ROLE	light	grow-roots	claude-sonnet-5.5	-	-
 ESCALATE	light	gemini-4-hydrogen	gemini-4-neon	-
 ESCALATE	light	claude-haiku-5.5	claude-sonnet-5.5	-
 ESCALATE	light	claude-sonnet-5.5	gemini-4-neon	-
-ESCALATE	light	gemini-4-neon	-	prioritize reasoning_effort increase when no higher model is available in preset; else 1 -> 2 per commander/references/swarm-routing.md
+ESCALATE	light	gemini-4-neon	-	prioritize reasoning_effort increase when no higher model is available in preset; else 1 -> 2 per model-routing.md
 AUDIT	light	gpt-6.1-terra	gpt-6.2-sol
