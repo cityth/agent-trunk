@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Single-entry PR drift sensor for agent-trunk (Gardener Model Layer 1).
-# Enforces structural, neutrality, release-SSOT, PowerShell 7, preset/skill,
+# Enforces structural, neutrality, release-SSOT, PowerShell 7, skill,
 # docs inventory, BATS suites, and Pester suites in one fast pass.
 set -euo pipefail
 
@@ -808,18 +808,20 @@ def check_generic_templates():
             if (
                 rpath.startswith("templates/generic/rules/")
                 or rpath.startswith("templates/generic/skills/")
-                or rpath.startswith("templates/generic/presets/")
             ):
                 check(
                     not PERSONAL_LEAK_RE.search(txt),
                     f"personal/private setting leaked into {rpath}",
                 )
-            if rpath != "templates/generic/presets/catalog.tsv":
-                m_model = CONCRETE_MODEL_RE.search(txt)
-                check(
-                    not m_model,
-                    f"concrete vendor model name ({m_model.group(0) if m_model else ''}) leaked into {rpath}",
-                )
+            m_model = CONCRETE_MODEL_RE.search(txt)
+            check(
+                not m_model,
+                f"concrete vendor model name ({m_model.group(0) if m_model else ''}) leaked into {rpath}",
+            )
+            check(
+                "model-map.md" not in txt,
+                f"removed v0.2 model-map.md reference forbidden in {rpath}",
+            )
             if rpath != "templates/generic/rules/model-routing.md":
                 m_tier_lines = TIER_LINE_THRESHOLD_RE.search(txt)
                 check(
@@ -856,6 +858,10 @@ def check_generic_templates():
         check(
             not m_model,
             f"concrete vendor model name ({m_model.group(0) if m_model else ''}) leaked into AUDIT.md",
+        )
+        check(
+            "model-map.md" not in audit_txt,
+            "removed v0.2 model-map.md reference forbidden in AUDIT.md",
         )
         m_pipe = CLI_PIPE_RE.search(audit_txt)
         check(
@@ -1172,561 +1178,29 @@ def check_ps1_invariants():
 
 
 # ------------------------------------------------------------------------------
-# 6. Catalog SSOT (7 presets), Public Skills (9), tasks.schema.json/handoff, & Docs
+# 6. Config invariants, Public Skills (4), & Docs inventory
 # ------------------------------------------------------------------------------
-def check_presets_docs_and_schema():
+def check_docs_and_config_invariants():
     presets_dir = os.path.join(repo_root, "templates/generic/presets")
-    canonical_presets = [
-        "google",
-        "anthropic",
-        "openai",
-        "xai",
-        "strong",
-        "balanced",
-        "light",
-    ]
-    check(os.path.isdir(presets_dir), "missing templates/generic/presets directory")
-    if os.path.isdir(presets_dir):
-        static_md = sorted(f for f in os.listdir(presets_dir) if f.endswith(".md"))
-        check(
-            len(static_md) == 0,
-            f"static preset *.md files forbidden in templates/generic/presets/ (use catalog.tsv SSOT): {static_md}",
-        )
+    check(
+        not os.path.exists(presets_dir),
+        "removed v0.2 templates/generic/presets directory must not exist (host-default + optional auditModel only)",
+    )
 
-    catalog_path = os.path.join(presets_dir, "catalog.tsv")
-    check(os.path.isfile(catalog_path), "missing templates/generic/presets/catalog.tsv")
-
-    models = {}
-    presets = {}
-    preset_roles = {}
-    preset_escalates = {}
-    preset_audits = {}
-    non_model_rows = []
-    valid_bands = {"light", "medium", "heavy"}
-    internal_swarm_keys = {"commander", "investigator", "implementer", "auditor", "consistency"}
-
-    if os.path.isfile(catalog_path):
-        raw = read_bytes(catalog_path)
-        check(not raw.startswith(b"\xef\xbb\xbf"), "catalog.tsv must not have UTF-8 BOM")
-        check(b"\r" not in raw, "catalog.tsv must use LF-only line endings")
-        cat_text = raw.decode("utf-8")
-
-        check(
-            bool(re.search(r"^# schema:\s*2$", cat_text, re.MULTILINE)),
-            "catalog.tsv header missing '# schema: 2'",
-        )
-        check(
-            bool(re.search(r"^# updated:\s*\S+", cat_text, re.MULTILINE)),
-            "catalog.tsv header missing '# updated:'",
-        )
-        check(
-            bool(re.search(r"^# source:\s*\S+", cat_text, re.MULTILINE)),
-            "catalog.tsv header missing '# source:'",
-        )
-
-        expected_col_counts = {
-            "MODEL": 10,
-            "PRESET": 8,
-            "ROLE": 6,
-            "ESCALATE": 5,
-            "AUDIT": 4,
-        }
-        valid_kinds = {"single-vendor", "cross-vendor"}
-
-        for lineno, line in enumerate(cat_text.splitlines(), start=1):
-            if not line.strip() or line.startswith("#"):
-                continue
-            cols = line.split("\t")
-            rec_type = cols[0]
-            if rec_type not in expected_col_counts:
-                check(False, f"catalog.tsv:{lineno} unknown record type: {rec_type!r}")
-                continue
-            exp_n = expected_col_counts[rec_type]
-            if len(cols) != exp_n:
-                check(
-                    False,
-                    f"catalog.tsv:{lineno} {rec_type} row expected {exp_n} tab-separated columns, got {len(cols)}",
-                )
-                continue
-
-            if rec_type == "MODEL":
-                (
-                    _,
-                    model_id,
-                    display_name,
-                    vendor,
-                    vendor_label,
-                    band,
-                    input_usd,
-                    output_usd,
-                    reasoning_effort,
-                    role_tags,
-                ) = cols
-                check(
-                    bool(re.fullmatch(r"[a-z0-9._-]+", model_id)),
-                    f"catalog.tsv:{lineno} invalid MODEL model_id: {model_id!r}",
-                )
-                check(
-                    model_id not in models,
-                    f"catalog.tsv:{lineno} duplicate MODEL model_id: {model_id!r}",
-                )
-                check(
-                    bool(display_name.strip()),
-                    f"catalog.tsv:{lineno} empty MODEL display_name for {model_id!r}",
-                )
-                check(
-                    bool(CONCRETE_MODEL_RE.search(display_name)),
-                    f"catalog.tsv:{lineno} MODEL display_name {display_name!r} is not matched by CONCRETE_MODEL_RE (update leak guard)",
-                )
-                check(
-                    bool(PROVIDER_MODEL_SLUG_RE.search(model_id)),
-                    f"catalog.tsv:{lineno} MODEL model_id {model_id!r} is not matched by PROVIDER_MODEL_SLUG_RE (update leak guard)",
-                )
-                check(
-                    bool(re.fullmatch(r"[a-z0-9_-]+", vendor)),
-                    f"catalog.tsv:{lineno} invalid MODEL vendor for {model_id!r}: {vendor!r}",
-                )
-                check(
-                    bool(vendor_label.strip()),
-                    f"catalog.tsv:{lineno} empty MODEL vendor_label for {model_id!r}",
-                )
-                check(
-                    band in valid_bands,
-                    f"catalog.tsv:{lineno} invalid MODEL band for {model_id!r}: {band!r}",
-                )
-                check(
-                    bool(re.fullmatch(r"\d+(?:\.\d+)?", input_usd)),
-                    f"catalog.tsv:{lineno} MODEL input_usd_per_1m for {model_id!r} must be non-negative numeric (got {input_usd!r})",
-                )
-                check(
-                    bool(re.fullmatch(r"\d+(?:\.\d+)?", output_usd)),
-                    f"catalog.tsv:{lineno} MODEL output_usd_per_1m for {model_id!r} must be non-negative numeric (got {output_usd!r})",
-                )
-                check(
-                    reasoning_effort in {"yes", "no"},
-                    f"catalog.tsv:{lineno} MODEL reasoning_effort for {model_id!r} must be 'yes' or 'no' (got {reasoning_effort!r})",
-                )
-                tags = [t.strip() for t in role_tags.split(",")]
-                check(
-                    bool(role_tags.strip()) and all(bool(t) for t in tags),
-                    f"catalog.tsv:{lineno} MODEL role_tags for {model_id!r} must be non-empty comma-separated tags",
-                )
-                models[model_id] = {
-                    "display_name": display_name,
-                    "vendor": vendor,
-                    "vendor_label": vendor_label,
-                    "band": band,
-                    "input_usd_per_1m": input_usd,
-                    "output_usd_per_1m": output_usd,
-                    "reasoning_effort": reasoning_effort,
-                    "role_tags": tags,
-                }
-            elif rec_type == "PRESET":
-                _, pid, kind, vendor_key, label, price_range, impl_vendor, summary = cols
-                check(pid not in presets, f"catalog.tsv:{lineno} duplicate PRESET preset_id: {pid!r}")
-                check(kind in valid_kinds, f"catalog.tsv:{lineno} invalid PRESET kind for {pid!r}: {kind!r}")
-                for fname, fval in (
-                    ("vendor_key", vendor_key),
-                    ("label", label),
-                    ("price_range_usd_1m", price_range),
-                    ("impl_vendor", impl_vendor),
-                    ("summary", summary),
-                ):
-                    check(bool(fval.strip()), f"catalog.tsv:{lineno} empty PRESET {fname} for {pid!r}")
-                check(
-                    "$" in price_range,
-                    f"catalog.tsv:{lineno} PRESET price_range_usd_1m for {pid!r} must include USD '$' pricing (got {price_range!r})",
-                )
-                presets[pid] = {
-                    "kind": kind,
-                    "vendor_key": vendor_key,
-                    "label": label,
-                    "price_range_usd_1m": price_range,
-                    "impl_vendor": impl_vendor,
-                    "summary": summary,
-                }
-                preset_roles.setdefault(pid, [])
-                preset_escalates.setdefault(pid, [])
-                preset_audits.setdefault(pid, [])
-            elif rec_type == "ROLE":
-                _, pid, role_key, default_ids, alt_tmpl, sub_tier = cols
-                preset_roles.setdefault(pid, []).append(
-                    {
-                        "lineno": lineno,
-                        "role_key": role_key,
-                        "default_model_ids": default_ids,
-                        "alt_template": alt_tmpl,
-                        "subagent_tier": sub_tier,
-                    }
-                )
-                non_model_rows.append((lineno, rec_type, line))
-            elif rec_type == "ESCALATE":
-                _, pid, from_ids, to_ids, note = cols
-                preset_escalates.setdefault(pid, []).append(
-                    {
-                        "lineno": lineno,
-                        "from_model_ids": from_ids,
-                        "to_model_ids": to_ids,
-                        "note": note,
-                    }
-                )
-                non_model_rows.append((lineno, rec_type, line))
-            elif rec_type == "AUDIT":
-                _, pid, t1_ids, t2_ids = cols
-                preset_audits.setdefault(pid, []).append(
-                    {
-                        "lineno": lineno,
-                        "tier1_model_ids": t1_ids,
-                        "tier2_model_ids": t2_ids,
-                    }
-                )
-                non_model_rows.append((lineno, rec_type, line))
-
-        check(len(models) >= 1, "catalog.tsv must define >= 1 MODEL row")
-        check(
-            set(presets.keys()) == set(canonical_presets),
-            f"catalog.tsv PRESET set mismatch: actual={sorted(presets.keys())}, expected={sorted(canonical_presets)}",
-        )
-
-        def check_model_id_list(id_list_str, ctx):
-            parts = id_list_str.split("/")
-            resolved = []
-            check(len(parts) >= 1 and all(bool(p) for p in parts), f"{ctx}: empty model_id in {id_list_str!r}")
-            for mid in parts:
-                if not mid:
-                    continue
-                check(mid in models, f"{ctx}: undefined model_id {mid!r}")
-                if mid in models:
-                    resolved.append(mid)
-            return resolved
-
-        def check_template_tokens(tmpl, ctx):
-            referenced = []
-            if tmpl == "-":
-                return referenced
-            stripped = re.sub(r"\{[^{}]+\}", "", tmpl)
-            check(
-                "{" not in stripped and "}" not in stripped,
-                f"{ctx}: malformed braces in template {tmpl!r}",
-            )
-            for tok in re.findall(r"\{([^{}]+)\}", tmpl):
-                check(tok in models, f"{ctx}: undefined model_id token {{{tok}}}")
-                if tok in models:
-                    referenced.append(tok)
-            return referenced
-
-        for lineno, rec_type, raw_line in non_model_rows:
-            for mid, mdata in models.items():
-                dname = mdata["display_name"]
-                check(
-                    dname not in raw_line,
-                    f"catalog.tsv:{lineno} {rec_type} row must reference model_id {mid!r} instead of raw display_name {dname!r}",
-                )
-
-        expected_role_order = [
-            ("commander", "inherit"),
-            ("investigator", "flash"),
-            ("implementer", "inherit"),
-            ("auditor", "inherit"),
-            ("consistency", "inherit"),
-            ("external_audit", "N/A (cross-vendor)"),
-            ("till-repo", "-"),
-            ("grow-roots", "-"),
-        ]
-
-        for pid in sorted(set(preset_roles.keys()) | set(preset_escalates.keys()) | set(preset_audits.keys())):
-            check(pid in presets, f"catalog.tsv references undefined preset_id {pid!r}")
-
-        for pid in canonical_presets:
-            if pid not in presets:
-                continue
-            r_list = preset_roles.get(pid, [])
-            e_list = preset_escalates.get(pid, [])
-            a_list = preset_audits.get(pid, [])
-
-            actual_role_order = [(r["role_key"], r["subagent_tier"]) for r in r_list]
-            check(
-                actual_role_order == expected_role_order,
-                f"catalog.tsv preset {pid!r} ROLE order/tier mismatch: actual={actual_role_order}, expected={expected_role_order}",
-            )
-            check(len(e_list) >= 1, f"catalog.tsv preset {pid!r} must have >= 1 ESCALATE row")
-            check(len(a_list) == 1, f"catalog.tsv preset {pid!r} must have exact 1 AUDIT row (got {len(a_list)})")
-
-            internal_vendors = set()
-            audit_vendors = set()
-            investigator_default_mids = []
-
-            for r in r_list:
-                ctx = f"catalog.tsv:{r['lineno']} ROLE({pid}/{r['role_key']})"
-                mids = check_model_id_list(r["default_model_ids"], ctx)
-                alt_mids = check_template_tokens(r["alt_template"], ctx)
-                required_tag = (
-                    "specialist"
-                    if r["role_key"] in ("till-repo", "grow-roots")
-                    else r["role_key"]
-                )
-                for mid in mids:
-                    check(
-                        required_tag in models[mid]["role_tags"],
-                        f"{ctx}: default model {mid!r} role_tags {models[mid]['role_tags']!r} missing required tag {required_tag!r}",
-                    )
-                if r["role_key"] == "investigator":
-                    investigator_default_mids.extend(mids)
-                if r["role_key"] in internal_swarm_keys:
-                    for mid in mids + alt_mids:
-                        internal_vendors.add(models[mid]["vendor"])
-                elif r["role_key"] == "external_audit":
-                    for mid in mids + alt_mids:
-                        audit_vendors.add(models[mid]["vendor"])
-
-            vendor_has_light = any(
-                m["band"] == "light" and m["vendor"] in internal_vendors
-                for m in models.values()
-            )
-            if vendor_has_light:
-                for mid in investigator_default_mids:
-                    check(
-                        models[mid]["band"] == "light",
-                        f"catalog.tsv preset {pid!r} investigator default {mid!r} has band={models[mid]['band']!r} (must be 'light' when internal vendors {sorted(internal_vendors)} offer a light-band model)",
-                    )
-
-            for e in e_list:
-                ctx = f"catalog.tsv:{e['lineno']} ESCALATE({pid})"
-                check_model_id_list(e["from_model_ids"], ctx)
-                if e["to_model_ids"] != "-":
-                    check_model_id_list(e["to_model_ids"], ctx)
-                check_template_tokens(e["note"], ctx)
-
-            for a in a_list:
-                ctx = f"catalog.tsv:{a['lineno']} AUDIT({pid})"
-                t1_mids = check_model_id_list(a["tier1_model_ids"], ctx)
-                t2_mids = check_model_id_list(a["tier2_model_ids"], ctx)
-                for mid in t1_mids + t2_mids:
-                    audit_vendors.add(models[mid]["vendor"])
-
-            check(
-                bool(internal_vendors) and bool(audit_vendors) and internal_vendors.isdisjoint(audit_vendors),
-                f"catalog.tsv preset {pid!r} violates cross-vendor audit separation: internal={sorted(internal_vendors)}, audit={sorted(audit_vendors)}",
-            )
-
-        # Dynamic generation smoke test via scripts/lib/common.sh render_catalog_preset_md
-        def clean(s):
-            return re.sub(r"\*\*", "", s).replace("`", "").strip()
-
-        def extract_section_table(text, heading, expected_hdr):
-            m_sec = re.search(
-                r"^" + re.escape(heading) + r"\n(.*?)(?=^## |\Z)",
-                text,
-                re.MULTILINE | re.DOTALL,
-            )
-            if not m_sec:
-                return None, []
-            sec_lines = m_sec.group(1).splitlines()
-            hdr_idx = None
-            for idx, line in enumerate(sec_lines):
-                if line.startswith("|") and line.endswith("|"):
-                    cols = [clean(c) for c in line.strip("|").split("|")]
-                    if cols == expected_hdr:
-                        hdr_idx = idx
-                        break
-            if hdr_idx is None:
-                return False, []
-            has_sep = hdr_idx + 1 < len(sec_lines) and bool(re.match(r"^\|[\s:|-]+\|$", sec_lines[hdr_idx + 1]))
-            rows = []
-            for line in sec_lines[hdr_idx + 2 :]:
-                if not line.startswith("|"):
-                    break
-                rows.append([clean(c) for c in line.strip("|").split("|")])
-            return has_sep, rows
-
-        def is_valid_band_cell(val):
-            parts = [p.strip() for p in val.split("/")]
-            return len(parts) >= 1 and all(p in valid_bands for p in parts)
-
-        expected_swarm_roles = [
-            ("Commander", "inherit"),
-            ("Investigator", "flash"),
-            ("Implementer", "inherit"),
-            ("Auditor (Internal)", "inherit"),
-            ("Consistency", "inherit"),
-            ("External Audit", "N/A (cross-vendor)"),
-        ]
-        expected_h2_headings = [
-            "## Swarm Role Assignments",
-            "## Standalone Specialist Skills",
-            "## Two-Failure 0 -> 1 Escalation Mapping",
-            "## Cross-Vendor External Audit Backend",
-            "## Referenced Models (Catalog Metadata)",
-        ]
-
-        def validate_generated_preset_md(pid, out_md):
-            gen_raw = read_bytes(out_md)
-            check(not gen_raw.startswith(b"\xef\xbb\xbf"), f"generated {pid}.md must not have UTF-8 BOM")
-            check(b"\r" not in gen_raw, f"generated {pid}.md must be LF-only")
-            text = gen_raw.decode("utf-8")
-
-            check(
-                not text.startswith("---\n"),
-                f"generated on-demand model map {pid}.md must not start with YAML frontmatter",
-            )
-            check(
-                "trigger: always_on" not in text,
-                f"generated on-demand model map {pid}.md must not contain 'trigger: always_on'",
-            )
-            check(
-                text.startswith(f"# Model Map: `{pid}` "),
-                f"generated {pid}.md must start with '# Model Map: `{pid}` '",
-            )
-
-            actual_h2 = re.findall(r"^## .+$", text, re.MULTILINE)
-            check(
-                actual_h2 == expected_h2_headings,
-                f"generated {pid}.md H2 headings mismatch: actual={actual_h2}, expected={expected_h2_headings}",
-            )
-            check(
-                "Target Skills & Responsibilities" not in text,
-                f"generated {pid}.md must not duplicate Target Skills & Responsibilities",
-            )
-            check(
-                "CLI Fallback" not in text,
-                f"generated {pid}.md must not contain deprecated 'CLI Fallback' line",
-            )
-            check(
-                "commander/references/swarm-routing.md" not in text,
-                f"generated {pid}.md must not reference removed commander/references/swarm-routing.md",
-            )
-            check(
-                "model-routing.md" in text,
-                f"generated {pid}.md must reference model-routing.md",
-            )
-            check(
-                not re.search(r"[{}]", text),
-                f"generated {pid}.md contains unresolved template token braces '{{' or '}}'",
-            )
-
-            has_sep, swarm_rows = extract_section_table(
-                text,
-                "## Swarm Role Assignments",
-                ["Role", "Default Model", "Band", "Higher or Reserve", "Subagent Abstract Tier"],
-            )
-            check(has_sep is True, f"generated {pid}.md missing valid 5-column Swarm Role Assignments table")
-            if has_sep is True:
-                check(len(swarm_rows) == 6, f"generated {pid}.md expected 6 Swarm role rows, got {len(swarm_rows)}")
-                if len(swarm_rows) == 6:
-                    for (exp_role, exp_tier), row in zip(expected_swarm_roles, swarm_rows):
-                        check(len(row) == 5, f"generated {pid}.md Swarm row for {exp_role} must have 5 columns")
-                        if len(row) == 5:
-                            check(row[0] == exp_role, f"generated {pid}.md expected role {exp_role!r}, got {row[0]!r}")
-                            check(bool(row[1]), f"generated {pid}.md empty Default Model for {exp_role}")
-                            check(
-                                is_valid_band_cell(row[2]),
-                                f"generated {pid}.md invalid Band {row[2]!r} for {exp_role}",
-                            )
-                            check(
-                                row[4] == exp_tier,
-                                f"generated {pid}.md expected tier {exp_tier!r} for {exp_role}, got {row[4]!r}",
-                            )
-
-            has_spec_sep, spec_rows = extract_section_table(
-                text,
-                "## Standalone Specialist Skills",
-                ["Specialist Skill", "Default Model", "Band"],
-            )
-            check(has_spec_sep is True, f"generated {pid}.md missing valid 3-column Standalone Specialist Skills table")
-            if has_spec_sep is True:
-                check(
-                    len(spec_rows) == 2,
-                    f"generated {pid}.md expected 2 Standalone Specialist Skills rows, got {len(spec_rows)}",
-                )
-                for row in spec_rows:
-                    check(len(row) == 3, f"generated {pid}.md Standalone Specialist Skills row must have 3 columns")
-                    if len(row) == 3:
-                        check(
-                            bool(row[0]) and bool(row[1]),
-                            f"generated {pid}.md empty cell in Standalone Specialist Skills row: {row}",
-                        )
-                        check(
-                            is_valid_band_cell(row[2]),
-                            f"generated {pid}.md invalid Band {row[2]!r} in Standalone Specialist Skills",
-                        )
-
-            has_ref_sep, ref_rows = extract_section_table(
-                text,
-                "## Referenced Models (Catalog Metadata)",
-                ["Model", "Vendor", "Band", "Reasoning Effort", "List Price (USD / 1M in/out)"],
-            )
-            check(
-                has_ref_sep is True,
-                f"generated {pid}.md missing valid 5-column Referenced Models (Catalog Metadata) table",
-            )
-            if has_ref_sep is True:
-                check(
-                    len(ref_rows) >= 2,
-                    f"generated {pid}.md expected >= 2 Referenced Models rows, got {len(ref_rows)}",
-                )
-                for row in ref_rows:
-                    check(len(row) == 5, f"generated {pid}.md Referenced Models row must have 5 columns")
-                    if len(row) == 5:
-                        check(
-                            bool(row[0]) and bool(row[1]),
-                            f"generated {pid}.md empty Model/Vendor in Referenced Models row: {row}",
-                        )
-                        check(
-                            row[2] in valid_bands,
-                            f"generated {pid}.md invalid Band {row[2]!r} in Referenced Models",
-                        )
-                        check(
-                            row[3].lower() in {"yes", "no"},
-                            f"generated {pid}.md invalid Reasoning Effort {row[3]!r} in Referenced Models",
-                        )
-                        check(
-                            bool(re.fullmatch(r"\$\d+(?:\.\d+)?\s*/\s*\$\d+(?:\.\d+)?", row[4])),
-                            f"generated {pid}.md invalid List Price {row[4]!r} in Referenced Models",
-                        )
-
-        with tempfile.TemporaryDirectory(prefix="agent-trunk-drift-presets-") as tmpdir:
-            for pid in canonical_presets:
-                out_md = os.path.join(tmpdir, f"{pid}.md")
-                proc = subprocess.run(
-                    [
-                        "bash",
-                        "-euo",
-                        "pipefail",
-                        "-c",
-                        'REPO_ROOT="$1"; GENERIC_DIR="$REPO_ROOT/templates/generic"; '
-                        'source "$REPO_ROOT/scripts/lib/common.sh"; '
-                        'render_catalog_preset_md "$2" "$3" "$4"',
-                        "_",
-                        repo_root,
-                        catalog_path,
-                        pid,
-                        out_md,
-                    ],
-                    capture_output=True,
-                    text=True,
-                )
-                check(
-                    proc.returncode == 0,
-                    f"render_catalog_preset_md failed for preset {pid!r} (rc={proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}",
-                )
-                if proc.returncode != 0:
-                    continue
-                check(os.path.isfile(out_md), f"render_catalog_preset_md did not create {pid}.md")
-                if os.path.isfile(out_md):
-                    validate_generated_preset_md(pid, out_md)
-
-    # Trunk / Model Map separation anti-regression sensors
+    # Trunk / config separation anti-regression sensors
     common_sh_txt = read_text(os.path.join(repo_root, "scripts/lib/common.sh"))
     common_ps1_txt = read_text(os.path.join(repo_root, "scripts/lib/common.ps1"))
     routing_txt_sep = read_text(os.path.join(repo_root, "templates/generic/rules/model-routing.md"))
-    check(
-        "render_custom_preset_md" not in common_sh_txt,
-        "scripts/lib/common.sh must not reintroduce removed render_custom_preset_md",
-    )
-    check(
-        "Render-ModelPresetWithOverrides" not in common_ps1_txt,
-        "scripts/lib/common.ps1 must not reintroduce removed Render-ModelPresetWithOverrides",
-    )
+    for removed_sh_fn in ("render_custom_preset_md", "render_catalog_preset_md", "normalize_budget_profile", "resolve_budget_profile"):
+        check(
+            removed_sh_fn not in common_sh_txt,
+            f"scripts/lib/common.sh must not reintroduce removed {removed_sh_fn}",
+        )
+    for removed_ps_fn in ("Render-ModelPresetWithOverrides", "Render-CatalogPresetMarkdown", "ConvertTo-NormalizedBudgetProfile", "Resolve-BudgetProfile"):
+        check(
+            removed_ps_fn not in common_ps1_txt,
+            f"scripts/lib/common.ps1 must not reintroduce removed {removed_ps_fn}",
+        )
     m_sh_managed = re.search(
         r"^sync_overlay_managed_rules_file\(\)\s*\{.*?\n\}",
         common_sh_txt,
@@ -1746,12 +1220,12 @@ def check_presets_docs_and_schema():
         "scripts/lib/common.ps1 Sync-OverlayManagedRulesFile must not inject model-preset.md or model-map.md into target rules",
     )
     check(
-        "model-map.md" in routing_txt_sep and "host-default" in routing_txt_sep,
-        "templates/generic/rules/model-routing.md must reference on-demand model-map.md and host-default",
+        "auditModel" in routing_txt_sep and "host-default" in routing_txt_sep,
+        "templates/generic/rules/model-routing.md must reference auditModel and host-default",
     )
     check(
-        "generated/rules/model-preset.md" not in routing_txt_sep,
-        "templates/generic/rules/model-routing.md must not reference legacy generated/rules/model-preset.md",
+        "generated/rules/model-preset.md" not in routing_txt_sep and "model-map.md" not in routing_txt_sep,
+        "templates/generic/rules/model-routing.md must not reference legacy model-preset.md or model-map.md",
     )
 
     # Docs inventory cross-check (all 4 languages)
@@ -1761,33 +1235,13 @@ def check_presets_docs_and_schema():
         rpath = os.path.join(repo_root, rname)
         check(os.path.isfile(rpath), f"missing {rname}")
         readmes[rname] = read_text(rpath) if os.path.isfile(rpath) else ""
-    readme_en = readmes["README.md"]
-    readme_ja = readmes["README.ja.md"]
-    readme_zh_cn = readmes["README.zh-CN.md"]
-    readme_zh_tw = readmes["README.zh-TW.md"]
-    install_sh = read_text(os.path.join(repo_root, "install.sh"))
     principles_md = read_text(os.path.join(repo_root, "templates/generic/rules/principles.md"))
 
     for rname, rbody in readmes.items():
-        check("catalog.tsv" in rbody, f"{rname} missing 'catalog.tsv'")
         for other in readme_files:
             if other != rname:
                 check(f"(./{other})" in rbody, f"{rname} missing language switcher link to ./{other}")
 
-    check(
-        bool(re.search(r"7 (?:built-in )?presets", readme_en, re.IGNORECASE)),
-        "README.md missing '7 presets' (or '7 built-in presets')",
-    )
-    check("7 プリセット" in readme_ja, "README.ja.md missing '7 プリセット'")
-    check("7 套内置预设" in readme_zh_cn, "README.zh-CN.md missing '7 套内置预设'")
-    check("7 套內建預設" in readme_zh_tw, "README.zh-TW.md missing '7 套內建預設'")
-    for preset_id in canonical_presets:
-        for rname, rbody in readmes.items():
-            check(f"`{preset_id}`" in rbody, f"{rname} missing preset ID `{preset_id}`")
-        check(
-            bool(re.search(rf"\b{re.escape(preset_id)}\b", install_sh)),
-            f"install.sh missing preset ID {preset_id}",
-        )
     for skill_name in EXPECTED_SKILLS:
         check(skill_name in principles_md, f"templates/generic/rules/principles.md missing skill {skill_name}")
         for rname, rbody in readmes.items():
@@ -1796,7 +1250,9 @@ def check_presets_docs_and_schema():
         "Progress Heartbeat",
         "evolution/backlog.md",
         "stage1-interop.md",
-        "model-map.md",
+        "auditModel",
+        "--audit-model",
+        "AGENT_TRUNK_AUDIT_MODEL",
         "host-default",
         "docs/host-interop.md",
         "docs/assets/hero.png",
@@ -1809,7 +1265,13 @@ def check_presets_docs_and_schema():
 
     legacy_readme_pats = (
         ("legacy generated/rules/model-preset.md path", r"generated/rules/model-preset\.md"),
-        ("legacy 4-step wizard description", r"\b4-step\b|4\s*ステップ"),
+        ("removed catalog.tsv reference", r"catalog\.tsv"),
+        ("removed model-map.md reference", r"model-map\.md"),
+        ("removed --preset / -Preset CLI option", r"(?:--preset\b|-Preset\b)"),
+        ("removed --budget-profile / -BudgetProfile CLI option", r"(?:--budget-profile\b|-BudgetProfile\b)"),
+        ("removed AGENT_TRUNK_PRESET / AGENT_TRUNK_BUDGET_PROFILE env var", r"\bAGENT_TRUNK_(?:PRESET|BUDGET_PROFILE)\b"),
+        ("removed 7-preset catalog claim", r"7 (?:built-in )?presets|7 プリセット|7 套内置预设|7 套內建預設"),
+        ("legacy 3-step or 4-step wizard description", r"\b[34]-step\b|[34]\s*ステップ|[34]\s*步(?:驟)?"),
         ("legacy schema-1 relative cost score", r"\b(?:58|76|66|78|42|16)/100\b"),
         (
             "unqualified Unix symlink rule-update claim ignoring managed-file hosts",
@@ -2315,8 +1777,7 @@ def check_cross_os_installer_parity():
     required_runtime_envs = {
         "AGENT_TRUNK_HOME",
         "AGENT_TRUNK_EXTRA_DIR",
-        "AGENT_TRUNK_PRESET",
-        "AGENT_TRUNK_BUDGET_PROFILE",
+        "AGENT_TRUNK_AUDIT_MODEL",
         "AGENT_TRUNK_BACKLOG_THRESHOLD",
         "AGENT_TRUNK_BACKLOG_AUTO_TRIGGER",
     }
@@ -2324,6 +1785,11 @@ def check_cross_os_installer_parity():
         required_runtime_envs.issubset(sh_runtime_envs),
         f"missing required AGENT_TRUNK_* env vars: {sorted(required_runtime_envs - sh_runtime_envs)}",
     )
+    for removed_env in ("AGENT_TRUNK_PRESET", "AGENT_TRUNK_BUDGET_PROFILE"):
+        check(
+            removed_env not in sh_runtime_envs and removed_env not in ps1_runtime_envs,
+            f"removed v0.2 env var {removed_env} forbidden in installer/core/targets",
+        )
 
     # 10d. Anti-regression guards: no antigravity-hardcoded state loading, .gemini/config/.generated, or un-namespaced TARGET_CATALOG_PATH
     for label, txt in (("install.sh", install_sh_txt), ("scripts/lib/common.sh", common_sh_txt)):
@@ -2522,7 +1988,7 @@ run_section("2. AUDIT.md byte-identical sync & protocol", check_audit_md)
 run_section("3. templates/generic/ neutrality & structure", check_generic_templates)
 run_section("4. scripts/lib/*-release.json schema & zero hardcoded 64-hex SHA-256", check_release_manifests_and_sha)
 run_section("5. All *.ps1 PowerShell 7 invariants", check_ps1_invariants)
-run_section("6. Catalog SSOT (7 presets), skills (4), & docs inventory", check_presets_docs_and_schema)
+run_section("6. Config invariants, skills (4), & docs inventory", check_docs_and_config_invariants)
 run_section("7. BATS suites (no legacy test_*.sh, LF/no-BOM, static guards)", check_bats_suites)
 run_section("8. Pester suites (no legacy test_*.ps1, PS7 invariants, static guards)", check_pester_suites)
 run_section("9. Provider templates (templates/<provider>/) thin-adapter invariants", check_provider_thin_adapters)

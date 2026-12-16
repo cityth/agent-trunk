@@ -30,7 +30,7 @@ setup_isolated_env() {
   mkdir -p "$TEST_HOME" "$TEST_XDG"
   : > "$TEST_GITCFG"
   export HOME="$TEST_HOME" GIT_CONFIG_GLOBAL="$TEST_GITCFG" XDG_CONFIG_HOME="$TEST_XDG"
-  unset AGENT_TRUNK_HOME AGENT_TRUNK_EXTRA_DIR AGENT_TRUNK_PRESET AGENT_TRUNK_BUDGET_PROFILE AGENT_TRUNK_BACKLOG_THRESHOLD AGENT_TRUNK_BACKLOG_AUTO_TRIGGER AGENT_TRUNK_STOP_HOOK_ACTIVE AGENT_TRUNK_TEST_TOOLS_DIR DISPLAY WAYLAND_DISPLAY NO_COLOR
+  unset AGENT_TRUNK_HOME AGENT_TRUNK_EXTRA_DIR AGENT_TRUNK_AUDIT_MODEL AGENT_TRUNK_BACKLOG_THRESHOLD AGENT_TRUNK_BACKLOG_AUTO_TRIGGER AGENT_TRUNK_STOP_HOOK_ACTIVE AGENT_TRUNK_TEST_TOOLS_DIR DISPLAY WAYLAND_DISPLAY NO_COLOR
 }
 
 teardown_isolated_env() {
@@ -142,56 +142,36 @@ PY
 }
 
 # Verify pure-ASCII Console Dashboard borders, zero ANSI escapes, zero UTF-8 box-drawing chars, and expected tokens.
-# Usage: assert_ascii_dashboard [--with-model-map] <output> [expected_tokens...]
+# Usage: assert_ascii_dashboard <output> [expected_tokens...]
 assert_ascii_dashboard() {
-  local with_map=0
-  if [ "${1:-}" = "--with-model-map" ]; then
-    with_map=1
-    shift
-  fi
   local out_text="$1"; shift
-  python3 - "$with_map" "$out_text" "$@" <<'PY'
+  python3 - "$out_text" "$@" <<'PY'
 import re, sys
-with_map = sys.argv[1] == "1"
-out, required = sys.argv[2], sys.argv[3:]
+out, required = sys.argv[1], sys.argv[2:]
 assert "\x1b[" not in out, f"ANSI escape sequence found in pure-ASCII Dashboard:\n{out}"
 assert re.search(r"\+---+\+---+\+", out), f"missing +---+ border:\n{out}"
 assert not re.findall(r"[\u2500-\u257f]", out), "UTF-8 box-drawing char found in Dashboard"
-base_tokens = ["Common Home", "Target", "Trunk Rules", "Budget Profile", "Model Map", "Response Language", "Extra Overlay"]
-if with_map:
-    assert re.search(r"\+---+\+---+\+---+\+---+\+", out), f"missing +---+---+---+---+ 4-col Model Map border:\n{out}"
-    base_tokens.extend([
-        "On-Demand Model Map", "Commander", "Investigator", "Implementer",
-        "Auditor (Internal)", "Consistency", "External Audit", "Band", "flash", "inherit",
-    ])
-else:
-    assert "On-Demand Model Map" not in out, f"unexpected On-Demand Model Map table when host-default/no-map:\n{out}"
+base_tokens = ["Common Home", "Target", "Trunk Rules", "Audit Model", "Response Language", "Backlog Hook", "Extra Overlay"]
+assert "On-Demand Model Map" not in out, f"unexpected On-Demand Model Map table:\n{out}"
 for tok in (*base_tokens, *required):
     assert tok in out, f"Dashboard missing {tok!r}:\n{out}"
 PY
 }
 
 # Verify Rich TTY Console Dashboard rounded Unicode borders, ANSI styling, and expected tokens.
-# Usage: assert_rich_dashboard [--with-model-map] <output> [expected_tokens...]
+# Usage: assert_rich_dashboard <output> [expected_tokens...]
 assert_rich_dashboard() {
-  local with_map=0
-  if [ "${1:-}" = "--with-model-map" ]; then
-    with_map=1
-    shift
-  fi
   local out_text="$1"; shift
-  python3 - "$with_map" "$out_text" "$@" <<'PY'
+  python3 - "$out_text" "$@" <<'PY'
 import re, sys
-with_map = sys.argv[1] == "1"
-out, required = sys.argv[2], sys.argv[3:]
+out, required = sys.argv[1], sys.argv[2:]
 assert "\x1b[" in out, f"expected ANSI escape sequences in Rich TTY Dashboard:\n{out}"
 plain = re.sub(r"\x1b\[[0-9;]*m", "", out)
 for ch in ("\u256d", "\u256e", "\u2570", "\u256f", "\u2500", "\u2502"):
     assert ch in plain, f"missing Unicode rounded box char {ch!r} in Rich TTY Dashboard:\n{plain}"
 base_tokens = ["Setup Summary", "Deployment Changes", "Common Home", "Target", "Trunk Rules",
-               "Budget Profile", "Model Map", "Response Language", "Extra Overlay"]
-if with_map:
-    base_tokens.append("On-Demand Model Map")
+               "Audit Model", "Response Language", "Backlog Hook", "Extra Overlay"]
+assert "On-Demand Model Map" not in plain, f"unexpected On-Demand Model Map table:\n{plain}"
 for tok in (*base_tokens, *required):
     assert tok in plain, f"Rich Dashboard missing {tok!r}:\n{plain}"
 PY
@@ -266,23 +246,4 @@ assert_find_count() {
     echo "Expected find count $op $expected, got $actual (args: $*)" >&2
     return 1
   fi
-}
-
-write_minimal_preset() {
-  local dest="$1" name="$2" cmd_model="$3"
-  mkdir -p "$(dirname "$dest")"
-  cat > "$dest" <<MD
-# Model Map: \`$name\` (Overlay)
-
-## Swarm Role Assignments
-
-| Role | Default Model | Band | Higher or Reserve | Subagent Abstract Tier |
-| --- | --- | --- | --- | --- |
-| **Commander** | **$cmd_model** | \`heavy\` | reserve | \`inherit\` |
-| **Investigator** | **${cmd_model}-Inv** | \`light\` | reserve | \`flash\` |
-| **Implementer** | **${cmd_model}-Impl** | \`heavy\` | reserve | \`inherit\` |
-| **Auditor (Internal)** | **${cmd_model}-Aud** | \`medium\` | reserve | \`inherit\` |
-| **Consistency** | **${cmd_model}-Con** | \`heavy\` | reserve | \`inherit\` |
-| **External Audit** | **Claude Opus 5.5** | \`heavy\` | reserve | \`N/A (cross-vendor)\` |
-MD
 }

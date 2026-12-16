@@ -5,7 +5,7 @@ description: Minimal always-on audit & routing constitution: authority invariant
 
 # Model Routing Constitution (Always-On Minimal SSOT)
 
-Always-on rules stay 100% model-agnostic (`host-default` + abstract tiers `light` / `medium` / `heavy`). Implementation model routing and planner/executor switching are deferred to the active host (e.g., host orchestrator or user-selected model; optional `~/.agent-trunk/model-map.md` when configured). Common home `~/.agent-trunk/` (`AGENT_TRUNK_HOME`) holds `config.json`, optional `model-map.md`, `generated/rules/response-language.md`, and `evolution/backlog.md`.
+Always-on rules stay 100% model-agnostic (`host-default` + abstract tiers `light` / `medium` / `heavy`). Implementation model routing and planner/executor switching are deferred to the active host (e.g., host orchestrator or user-selected model). Common home `~/.agent-trunk/` (`AGENT_TRUNK_HOME`) holds `config.json` (including optional `auditModel`), `generated/rules/response-language.md`, and `evolution/backlog.md`.
 
 ## Four Authority Invariants
 
@@ -19,7 +19,7 @@ Always-on rules stay 100% model-agnostic (`host-default` + abstract tiers `light
 Assign the initial risk tier at Stage 1 and perform **monotonic upward-only re-evaluation** as diff size, risk surface, or failures grow (never downgrading without human approval). **Mandatory Invariant**: Fresh, non-forked, board-external **sealed independent verdict** completing with **zero mid-run human waiting**:
 
 - **Sealed Backend Resolution Priority (No Grey-Area CLI Piping or Manual Copy-Paste Waiting)**:
-  1. **Cross-Vendor Sealed (Strongly Recommended & Auto-Preferred)**: Whenever the host supports distinct-vendor subagents, official protocols (e.g., ACP), or a configured cross-vendor audit model (via optional `~/.agent-trunk/model-map.md` or host config), run `AUDIT.md` on a distinct-vendor model outside any shared swarm board.
+  1. **Cross-Vendor Sealed (Strongly Recommended & Auto-Preferred)**: Whenever the host supports distinct-vendor subagents, official protocols (e.g., ACP), or an explicit `auditModel` in `~/.agent-trunk/config.json`, run `AUDIT.md` on a distinct-vendor model outside any shared swarm board.
   2. **Same-Vendor Sealed (Auto-Completion Fallback)**: On single-vendor or cloud hosts without seamless cross-vendor connectivity, auto-complete in a fresh, non-forked same-vendor session and record `Sealed Backend` in the Judge Report:
      - **Tier 1 (budget audit)**: Use a lightweight-to-balanced tier (`light` / `flash` abstract tier) so single-model flagship sessions do not spend top-tier quota on routine audits.
      - **Tier 2 (final gate)**: Use `inherit` / `heavy` (high-reasoning tier) for maximum defect detection on high-risk or large changes.

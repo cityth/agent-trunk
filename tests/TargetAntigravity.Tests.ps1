@@ -21,8 +21,8 @@ BeforeDiscovery {
 
 BeforeAll {
     $script:IsWinHost = ($env:OS -eq 'Windows_NT')
-    $script:PrevAgentTrunkPreset = $env:AGENT_TRUNK_PRESET
-    Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
+    $script:PrevAgentTrunkAuditModel = $env:AGENT_TRUNK_AUDIT_MODEL
+    Remove-Item Env:AGENT_TRUNK_AUDIT_MODEL -ErrorAction SilentlyContinue
 
     $script:HelpersPath = [System.IO.Path]::Combine($PSScriptRoot, 'lib', 'test_helpers.ps1')
     . $script:HelpersPath
@@ -42,10 +42,10 @@ BeforeAll {
 }
 
 AfterAll {
-    if ($null -eq $script:PrevAgentTrunkPreset) {
-        Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
+    if ($null -eq $script:PrevAgentTrunkAuditModel) {
+        Remove-Item Env:AGENT_TRUNK_AUDIT_MODEL -ErrorAction SilentlyContinue
     } else {
-        $env:AGENT_TRUNK_PRESET = $script:PrevAgentTrunkPreset
+        $env:AGENT_TRUNK_AUDIT_MODEL = $script:PrevAgentTrunkAuditModel
     }
     if ($script:TmpRoot -and (Test-Path -LiteralPath $script:TmpRoot)) {
         Remove-ReparsePointsRecursive $script:TmpRoot
@@ -56,7 +56,7 @@ AfterAll {
 Describe 'Antigravity target wiring' {
     It 'AGY-01: deploys default layout, stays idempotent on re-run, prints ASCII Dashboard, and respects -Skip* flags' {
         $cliHome = Join-Path $script:TmpRoot 'cli-home'
-        $cliEnv = New-IsolatedEnv -HomeDir $cliHome -GitCfg (Join-Path $script:TmpRoot 'cli-gitconfig') -Overrides @{ AGENT_TRUNK_PRESET = '' }
+        $cliEnv = New-IsolatedEnv -HomeDir $cliHome -GitCfg (Join-Path $script:TmpRoot 'cli-gitconfig') -Overrides @{ AGENT_TRUNK_AUDIT_MODEL = '' }
 
         $rAgy = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt') -EnvMap $cliEnv
         $rAgy.ExitCode | Should -Be 0 -Because "stderr=$($rAgy.Stderr)"
@@ -78,19 +78,19 @@ Describe 'Antigravity target wiring' {
         $m1.rules | Should -Contain 'principles.md'
         $m1.rules | Should -Not -Contain 'model-preset.md'
         $m1.skills | Should -Contain 'lamp'
-        foreach ($forbiddenKey in @('preset', 'presetSource', 'lang', 'budgetProfile', 'extraDirs', 'baseGenericDir')) {
+        foreach ($forbiddenKey in @('preset', 'presetSource', 'lang', 'auditModel', 'budgetProfile', 'extraDirs', 'baseGenericDir')) {
             $m1.PSObject.Properties[$forbiddenKey] | Should -BeNullOrEmpty -Because "target manifest must not duplicate '$forbiddenKey'"
         }
         $cfg1 = [System.IO.File]::ReadAllText(([System.IO.Path]::Combine($cliHome, '.agent-trunk', 'config.json')), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
         $cfg1.schemaVersion | Should -Be 1
-        $cfg1.preset | Should -Be 'host-default'
-        $cfg1.presetSource | Should -Be 'host-default'
         $cfg1.lang | Should -Be 'auto'
-        $cfg1.budgetProfile | Should -Be 'economy'
+        $cfg1.auditModel | Should -Be ''
+        $cfg1.PSObject.Properties['preset'] | Should -BeNullOrEmpty
+        $cfg1.PSObject.Properties['budgetProfile'] | Should -BeNullOrEmpty
         Test-Path -LiteralPath ([System.IO.Path]::Combine($cliHome, '.agent-trunk', 'model-map.md')) | Should -BeFalse
         Test-Path -LiteralPath ([System.IO.Path]::Combine($cliHome, '.agent-trunk', 'generated', 'rules', 'model-preset.md')) | Should -BeFalse
-        Assert-AsciiDashboard -OutputText $rAgy.Stdout -Label 'Default host-default Dashboard' -ExpectedTokens @(
-            'economy', 'host-default (use host-selected model)', 'model-agnostic (principles, model-routing, roots)'
+        Assert-AsciiDashboard -OutputText $rAgy.Stdout -Label 'Default host-auto Dashboard' -ExpectedTokens @(
+            'host-auto (cross-vendor preferred)', 'model-agnostic (principles, model-routing, roots)'
         )
 
         # Idempotent re-run produces zero hooks.json .bak files
@@ -100,7 +100,7 @@ Describe 'Antigravity target wiring' {
 
         # -SkipShellGuard and -SkipGitHook deploy skills while skipping hooks.json and .git-hooks
         $skipHome = Join-Path $script:TmpRoot 'skip-home'
-        $skipEnv = New-IsolatedEnv -HomeDir $skipHome -GitCfg (Join-Path $script:TmpRoot 'skip-gitconfig') -Overrides @{ AGENT_TRUNK_PRESET = '' }
+        $skipEnv = New-IsolatedEnv -HomeDir $skipHome -GitCfg (Join-Path $script:TmpRoot 'skip-gitconfig') -Overrides @{ AGENT_TRUNK_AUDIT_MODEL = '' }
         $rSkip = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $skipEnv
         $rSkip.ExitCode | Should -Be 0 -Because "stderr=$($rSkip.Stderr)"
         Test-Path -LiteralPath ([System.IO.Path]::Combine($skipHome, '.gemini', 'config', '.agent-trunk-manifest.json')) -PathType Leaf | Should -BeTrue

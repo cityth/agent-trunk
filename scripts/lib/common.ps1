@@ -5,8 +5,8 @@
 
 .DESCRIPTION
     Provides UTF-8 console setup, isolated-test-safe home resolution, path normalization,
-    backup path collision numbering, JSONC detection, preset and response-language
-    validation/resolution/rendering, overlay entry-level link/manifest synchronization,
+    backup path collision numbering, JSONC detection, audit-model and response-language
+    validation/resolution, overlay entry-level link/manifest synchronization,
     -AlsoLinkSkills parity, shared Gitleaks global Git hook installation (24 safe local
     hook forwarders + removal of 3 unsafe shims), and a pure-ASCII setup summary dashboard.
 #>
@@ -38,16 +38,11 @@ $CommonMessages = @{
     ErrAlsoFile                = 'Error: -AlsoLinkSkills must not be a regular file: '
     ErrAlsoForbidden           = 'Error: -AlsoLinkSkills cannot point to the repository or a standard config directory: '
     ErrAlsoExtra               = 'Error: -AlsoLinkSkills cannot point inside -ExtraDir: '
-    ErrInvalidPreset           = 'Error: invalid preset name (allowed pattern: ^[A-Za-z0-9][A-Za-z0-9_-]*$): '
-    ErrPresetNotFound          = 'Error: preset not found: '
-    ErrAvailablePresets        = '  Available presets: '
     ErrInvalidLang             = 'Error: invalid -Lang value (expected: auto / en / ja): '
-    ErrInvalidBudgetProfile    = 'Error: invalid -BudgetProfile value (expected: economy / full): '
+    ErrInvalidAuditModel       = 'Error: invalid -AuditModel value (allowed pattern: ^[A-Za-z0-9][A-Za-z0-9._:/@-]*$, max 128 chars, no ''..'', or ''auto''): '
     ErrInvalidBacklogThreshold = 'Error: invalid -BacklogThreshold value (expected integer >= 1): '
     ErrInvalidBacklogTrigger   = 'Error: invalid -BacklogAutoTrigger value (expected: notify / evolve): '
-    WarnSavedPresetFallback    = "Saved preset '{0}' in config.json not found; falling back to 'host-default'."
-    WarnLegacyCustomOverride   = "Saved legacy custom override for '{0}' is no longer maintained by the wizard; regenerating base map (customize via --extra-dir/presets/<name>.md or edit ~/.agent-trunk/model-map.md)."
-    WarnSavedBudgetFallback    = "Saved budgetProfile '{0}' in config.json is invalid; falling back to 'economy'."
+    WarnSavedAuditFallback     = "Saved auditModel '{0}' in config.json is invalid; falling back to host-auto."
     WarnSavedThresholdFallback = "Saved backlogThreshold '{0}' in config.json is invalid; falling back to '3'."
     WarnSavedTriggerFallback   = "Saved backlogAutoTrigger '{0}' in config.json is invalid; falling back to 'notify'."
     WarnInvalidTrunkConfig     = 'Ignoring saved settings in config.json (invalid or unreadable schemaVersion): '
@@ -233,13 +228,12 @@ function Write-UiConfirm([string]$Text) {
 function Write-UiBanner {
     param(
         [string]$CommonHome,
-        [string]$BudgetProfile,
         [int]$BacklogThreshold,
         [string]$BacklogAutoTrigger
     )
     $subtitle = 'Model-agnostic rules, skills & guards across IDEs'
     $line1Plain = "agent-trunk  -  $subtitle"
-    $line2 = "Home: $CommonHome  |  Budget: $BudgetProfile  |  Backlog: >=$BacklogThreshold ($BacklogAutoTrigger)"
+    $line2 = "Home: $CommonHome  |  Backlog: >=$BacklogThreshold ($BacklogAutoTrigger)"
     $innerW = 70
     if (($line1Plain.Length + 4) -gt $innerW) { $innerW = $line1Plain.Length + 4 }
     if (($line2.Length + 4) -gt $innerW) { $innerW = $line2.Length + 4 }
@@ -449,22 +443,6 @@ function Get-TargetInstallStatus {
     return ''
 }
 
-function Get-CatalogPresetDetails([string]$CatalogPath) {
-    $cat = Read-ModelCatalog -CatalogPath $CatalogPath
-    $list = New-Object System.Collections.Generic.List[object]
-    foreach ($presetId in $cat.PresetOrder) {
-        $p = $cat.Presets[$presetId]
-        $list.Add([pscustomobject]@{
-            Id         = $presetId
-            Kind       = $p.Kind
-            Label      = $p.Label
-            PriceRange = $p.PriceRangeUsd1M
-            Summary    = $p.Summary
-        })
-    }
-    return ,([object[]]$list.ToArray())
-}
-
 # Only forward validator/notification hooks; never shim hooks whose mere existence
 # changes Git's built-in behavior or expects protocol stdout (push-to-checkout, proc-receive, fsmonitor-watchman).
 $ForwardedGitHooks = @(
@@ -606,10 +584,10 @@ function Read-TargetCatalog([string]$CatalogPath = '') {
             DisplayName        = $disp
             ConfigRelDir       = $cfg
             SkillsRelDir       = $sk
-            RulesMode          = $rmode
-            RulesRelPath       = $rpath
-            SupportsPresets    = ($sp -ceq '1')
-            SupportsAlsoSkills = ($sa -ceq '1')
+            RulesMode            = $rmode
+            RulesRelPath         = $rpath
+            SupportsManagedRules = ($sp -ceq '1')
+            SupportsAlsoSkills   = ($sa -ceq '1')
             TemplateDir        = $tdir
             PostHook           = $phook
         })
@@ -720,7 +698,7 @@ function Test-TargetSupportsManagedRules {
         [string]$CatalogPath = ''
     )
     $spec = Get-TargetSpec -TargetId $TargetName -CatalogPath $CatalogPath
-    return (($null -ne $spec) -and $spec.SupportsPresets)
+    return (($null -ne $spec) -and $spec.SupportsManagedRules)
 }
 
 function Test-AnyTargetSupportsManagedRules {
@@ -867,10 +845,8 @@ function Get-TrunkConfig {
         BaseRepo           = ''
         BaseGenericDir     = ''
         ExtraDirs          = [string[]]@()
-        Preset             = ''
-        PresetSource       = ''
         Lang               = ''
-        BudgetProfile      = ''
+        AuditModel         = ''
         BacklogThreshold   = ''
         BacklogAutoTrigger = ''
     }
@@ -921,10 +897,8 @@ function Get-TrunkConfig {
             BaseRepo           = (& $getStr 'baseRepo')
             BaseGenericDir     = (& $getStr 'baseGenericDir')
             ExtraDirs          = [string[]]$extrasList.ToArray()
-            Preset             = (& $getStr 'preset')
-            PresetSource       = (& $getStr 'presetSource')
             Lang               = (& $getStr 'lang')
-            BudgetProfile      = (& $getStr 'budgetProfile')
+            AuditModel         = (& $getStr 'auditModel')
             BacklogThreshold   = (& $getScalarStr 'backlogThreshold')
             BacklogAutoTrigger = (& $getStr 'backlogAutoTrigger')
         }
@@ -940,10 +914,8 @@ function Save-TrunkConfig {
         [Parameter(Mandatory)][string]$BaseRepo,
         [Parameter(Mandatory)][string]$BaseGenericDir,
         [string[]]$ExtraDirs = @(),
-        [string]$Preset = 'google',
-        [string]$PresetSource = 'built-in',
         [string]$Lang = 'auto',
-        [string]$BudgetProfile = 'economy',
+        [AllowEmptyString()][string]$AuditModel = '',
         [int]$BacklogThreshold = 3,
         [string]$BacklogAutoTrigger = 'notify'
     )
@@ -956,10 +928,8 @@ function Save-TrunkConfig {
         baseRepo           = $BaseRepo
         baseGenericDir     = $BaseGenericDir
         extraDirs          = [string[]]@($ExtraDirs | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-        preset             = $Preset
-        presetSource       = $PresetSource
         lang               = $Lang
-        budgetProfile      = $BudgetProfile
+        auditModel         = $AuditModel
         backlogThreshold   = $BacklogThreshold
         backlogAutoTrigger = $BacklogAutoTrigger
     }
@@ -1188,7 +1158,7 @@ function Resolve-ExtraDirs {
         [string[]]$RawDirs = @(),
         [bool]$Explicit = $false,
         [string[]]$ForbiddenPaths = @(),
-        [string[]]$ExpectedSubdirs = @('rules', 'skills', 'presets'),
+        [string[]]$ExpectedSubdirs = @('rules', 'skills'),
         [string]$HomeDir = '',
         [string]$AgentTrunkHome = ''
     )
@@ -1348,31 +1318,12 @@ function Resolve-AlsoLinkSkillsDir {
         $normEx = Get-NormalizedPath $ex
         if (($normAlso -ieq $normEx) -or
             ($normAlso -ieq (Get-NormalizedPath (Join-Path $normEx 'skills'))) -or
-            ($normAlso -ieq (Get-NormalizedPath (Join-Path $normEx 'rules'))) -or
-            ($normAlso -ieq (Get-NormalizedPath (Join-Path $normEx 'presets')))) {
+            ($normAlso -ieq (Get-NormalizedPath (Join-Path $normEx 'rules')))) {
             [Console]::Error.WriteLine($CommonMessages.ErrAlsoExtra + $normAlso)
             exit 1
         }
     }
     return $expanded
-}
-
-function Test-ValidPresetName {
-    param(
-        [AllowEmptyString()][AllowNull()][string]$Name
-    )
-    return (-not [string]::IsNullOrEmpty($Name)) -and ($Name -cmatch '\A[A-Za-z0-9][A-Za-z0-9_-]*\z')
-}
-
-function Assert-ValidPresetName {
-    param(
-        [AllowEmptyString()][AllowNull()][string]$Name
-    )
-    if (-not (Test-ValidPresetName -Name $Name)) {
-        $display = if ([string]::IsNullOrEmpty($Name)) { '(empty)' } else { $Name }
-        [Console]::Error.WriteLine($CommonMessages.ErrInvalidPreset + $display)
-        exit 1
-    }
 }
 
 function Resolve-ResponseLang {
@@ -1393,43 +1344,49 @@ function Resolve-ResponseLang {
     exit 1
 }
 
-function ConvertTo-NormalizedBudgetProfile {
+function ConvertTo-NormalizedAuditModel {
     param(
         [AllowEmptyString()][AllowNull()][string]$RawValue
     )
     if ($null -eq $RawValue -or $RawValue.Contains("`n") -or $RawValue.Contains("`r")) {
         $display = if ($null -eq $RawValue) { '(empty)' } else { $RawValue }
-        throw ($CommonMessages.ErrInvalidBudgetProfile + $display)
+        throw ($CommonMessages.ErrInvalidAuditModel + $display)
     }
-    $norm = $RawValue.Trim().ToLowerInvariant()
-    if ($norm -in @('economy', 'full')) {
-        return $norm
+    $trimmed = $RawValue.Trim()
+    if ([string]::IsNullOrEmpty($trimmed)) {
+        throw ($CommonMessages.ErrInvalidAuditModel + '(empty)')
     }
-    $display = if ([string]::IsNullOrEmpty($norm)) { '(empty)' } else { $RawValue }
-    throw ($CommonMessages.ErrInvalidBudgetProfile + $display)
+    $lower = $trimmed.ToLowerInvariant()
+    if ($lower -in @('auto', 'host-default')) {
+        return ''
+    }
+    if (($trimmed.Length -gt 128) -or $trimmed.Contains('..') -or ($trimmed -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._:/@-]*\z')) {
+        throw ($CommonMessages.ErrInvalidAuditModel + $RawValue)
+    }
+    return $trimmed
 }
 
-function Resolve-BudgetProfile {
+function Resolve-AuditModel {
     param(
         [AllowEmptyString()][AllowNull()][string]$RawValue = '',
         [bool]$Explicit = $false,
-        [AllowEmptyString()][AllowNull()][string]$SavedBudgetProfile = ''
+        [AllowEmptyString()][AllowNull()][string]$SavedAuditModel = ''
     )
     if ($Explicit) {
-        return (ConvertTo-NormalizedBudgetProfile -RawValue $RawValue)
+        return (ConvertTo-NormalizedAuditModel -RawValue $RawValue)
     }
-    if (-not [string]::IsNullOrEmpty($env:AGENT_TRUNK_BUDGET_PROFILE)) {
-        return (ConvertTo-NormalizedBudgetProfile -RawValue $env:AGENT_TRUNK_BUDGET_PROFILE)
+    if (-not [string]::IsNullOrEmpty($env:AGENT_TRUNK_AUDIT_MODEL)) {
+        return (ConvertTo-NormalizedAuditModel -RawValue $env:AGENT_TRUNK_AUDIT_MODEL)
     }
-    if (-not [string]::IsNullOrWhiteSpace($SavedBudgetProfile)) {
+    if (-not [string]::IsNullOrWhiteSpace($SavedAuditModel)) {
         try {
-            return (ConvertTo-NormalizedBudgetProfile -RawValue $SavedBudgetProfile)
+            return (ConvertTo-NormalizedAuditModel -RawValue $SavedAuditModel)
         } catch {
-            [Console]::Error.WriteLine(($CommonMessages.WarnSavedBudgetFallback -f $SavedBudgetProfile))
-            return 'economy'
+            [Console]::Error.WriteLine(($CommonMessages.WarnSavedAuditFallback -f $SavedAuditModel))
+            return ''
         }
     }
-    return 'economy'
+    return ''
 }
 
 function ConvertTo-NormalizedBacklogThreshold {
@@ -1527,475 +1484,22 @@ function Test-EffectiveRegularFile([string]$Path) {
     return ($item -is [System.IO.FileInfo])
 }
 
-function Get-ModelCatalogPath {
-    param(
-        [Parameter(Mandatory)][string]$GenericDir
-    )
-    return (Join-Path (Join-Path $GenericDir 'presets') 'catalog.tsv')
-}
-
-function Read-ModelCatalog {
-    param(
-        [Parameter(Mandatory)][string]$CatalogPath
-    )
-    if (-not (Test-EffectiveRegularFile $CatalogPath)) {
-        throw "Model catalog not found: $CatalogPath"
-    }
-    $raw = [System.IO.File]::ReadAllText($CatalogPath, [System.Text.Encoding]::UTF8)
-    $lines = $raw.Split("`n")
-
-    $modelOrder = New-Object System.Collections.Generic.List[string]
-    $models = New-Object 'System.Collections.Generic.Dictionary[string, object]' ([System.StringComparer]::Ordinal)
-    $presetOrder = New-Object System.Collections.Generic.List[string]
-    $presets = New-Object 'System.Collections.Generic.Dictionary[string, object]' ([System.StringComparer]::Ordinal)
-    $roles = New-Object 'System.Collections.Generic.Dictionary[string, object]' ([System.StringComparer]::Ordinal)
-    $escalations = New-Object 'System.Collections.Generic.Dictionary[string, object]' ([System.StringComparer]::Ordinal)
-    $audits = New-Object 'System.Collections.Generic.Dictionary[string, object]' ([System.StringComparer]::Ordinal)
-
-    $lineNo = 0
-    foreach ($rawLine in $lines) {
-        $lineNo++
-        $line = $rawLine.TrimEnd("`r")
-        if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith('#')) { continue }
-
-        $cols = $line.Split("`t")
-        $recType = $cols[0]
-        $expectedColCount = switch -CaseSensitive ($recType) {
-            'MODEL'    { 10 }
-            'PRESET'   { 8 }
-            'ROLE'     { 6 }
-            'ESCALATE' { 5 }
-            'AUDIT'    { 4 }
-            default    { throw "Unknown catalog record type '$recType' at line $lineNo in $CatalogPath" }
-        }
-        if ($cols.Count -ne $expectedColCount) {
-            throw "Malformed $recType record at line $lineNo in $CatalogPath (expected $expectedColCount columns, got $($cols.Count))"
-        }
-        for ($ci = 1; $ci -lt $expectedColCount; $ci++) {
-            if ([string]::IsNullOrWhiteSpace($cols[$ci])) {
-                throw "Incomplete $recType record (empty column $($ci + 1)) at line $lineNo in $CatalogPath"
-            }
-        }
-        switch -CaseSensitive ($recType) {
-            'MODEL' {
-                $mid = $cols[1]
-                if ($models.ContainsKey($mid)) {
-                    throw "Duplicate model_id '$mid' at line $lineNo in $CatalogPath"
-                }
-                if (($cols[6] -cnotmatch '^[0-9]+(\.[0-9]+)?$') -or ($cols[7] -cnotmatch '^[0-9]+(\.[0-9]+)?$')) {
-                    throw "Invalid MODEL USD/1M price for '$mid' at line $lineNo in ${CatalogPath}: $($cols[6])/$($cols[7])"
-                }
-                $modelOrder.Add($mid)
-                $models[$mid] = [pscustomobject]@{
-                    ModelId         = $mid
-                    DisplayName     = $cols[2]
-                    Vendor          = $cols[3]
-                    VendorLabel     = $cols[4]
-                    Band            = $cols[5]
-                    InputUsdPer1M   = $cols[6]
-                    OutputUsdPer1M  = $cols[7]
-                    ReasoningEffort = $cols[8]
-                    RoleTags        = $cols[9]
-                }
-            }
-            'PRESET' {
-                $presetId = $cols[1]
-                if ($presets.ContainsKey($presetId)) {
-                    throw "Duplicate preset_id '$presetId' at line $lineNo in $CatalogPath"
-                }
-                $presetOrder.Add($presetId)
-                $presets[$presetId] = [pscustomobject]@{
-                    PresetId        = $presetId
-                    Kind            = $cols[2]
-                    VendorKey       = $cols[3]
-                    Label           = $cols[4]
-                    PriceRangeUsd1M = $cols[5]
-                    ImplVendor      = $cols[6]
-                    Summary         = $cols[7]
-                }
-            }
-            'ROLE' {
-                $presetId = $cols[1]
-                $rk = $cols[2]
-                if (-not $roles.ContainsKey($presetId)) {
-                    $roles[$presetId] = New-Object 'System.Collections.Generic.Dictionary[string, object]' ([System.StringComparer]::Ordinal)
-                }
-                $presetRoles = $roles[$presetId]
-                if ($presetRoles.ContainsKey($rk)) {
-                    throw "Duplicate ROLE '$rk' for preset '$presetId' at line $lineNo in $CatalogPath"
-                }
-                $presetRoles[$rk] = [pscustomobject]@{
-                    PresetId        = $presetId
-                    RoleKey         = $rk
-                    DefaultModelIds = $cols[3]
-                    AltTemplate     = $cols[4]
-                    SubagentTier    = $cols[5]
-                }
-            }
-            'ESCALATE' {
-                $presetId = $cols[1]
-                if (-not $escalations.ContainsKey($presetId)) {
-                    $escalations[$presetId] = New-Object System.Collections.Generic.List[object]
-                }
-                $escalations[$presetId].Add([pscustomobject]@{
-                    PresetId     = $presetId
-                    FromModelIds = $cols[2]
-                    ToModelIds   = $cols[3]
-                    Note         = $cols[4]
-                })
-            }
-            'AUDIT' {
-                $presetId = $cols[1]
-                if ($audits.ContainsKey($presetId)) {
-                    throw "Duplicate AUDIT record for preset '$presetId' at line $lineNo in $CatalogPath"
-                }
-                $audits[$presetId] = [pscustomobject]@{
-                    PresetId      = $presetId
-                    Tier1ModelIds = $cols[2]
-                    Tier2ModelIds = $cols[3]
-                }
-            }
-        }
-    }
-
-    return [pscustomobject]@{
-        ModelOrder  = [string[]]$modelOrder.ToArray()
-        Models      = $models
-        PresetOrder = [string[]]$presetOrder.ToArray()
-        Presets     = $presets
-        Roles       = $roles
-        Escalations = $escalations
-        Audits      = $audits
-    }
-}
-
-function Get-CatalogPresetNames {
-    param(
-        [Parameter(Mandatory)][string]$CatalogPath
-    )
-    if (-not (Test-EffectiveRegularFile $CatalogPath)) {
-        return ,@()
-    }
-    $cat = Read-ModelCatalog -CatalogPath $CatalogPath
-    return ,([string[]]@($cat.PresetOrder))
-}
-
-function Test-CatalogPreset {
-    param(
-        [Parameter(Mandatory)][string]$CatalogPath,
-        [AllowEmptyString()][AllowNull()][string]$PresetName
-    )
-    if ([string]::IsNullOrEmpty($PresetName)) { return $false }
-    if (-not (Test-EffectiveRegularFile $CatalogPath)) { return $false }
-    $cat = Read-ModelCatalog -CatalogPath $CatalogPath
-    return $cat.Presets.ContainsKey($PresetName)
-}
-
-function Render-CatalogPresetMarkdown {
-    param(
-        [Parameter(Mandatory)][string]$CatalogPath,
-        [Parameter(Mandatory)][string]$PresetName,
-        [Parameter(Mandatory)][string]$OutputPath
-    )
-    $cat = Read-ModelCatalog -CatalogPath $CatalogPath
-    if (-not $cat.Presets.ContainsKey($PresetName)) {
-        throw "Unknown preset '$PresetName' in catalog: $CatalogPath"
-    }
-    if (-not $cat.Roles.ContainsKey($PresetName)) {
-        throw "Missing ROLE entries for preset '$PresetName' in catalog: $CatalogPath"
-    }
-    if (-not $cat.Audits.ContainsKey($PresetName)) {
-        throw "Missing AUDIT entry for preset '$PresetName' in catalog: $CatalogPath"
-    }
-    if ((-not $cat.Escalations.ContainsKey($PresetName)) -or ($cat.Escalations[$PresetName].Count -lt 1)) {
-        throw "Missing ESCALATE entries for preset '$PresetName' in catalog: $CatalogPath"
-    }
-
-    $preset = $cat.Presets[$PresetName]
-    $presetRoles = $cat.Roles[$PresetName]
-    $audit = $cat.Audits[$PresetName]
-
-    $swarmRoleDefs = @(
-        @{ Key = 'commander';      Label = '**Commander**' },
-        @{ Key = 'investigator';   Label = '**Investigator**' },
-        @{ Key = 'implementer';    Label = '**Implementer**' },
-        @{ Key = 'auditor';        Label = '**Auditor (Internal)**' },
-        @{ Key = 'consistency';    Label = '**Consistency**' },
-        @{ Key = 'external_audit'; Label = '**External Audit**' }
-    )
-    $specialistDefs = @(
-        @{ Key = 'till-repo';  Label = '`till-repo`' },
-        @{ Key = 'grow-roots'; Label = '`grow-roots` / `evolve-trunk`' }
-    )
-    foreach ($rd in (@($swarmRoleDefs) + @($specialistDefs))) {
-        if (-not $presetRoles.ContainsKey($rd.Key)) {
-            throw "Missing required role '$($rd.Key)' for preset '$PresetName' in catalog: $CatalogPath"
-        }
-    }
-
-    $used = New-Object 'System.Collections.Generic.Dictionary[string, bool]' ([System.StringComparer]::Ordinal)
-    $emDash = [string][char]0x2014
-
-    $fmtModels = {
-        param([string]$IdsStr)
-        $parts = New-Object System.Collections.Generic.List[string]
-        foreach ($mid in $IdsStr.Split('/')) {
-            if ([string]::IsNullOrEmpty($mid) -or (-not $cat.Models.ContainsKey($mid))) {
-                throw "Unknown model_id '$mid' in preset '$PresetName'"
-            }
-            $used[$mid] = $true
-            $parts.Add($cat.Models[$mid].DisplayName)
-        }
-        return ($parts -join ' / ')
-    }
-
-    $fmtBands = {
-        param([string]$IdsStr)
-        $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
-        $parts = New-Object System.Collections.Generic.List[string]
-        foreach ($mid in $IdsStr.Split('/')) {
-            if ([string]::IsNullOrEmpty($mid) -or (-not $cat.Models.ContainsKey($mid))) {
-                throw "Unknown model_id '$mid' in preset '$PresetName'"
-            }
-            $used[$mid] = $true
-            $band = $cat.Models[$mid].Band
-            if ($seen.Add($band)) {
-                $parts.Add(('`' + $band + '`'))
-            }
-        }
-        return ($parts -join ' / ')
-    }
-
-    $expandTpl = {
-        param([string]$Tpl)
-        $reModel = [regex]::new('\{([a-z0-9._-]+)\}')
-        $sb = New-Object System.Text.StringBuilder
-        $pos = 0
-        foreach ($m in $reModel.Matches($Tpl)) {
-            [void]$sb.Append($Tpl, $pos, $m.Index - $pos)
-            $mid = $m.Groups[1].Value
-            if (-not $cat.Models.ContainsKey($mid)) {
-                throw "Unknown model_id '$mid' in template: $Tpl"
-            }
-            $used[$mid] = $true
-            [void]$sb.Append($cat.Models[$mid].DisplayName)
-            $pos = $m.Index + $m.Length
-        }
-        [void]$sb.Append($Tpl, $pos, $Tpl.Length - $pos)
-        $res = $sb.ToString()
-
-        if ($res.Contains('{') -or $res.Contains('}')) {
-            throw "Unresolved template token in: $res"
-        }
-        return $res
-    }
-
-    $fmtAuditModels = {
-        param([string]$IdsStr)
-        $parts = New-Object System.Collections.Generic.List[string]
-        foreach ($mid in $IdsStr.Split('/')) {
-            if ([string]::IsNullOrEmpty($mid) -or (-not $cat.Models.ContainsKey($mid))) {
-                throw "Unknown model_id '$mid' in audit entry for preset '$PresetName'"
-            }
-            $used[$mid] = $true
-            $m = $cat.Models[$mid]
-            $parts.Add(($m.VendorLabel + ' ' + $emDash + ' `' + $m.DisplayName + '`'))
-        }
-        return ($parts -join ' or ')
-    }
-
-    $out = New-Object System.Collections.Generic.List[string]
-    $out.Add('# Model Map: `' + $preset.PresetId + '` (' + $preset.Label + ' ' + $emDash + ' ' + $preset.PriceRangeUsd1M + ' per 1M in/out)')
-    $out.Add('')
-    $out.Add('On-demand concrete model map for Sealed Independent Audit and optional host overrides (' + $preset.Summary + '). Stored at `~/.agent-trunk/model-map.md` and never injected into always-on target rules; invariants and audit protocols live in `model-routing.md`, `principles.md`, and `AUDIT.md`.')
-    $out.Add('')
-    $out.Add('## Swarm Role Assignments')
-    $out.Add('')
-    $out.Add('| Role | Default Model | Band | Higher or Reserve | Subagent Abstract Tier |')
-    $out.Add('| --- | --- | --- | --- | --- |')
-    foreach ($rd in $swarmRoleDefs) {
-        $r = $presetRoles[$rd.Key]
-        $dm = & $fmtModels $r.DefaultModelIds
-        $bd = & $fmtBands $r.DefaultModelIds
-        $alt = & $expandTpl $r.AltTemplate
-        $out.Add('| ' + $rd.Label + ' | **' + $dm + '** | ' + $bd + ' | ' + $alt + ' | `' + $r.SubagentTier + '` |')
-    }
-    $out.Add('')
-    $out.Add('## Standalone Specialist Skills')
-    $out.Add('')
-    $out.Add('| Specialist Skill | Default Model | Band |')
-    $out.Add('| --- | --- | --- |')
-    foreach ($sd in $specialistDefs) {
-        $r = $presetRoles[$sd.Key]
-        $dm = & $fmtModels $r.DefaultModelIds
-        $bd = & $fmtBands $r.DefaultModelIds
-        $out.Add('| ' + $sd.Label + ' | **' + $dm + '** | ' + $bd + ' |')
-    }
-    $out.Add('')
-    $out.Add('## Two-Failure 0 -> 1 Escalation Mapping')
-    $out.Add('')
-    foreach ($esc in $cat.Escalations[$PresetName]) {
-        $fromFmt = & $fmtModels $esc.FromModelIds
-        if ($esc.ToModelIds -ceq '-') {
-            if ($esc.Note -ceq '-') {
-                $out.Add('- `' + $fromFmt + '` -> none')
-            } else {
-                $noteFmt = & $expandTpl $esc.Note
-                $out.Add('- `' + $fromFmt + '` -> none (' + $noteFmt + ')')
-            }
-        } elseif ($esc.Note -ceq '-') {
-            $toFmt = & $fmtModels $esc.ToModelIds
-            $out.Add('- `' + $fromFmt + '` -> `' + $toFmt + '`')
-        } else {
-            $toFmt = & $fmtModels $esc.ToModelIds
-            $noteFmt = & $expandTpl $esc.Note
-            $out.Add('- `' + $fromFmt + '` -> `' + $toFmt + '` (' + $noteFmt + ')')
-        }
-    }
-    $out.Add('')
-    $out.Add('## Cross-Vendor External Audit Backend')
-    $out.Add('')
-    $out.Add('- **Implementation Vendor**: ' + $preset.ImplVendor)
-    if ($audit.Tier1ModelIds -ceq $audit.Tier2ModelIds) {
-        $t2Fmt = & $fmtAuditModels $audit.Tier2ModelIds
-        $out.Add('- **External Audit Model(s)**: Tier 1 (budget) / Tier 2 (final-gate): ' + $t2Fmt)
-    } else {
-        $t1Fmt = & $fmtAuditModels $audit.Tier1ModelIds
-        $t2Fmt = & $fmtAuditModels $audit.Tier2ModelIds
-        $out.Add('- **External Audit Model(s)**: Tier 1 (budget): ' + $t1Fmt + ' / Tier 2 (final-gate): ' + $t2Fmt)
-    }
-    $out.Add('')
-    $out.Add('## Referenced Models (Catalog Metadata)')
-    $out.Add('')
-    $out.Add('| Model | Vendor | Band | Reasoning Effort | List Price (USD / 1M in/out) |')
-    $out.Add('| --- | --- | --- | --- | --- |')
-    foreach ($mid in $cat.ModelOrder) {
-        if ($used.ContainsKey($mid) -and $used[$mid]) {
-            $m = $cat.Models[$mid]
-            $out.Add('| `' + $m.DisplayName + '` | ' + $m.VendorLabel + ' | `' + $m.Band + '` | `' + $m.ReasoningEffort + '` | `$' + $m.InputUsdPer1M + ' / $' + $m.OutputUsdPer1M + '` |')
-        }
-    }
-
-    $content = ($out -join "`n") + "`n"
-    $parent = Split-Path -Parent $OutputPath
-    if ($parent -and (-not (Test-Path -LiteralPath $parent))) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
-    }
-    $tmpDir = if ($parent) { $parent } else { '.' }
-    $tmpPath = Join-Path $tmpDir ('.model-map.tmp.' + $PID + '.' + [guid]::NewGuid().ToString('N'))
-    try {
-        [System.IO.File]::WriteAllText($tmpPath, $content, (New-Object System.Text.UTF8Encoding $false))
-        [System.IO.File]::Move($tmpPath, $OutputPath, $true)
-    } catch {
-        if (Test-Path -LiteralPath $tmpPath -PathType Leaf) {
-            Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
-        }
-        throw
-    }
-}
-
-function Get-AvailablePresetNames {
-    param(
-        [Parameter(Mandatory)][string]$GenericDir,
-        [string[]]$ExtraDirs = @()
-    )
-    $names = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
-    [void]$names.Add('host-default')
-    $catalogPath = Get-ModelCatalogPath -GenericDir $GenericDir
-    $catalogNames = Get-CatalogPresetNames -CatalogPath $catalogPath
-    foreach ($cn in $catalogNames) {
-        if ($cn -cmatch '\A[A-Za-z0-9][A-Za-z0-9_-]*\z') {
-            [void]$names.Add($cn)
-        }
-    }
-    foreach ($root in @($ExtraDirs)) {
-        if (-not $root) { continue }
-        $presetsDir = Join-Path $root 'presets'
-        if (-not (Test-Path -LiteralPath $presetsDir -PathType Container)) { continue }
-        foreach ($item in (Get-ChildItem -LiteralPath $presetsDir -Force)) {
-            if ($item.Name.StartsWith('.')) { continue }
-            if (-not $item.Name.EndsWith('.md', [System.StringComparison]::OrdinalIgnoreCase)) { continue }
-            if (-not (Test-EffectiveRegularFile $item.FullName)) { continue }
-            $baseName = $item.Name.Substring(0, $item.Name.Length - 3)
-            if ($baseName -cmatch '\A[A-Za-z0-9][A-Za-z0-9_-]*\z') {
-                [void]$names.Add($baseName)
-            }
-        }
-    }
-    $arr = [string[]]@($names)
-    [System.Array]::Sort($arr, [System.StringComparer]::Ordinal)
-    return ,$arr
-}
-
 function Invoke-MaterializeGeneratedRules {
     param(
         [Parameter(Mandatory)][string]$AgentTrunkHome,
-        [Parameter(Mandatory)][string]$GenericDir,
-        [AllowEmptyString()][string]$PresetName = 'host-default',
-        [AllowEmptyString()][string]$PresetPath = '',
-        [string]$PresetSource = '',
-        [string]$PresetKind = '',
         [string]$ResponseLang = 'auto'
     )
     $ResponseLang = Resolve-ResponseLang -RawLang $ResponseLang
     $generatedRulesDir = [System.IO.Path]::Combine($AgentTrunkHome, 'generated', 'rules')
     $legacyPresetFile = Join-Path $generatedRulesDir 'model-preset.md'
-    $modelMapFile = Join-Path $AgentTrunkHome 'model-map.md'
+    $legacyModelMapFile = Join-Path $AgentTrunkHome 'model-map.md'
     $generatedLangFile = Join-Path $generatedRulesDir 'response-language.md'
 
-    # Always remove legacy always-on generated/rules/model-preset.md artifact.
-    if ($null -ne (Get-EntryAttributes $legacyPresetFile)) {
-        Remove-Item -LiteralPath $legacyPresetFile -Force -ErrorAction SilentlyContinue
-    }
-
-    $effectivePresetKind = if (-not [string]::IsNullOrWhiteSpace($PresetKind)) {
-        $PresetKind
-    } elseif ([string]::IsNullOrWhiteSpace($PresetName) -or ($PresetName -ceq 'host-default')) {
-        'none'
-    } elseif ((-not [string]::IsNullOrWhiteSpace($PresetPath)) -and ([System.IO.Path]::GetFileName($PresetPath) -ieq 'catalog.tsv')) {
-        'catalog'
-    } else {
-        'file'
-    }
-
-    $effectivePresetSource = $PresetSource
-    $modelMapOutPath = ''
-    if (($effectivePresetKind -ceq 'none') -or ($PresetName -ceq 'host-default')) {
-        if ($null -ne (Get-EntryAttributes $modelMapFile)) {
-            Remove-Item -LiteralPath $modelMapFile -Force -ErrorAction SilentlyContinue
+    # Always remove legacy preset/model-map artifacts from v0.2 installs.
+    foreach ($legacyPath in @($legacyPresetFile, $legacyModelMapFile)) {
+        if ($null -ne (Get-EntryAttributes $legacyPath)) {
+            Remove-Item -LiteralPath $legacyPath -Force -ErrorAction SilentlyContinue
         }
-        $effectivePresetSource = 'host-default'
-        $modelMapOutPath = ''
-    } elseif ($effectivePresetKind -ceq 'catalog') {
-        if ([string]::IsNullOrWhiteSpace($PresetPath) -or (-not (Test-EffectiveRegularFile $PresetPath))) {
-            throw "Resolved model catalog not found: $PresetPath"
-        }
-        Render-CatalogPresetMarkdown `
-            -CatalogPath $PresetPath `
-            -PresetName $PresetName `
-            -OutputPath $modelMapFile
-        $modelMapOutPath = $modelMapFile
-        $effectivePresetSource = 'built-in'
-    } else {
-        if ([string]::IsNullOrWhiteSpace($PresetPath) -or (-not (Test-EffectiveRegularFile $PresetPath))) {
-            throw "Resolved preset file not found: $PresetPath"
-        }
-        if (-not (Test-Path -LiteralPath $AgentTrunkHome -PathType Container)) {
-            New-Item -ItemType Directory -Path $AgentTrunkHome -Force | Out-Null
-        }
-        $tmpMap = Join-Path $AgentTrunkHome ('.model-map.tmp.' + $PID + '.' + [guid]::NewGuid().ToString('N'))
-        try {
-            $ovBytes = [System.IO.File]::ReadAllBytes($PresetPath)
-            [System.IO.File]::WriteAllBytes($tmpMap, $ovBytes)
-            [System.IO.File]::Move($tmpMap, $modelMapFile, $true)
-        } catch {
-            if (Test-Path -LiteralPath $tmpMap -PathType Leaf) {
-                Remove-Item -LiteralPath $tmpMap -Force -ErrorAction SilentlyContinue
-            }
-            throw
-        }
-        $modelMapOutPath = $modelMapFile
-        $effectivePresetSource = 'overlay'
     }
 
     $langRulePath = ''
@@ -2009,8 +1513,6 @@ function Invoke-MaterializeGeneratedRules {
     }
 
     return [pscustomobject]@{
-        PresetPath        = $modelMapOutPath
-        PresetSource      = $effectivePresetSource
         LangRulePath      = $langRulePath
         GeneratedRulesDir = $generatedRulesDir
     }
@@ -2297,121 +1799,6 @@ function Sync-OverlayManagedRulesFile {
     }
 
     Sync-ManagedRulesFile -DestPath $DestPath -RuleFiles ([string[]]$ordered.ToArray()) -Timestamp $Timestamp
-}
-
-function Find-PresetFilePath {
-    param(
-        [Parameter(Mandatory)][string]$GenericDir,
-        [string[]]$ExtraDirs = @(),
-        [Parameter(Mandatory)][string]$PresetName
-    )
-    if ($PresetName -ceq 'host-default') {
-        return [pscustomobject]@{
-            Path   = ''
-            Source = 'host-default'
-            Kind   = 'none'
-        }
-    }
-    $resolvedPath = ''
-    $source = ''
-    $kind = ''
-    $catalogPath = Get-ModelCatalogPath -GenericDir $GenericDir
-    if (Test-CatalogPreset -CatalogPath $catalogPath -PresetName $PresetName) {
-        $resolvedPath = $catalogPath
-        $source = 'built-in'
-        $kind = 'catalog'
-    }
-    foreach ($extra in @($ExtraDirs)) {
-        if (-not $extra) { continue }
-        $extraCandidate = Join-Path (Join-Path $extra 'presets') "$PresetName.md"
-        if (Test-EffectiveRegularFile $extraCandidate) {
-            $resolvedPath = $extraCandidate
-            $source = 'overlay'
-            $kind = 'file'
-        }
-    }
-    return [pscustomobject]@{
-        Path   = $resolvedPath
-        Source = $source
-        Kind   = $kind
-    }
-}
-
-function Resolve-PresetFile {
-    param(
-        [Parameter(Mandatory)][string]$GenericDir,
-        [string[]]$ExtraDirs = @(),
-        [AllowEmptyString()][string]$PresetName = '',
-        [bool]$PresetExplicit = $false,
-        [bool]$RequirePreset = $false,
-        [AllowEmptyString()][string]$SavedPreset = '',
-        [AllowEmptyString()][string]$SavedPresetSource = ''
-    )
-    if ((-not $RequirePreset) -and (-not $PresetExplicit)) {
-        return [pscustomobject]@{
-            Name   = ''
-            Path   = ''
-            Source = ''
-            Kind   = ''
-        }
-    }
-
-    $fromSavedManifest = $false
-    $activePreset = ''
-    if ($PresetExplicit) {
-        $activePreset = $PresetName
-    } elseif (-not [string]::IsNullOrEmpty($PresetName)) {
-        $activePreset = $PresetName
-    } elseif (-not [string]::IsNullOrEmpty($env:AGENT_TRUNK_PRESET)) {
-        $activePreset = $env:AGENT_TRUNK_PRESET
-    } elseif (-not [string]::IsNullOrEmpty($SavedPreset)) {
-        if (Test-ValidPresetName -Name $SavedPreset) {
-            $activePreset = $SavedPreset
-            $fromSavedManifest = $true
-        } else {
-            [Console]::Error.WriteLine(($CommonMessages.WarnSavedPresetFallback -f $SavedPreset))
-            $activePreset = 'host-default'
-        }
-    } else {
-        $activePreset = 'host-default'
-    }
-
-    Assert-ValidPresetName -Name $activePreset
-
-    if ($fromSavedManifest -and ($SavedPresetSource -ceq 'custom override')) {
-        [Console]::Error.WriteLine(($CommonMessages.WarnLegacyCustomOverride -f $activePreset))
-    }
-
-    $lookup = Find-PresetFilePath -GenericDir $GenericDir -ExtraDirs $ExtraDirs -PresetName $activePreset
-    $resolvedPath = $lookup.Path
-    $source = $lookup.Source
-    $kind = $lookup.Kind
-
-    if (($kind -cne 'none') -and (-not $resolvedPath) -and $fromSavedManifest) {
-        [Console]::Error.WriteLine(($CommonMessages.WarnSavedPresetFallback -f $activePreset))
-        $activePreset = 'host-default'
-        $fromSavedManifest = $false
-        $lookup = Find-PresetFilePath -GenericDir $GenericDir -ExtraDirs $ExtraDirs -PresetName $activePreset
-        $resolvedPath = $lookup.Path
-        $source = $lookup.Source
-        $kind = $lookup.Kind
-    }
-
-    if (($RequirePreset -or $PresetExplicit) -and ($kind -cne 'none') -and (-not $resolvedPath)) {
-        $available = Get-AvailablePresetNames -GenericDir $GenericDir -ExtraDirs $ExtraDirs
-        $errMsg = $CommonMessages.ErrPresetNotFound + $activePreset
-        if ($available.Count -gt 0) {
-            $errMsg += "`n" + $CommonMessages.ErrAvailablePresets + ($available -join ', ')
-        }
-        throw $errMsg
-    }
-
-    return [pscustomobject]@{
-        Name   = $activePreset
-        Path   = $resolvedPath
-        Source = $source
-        Kind   = $kind
-    }
 }
 
 function Write-ResponseLanguageRule {
@@ -3183,104 +2570,15 @@ function Read-ReleaseAsset {
     }
 }
 
-function Get-SwarmPresetTableRows {
-    param(
-        [Parameter(Mandatory)][string]$PresetFilePath
-    )
-    $rows = New-Object System.Collections.Generic.List[object]
-    if (-not (Test-Path -LiteralPath $PresetFilePath -PathType Leaf)) {
-        return ,($rows.ToArray())
-    }
-    $raw = [System.IO.File]::ReadAllText($PresetFilePath, [System.Text.Encoding]::UTF8)
-    $lines = (($raw -replace "`r`n", "`n") -replace "`r", "`n").Split("`n")
-    $cleanCell = {
-        param([string]$s)
-        $t = (($s -replace '\*\*', '') -replace '`', '') -replace '<br\s*/?>', '; '
-        $t = $t -replace '[\u2013\u2014]', '-'
-        return ($t -replace '\s+', ' ').Trim()
-    }
-    $state = 0
-    $roleIdx = -1
-    $modelIdx = -1
-    $bandIdx = -1
-    $tierIdx = -1
-    foreach ($line in $lines) {
-        if ($state -eq 0) {
-            if ($line -match '^\s*\|(.*)\|\s*$') {
-                $cells = @($Matches[1].Split('|'))
-                $rIdx = -1
-                $mIdx = -1
-                $bIdx = -1
-                $tIdx = -1
-                for ($ci = 0; $ci -lt $cells.Count; $ci++) {
-                    $hdr = & $cleanCell $cells[$ci]
-                    if ($rIdx -lt 0 -and $hdr -ieq 'Role') { $rIdx = $ci }
-                    if ($mIdx -lt 0 -and $hdr.IndexOf('Default Model', [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { $mIdx = $ci }
-                    if ($bIdx -lt 0 -and $hdr -ieq 'Band') { $bIdx = $ci }
-                    if ($tIdx -lt 0 -and
-                        $hdr.IndexOf('Subagent', [System.StringComparison]::OrdinalIgnoreCase) -ge 0 -and
-                        $hdr.IndexOf('Tier', [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { $tIdx = $ci }
-                }
-                if ($rIdx -ge 0 -and $mIdx -ge 0 -and $rIdx -ne $mIdx) {
-                    $roleIdx = $rIdx
-                    $modelIdx = $mIdx
-                    $bandIdx = $bIdx
-                    $tierIdx = $tIdx
-                    $state = 1
-                }
-            }
-            continue
-        }
-        if ($state -eq 1) {
-            if ($line -match '^\s*\|[\s:\|\-]+$') {
-                $state = 2
-            } else {
-                $state = 0
-                $roleIdx = -1
-                $modelIdx = -1
-                $bandIdx = -1
-                $tierIdx = -1
-            }
-            continue
-        }
-        if ($state -eq 2) {
-            if ($line -notmatch '^\s*\|(.*)\|\s*$') {
-                break
-            }
-            $cells = @($Matches[1].Split('|'))
-            if ($cells.Count -gt [Math]::Max($roleIdx, $modelIdx)) {
-                $role = & $cleanCell $cells[$roleIdx]
-                $model = & $cleanCell $cells[$modelIdx]
-                $band = if ($bandIdx -ge 0 -and $cells.Count -gt $bandIdx) { & $cleanCell $cells[$bandIdx] } else { '-' }
-                $tier = if ($tierIdx -ge 0 -and $cells.Count -gt $tierIdx) { & $cleanCell $cells[$tierIdx] } else { '-' }
-                if ([string]::IsNullOrEmpty($band)) { $band = '-' }
-                if ([string]::IsNullOrEmpty($tier)) { $tier = '-' }
-                if ($role) {
-                    $rows.Add([pscustomobject]@{
-                        Role  = $role
-                        Model = $model
-                        Band  = $band
-                        Tier  = $tier
-                    })
-                }
-            }
-        }
-    }
-    return ,($rows.ToArray())
-}
-
 function Show-ConsoleDashboard {
     param(
         [Parameter(Mandatory)][string[]]$SelectedTargets,
         [string]$CommonHome = '',
-        [string]$BudgetProfile = 'economy',
+        [AllowEmptyString()][string]$AuditModel = '',
         [int]$BacklogThreshold = 3,
         [string]$BacklogAutoTrigger = 'notify',
-        [string]$PresetName = '',
-        [string]$PresetSource = '',
         [string]$ResponseLang = 'auto',
         [string[]]$ExtraDirs = @(),
-        [string]$DeployedPresetPath = '',
         [string]$GitHookStatus = '',
         [object[]]$DeploySummaryRows = @()
     )
@@ -3292,25 +2590,17 @@ function Show-ConsoleDashboard {
     } else {
         Join-Path $homeDirResolved '.agent-trunk'
     }
-    $shortHome = Format-ShortPath -Path $homeText -HomeDir $homeDirResolved
-    $budgetText = if (-not [string]::IsNullOrWhiteSpace($BudgetProfile)) { $BudgetProfile } else { 'economy' }
     $triggerText = if (-not [string]::IsNullOrWhiteSpace($BacklogAutoTrigger)) { $BacklogAutoTrigger } else { 'notify' }
     $backlogHookText = "threshold=$BacklogThreshold, trigger=$triggerText"
-    $activePreset = if (-not [string]::IsNullOrWhiteSpace($PresetName)) { $PresetName } else { 'host-default' }
+    $auditModelText = if (-not [string]::IsNullOrWhiteSpace($AuditModel)) {
+        $AuditModel
+    } else {
+        'host-auto (cross-vendor preferred)'
+    }
     $trunkRulesText = if ($hasManagedRules) {
         'model-agnostic (principles, model-routing, roots)'
     } else {
         "manual ($targetText only)"
-    }
-    $presetText = if ($hasManagedRules) {
-        if ($activePreset -ceq 'host-default') {
-            'host-default (use host-selected model)'
-        } else {
-            $srcLabel = if (-not [string]::IsNullOrWhiteSpace($PresetSource)) { $PresetSource } else { 'built-in' }
-            "$activePreset ($srcLabel -> $shortHome/model-map.md)"
-        }
-    } else {
-        "N/A ($targetText only)"
     }
     $langText = if ($hasManagedRules) {
         if ($ResponseLang -in @('en', 'ja')) {
@@ -3329,8 +2619,7 @@ function Show-ConsoleDashboard {
     $summaryList.Add([pscustomobject]@{ Cells = [string[]]@('Target', $targetText) })
     $summaryList.Add([pscustomobject]@{ Cells = [string[]]@('Trunk Rules', $trunkRulesText) })
     $summaryList.Add([pscustomobject]@{ Cells = [string[]]@('Response Language', $langText) })
-    $summaryList.Add([pscustomobject]@{ Cells = [string[]]@('Budget Profile', $budgetText) })
-    $summaryList.Add([pscustomobject]@{ Cells = [string[]]@('Model Map', $presetText) })
+    $summaryList.Add([pscustomobject]@{ Cells = [string[]]@('Audit Model', $auditModelText) })
     $summaryList.Add([pscustomobject]@{ Cells = [string[]]@('Backlog Hook', $backlogHookText) })
     $summaryList.Add([pscustomobject]@{ Cells = [string[]]@('Extra Overlay', $extraText) })
     if (-not [string]::IsNullOrWhiteSpace($effectiveGitStatus)) {
@@ -3359,30 +2648,6 @@ function Show-ConsoleDashboard {
             -Headers @('Target', 'Rules', 'Skills', 'Hooks / Extras') `
             -Rows ([object[]]$deployList.ToArray()) `
             -ShowHeaderInRich $true
-    }
-
-    if ($hasManagedRules -and ($activePreset -cne 'host-default')) {
-        $effectiveMapPath = if (-not [string]::IsNullOrWhiteSpace($DeployedPresetPath)) {
-            $DeployedPresetPath
-        } else {
-            Join-Path $homeText 'model-map.md'
-        }
-        if (-not [string]::IsNullOrWhiteSpace($effectiveMapPath)) {
-            $rows = Get-SwarmPresetTableRows -PresetFilePath $effectiveMapPath
-            if ($rows.Count -gt 0) {
-                $roleTableRows = New-Object System.Collections.Generic.List[object]
-                foreach ($r in $rows) {
-                    $roleTableRows.Add([pscustomobject]@{ Cells = [string[]]@($r.Role, $r.Model, $r.Band, $r.Tier) })
-                }
-                $presetTitle = "On-Demand Model Map ($activePreset - Landscaper / Heavy Harness)"
-                Write-Host ''
-                Write-UiBoxTable `
-                    -Title $presetTitle `
-                    -Headers @('Role', 'Default Model', 'Band', 'Subagent Tier') `
-                    -Rows ([object[]]$roleTableRows.ToArray()) `
-                    -ShowHeaderInRich $true
-            }
-        }
     }
 }
 
@@ -3719,7 +2984,7 @@ function Install-TargetOverlay {
     Prepare-OverlayDir -Dest $skillsDir -IsManaged $isManaged -Timestamp $Timestamp
 
     $extraRuleEntries = New-Object System.Collections.Generic.List[hashtable]
-    if (($spec.RulesMode -ceq 'dir') -and $spec.SupportsPresets) {
+    if (($spec.RulesMode -ceq 'dir') -and $spec.SupportsManagedRules) {
         if ((-not [string]::IsNullOrWhiteSpace($LangRulePath)) -and (Test-EffectiveRegularFile $LangRulePath)) {
             $extraRuleEntries.Add(@{
                 Name  = 'response-language.md'

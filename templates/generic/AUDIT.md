@@ -41,7 +41,7 @@ Start from the provided `git diff --stat`, changed file list, `git diff`, and un
 
 1. **Mandatory Invariant — Sealed Independent Verdict (Zero Mid-Run Human Waiting)**: Submit a standalone verdict from a fresh, non-forked session isolated from implementation context and any host `/swarm` shared message board, relying solely on the diff, Execution Proof, and surrounding repository code.
    - **Backend Resolution (No Grey-Area CLI Piping or Manual Copy-Paste Waiting)**:
-     - **Cross-Vendor Sealed (Auto-Preferred)**: Auto-select a distinct-vendor model via native multi-vendor subagents, ACP, or optional `~/.agent-trunk/model-map.md` whenever available.
+     - **Cross-Vendor Sealed (Auto-Preferred)**: Auto-select a distinct-vendor model via native multi-vendor subagents, ACP, or optional `auditModel` in `~/.agent-trunk/config.json` whenever available.
      - **Same-Vendor Sealed (Auto-Completion Fallback)**: On single-vendor or cloud hosts without seamless cross-vendor connectivity, auto-complete in a fresh, non-forked same-vendor session (Tier 1: `light` / `flash` abstract tier; Tier 2: `inherit` / `heavy`) and record `Sealed Backend` in the Judge Report.
    - **Read Prohibition**: Never read `~/.agent-trunk/state/`, shared swarm message boards, or internal scratch logs.
 2. **Fresh Session Isolation on Re-Audit**: Always start a brand-new, non-forked session for R2+ re-audits.

@@ -2,7 +2,7 @@
 # Target-specific BATS verification suite for Antigravity (<= 350 lines).
 # Scope: Antigravity layout/skip flags, hooks.json merge/JSONC, registered PreToolUse
 # execution smoke, and --also-link-skills protection/validation.
-# Shared core contracts (presets, --lang, PTY, multi-target, Cloud VM) live in core.bats.
+# Shared core contracts (--audit-model, --lang, PTY, multi-target, Cloud VM) live in core.bats.
 
 setup() {
   load 'lib/test_helpers'
@@ -31,11 +31,11 @@ teardown() {
   [ -f "$TEST_HOME/.agent-trunk/config.json" ]
   assert_json_file "$TEST_HOME/.gemini/config/.agent-trunk-manifest.json" '
 assert d["mode"] == "overlay" and "principles.md" in d["rules"] and "model-preset.md" not in d["rules"] and "lamp" in d["skills"]
-for k in ("preset", "presetSource", "lang", "budgetProfile", "extraDirs", "baseGenericDir"):
+for k in ("preset", "presetSource", "lang", "auditModel", "budgetProfile", "extraDirs", "baseGenericDir"):
     assert k not in d, f"unexpected cross-target key {k} in target manifest"
 '
   assert_json_file "$TEST_HOME/.agent-trunk/config.json" \
-    'assert d["schemaVersion"] == 1 and d["preset"] == "host-default" and d["presetSource"] == "host-default" and d["lang"] == "auto" and d["budgetProfile"] == "economy"'
+    'assert d["schemaVersion"] == 1 and d["lang"] == "auto" and d["auditModel"] == "" and "preset" not in d and "budgetProfile" not in d'
   [ -f "$TEST_HOME/.gemini/config/hooks.json" ]
 
   assert_json_file "$TEST_HOME/.gemini/config/hooks.json" '

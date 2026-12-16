@@ -9,15 +9,15 @@
          existing user CLAUDE.md .bak preservation, broken-marker fail-closed, and idempotent re-run.
       2. Install-ClaudeHooks in-process settings.json PreToolUse (Bash) + Stop merge, dedup, .bak, and JSONC safety.
       3. Registered templates/claude/hooks/{guard-shell.ps1,stop-backlog.ps1} execution smoke.
-      4. -SkipShellGuard keeps Stop hook wired while omitting PreToolUse, and -Preset / -Lang wiring.
+      4. -SkipShellGuard keeps Stop hook wired while omitting PreToolUse, and -AuditModel / -Lang wiring.
 #>
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 BeforeAll {
-    $script:PrevAgentTrunkPreset = $env:AGENT_TRUNK_PRESET
-    Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
+    $script:PrevAgentTrunkAuditModel = $env:AGENT_TRUNK_AUDIT_MODEL
+    Remove-Item Env:AGENT_TRUNK_AUDIT_MODEL -ErrorAction SilentlyContinue
 
     $script:HelpersPath = [System.IO.Path]::Combine($PSScriptRoot, 'lib', 'test_helpers.ps1')
     . $script:HelpersPath
@@ -41,10 +41,10 @@ BeforeAll {
 }
 
 AfterAll {
-    if ($null -eq $script:PrevAgentTrunkPreset) {
-        Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
+    if ($null -eq $script:PrevAgentTrunkAuditModel) {
+        Remove-Item Env:AGENT_TRUNK_AUDIT_MODEL -ErrorAction SilentlyContinue
     } else {
-        $env:AGENT_TRUNK_PRESET = $script:PrevAgentTrunkPreset
+        $env:AGENT_TRUNK_AUDIT_MODEL = $script:PrevAgentTrunkAuditModel
     }
     if ($script:TmpRoot -and (Test-Path -LiteralPath $script:TmpRoot)) {
         Remove-ReparsePointsRecursive $script:TmpRoot
@@ -163,7 +163,7 @@ Describe 'Claude Code target wiring' {
 
     It 'CL-04: -SkipShellGuard omits PreToolUse while keeping Stop backlog hook wired' {
         $skHome = Join-Path $script:TmpRoot 'cl-skip'
-        $skEnv = New-IsolatedEnv -HomeDir $skHome -GitCfg (Join-Path $script:TmpRoot 'cl-skip-git') -Overrides @{ AGENT_TRUNK_PRESET = '' }
+        $skEnv = New-IsolatedEnv -HomeDir $skHome -GitCfg (Join-Path $script:TmpRoot 'cl-skip-git') -Overrides @{ AGENT_TRUNK_AUDIT_MODEL = '' }
         $rSk = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'claude', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard') -EnvMap $skEnv
         $rSk.ExitCode | Should -Be 0 -Because "stderr=$($rSk.Stderr)"
 

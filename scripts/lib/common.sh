@@ -202,10 +202,10 @@ ui_confirm() {
 }
 
 ui_banner() {
-  local home_path="$1" budget="$2" threshold="$3" trigger="$4"
+  local home_path="$1" threshold="$2" trigger="$3"
   local subtitle="Model-agnostic rules, skills & guards across IDEs"
   local line1_ascii="agent-trunk  -  ${subtitle}"
-  local line2="Home: ${home_path}  |  Budget: ${budget}  |  Backlog: >=${threshold} (${trigger})"
+  local line2="Home: ${home_path}  |  Backlog: >=${threshold} (${trigger})"
   local l1_len="${#line1_ascii}" l2_len="${#line2}"
   local inner_w=70
   if [ $((l1_len + 4)) -gt "$inner_w" ]; then inner_w=$((l1_len + 4)); fi
@@ -661,7 +661,7 @@ load_target_spec() {
   TARGET_SPEC_SKILLS_REL_DIR=""
   TARGET_SPEC_RULES_MODE=""
   TARGET_SPEC_RULES_REL_PATH=""
-  TARGET_SPEC_SUPPORTS_PRESETS="0"
+  TARGET_SPEC_SUPPORTS_MANAGED_RULES="0"
   TARGET_SPEC_SUPPORTS_ALSO_SKILLS="0"
   TARGET_SPEC_TEMPLATE_DIR=""
   TARGET_SPEC_POST_HOOK=""
@@ -680,7 +680,7 @@ load_target_spec() {
     TARGET_SPEC_SKILLS_REL_DIR \
     TARGET_SPEC_RULES_MODE \
     _rpath \
-    TARGET_SPEC_SUPPORTS_PRESETS \
+    TARGET_SPEC_SUPPORTS_MANAGED_RULES \
     TARGET_SPEC_SUPPORTS_ALSO_SKILLS \
     _tdir \
     _phook <<< "$matched"
@@ -699,7 +699,7 @@ target_supports_managed_rules() {
   [ -n "$want" ] || return 1
   local rc=0
   load_target_spec "$want" || rc=$?
-  [ "$rc" -eq 0 ] && [ "$TARGET_SPEC_SUPPORTS_PRESETS" = "1" ]
+  [ "$rc" -eq 0 ] && [ "$TARGET_SPEC_SUPPORTS_MANAGED_RULES" = "1" ]
 }
 
 any_selected_target_supports_managed_rules() {
@@ -969,7 +969,7 @@ resolve_extra_dirs() {
     abs_dir="$(cd "$expanded_dir" && pwd -P)"
     case "$abs_dir" in
       "$REPO_ROOT"|\
-      "$GENERIC_DIR"|"$GENERIC_DIR/rules"|"$GENERIC_DIR/skills"|"$GENERIC_DIR/presets")
+      "$GENERIC_DIR"|"$GENERIC_DIR/rules"|"$GENERIC_DIR/skills")
         ui_err "--extra-dir cannot point to the repository or a managed target directory: $abs_dir"
         exit 1
         ;;
@@ -994,7 +994,7 @@ resolve_extra_dirs() {
 
     local has_relevant=0
     if any_selected_target_supports_managed_rules; then
-      if [ -d "$abs_dir/rules" ] || [ -d "$abs_dir/skills" ] || [ -d "$abs_dir/presets" ]; then
+      if [ -d "$abs_dir/rules" ] || [ -d "$abs_dir/skills" ]; then
         has_relevant=1
       fi
     elif [ -d "$abs_dir/skills" ]; then
@@ -1002,7 +1002,7 @@ resolve_extra_dirs() {
     fi
     if [ "$has_relevant" -eq 0 ]; then
       if any_selected_target_supports_managed_rules && [ "${#SELECTED_TARGETS[@]}" -eq 1 ]; then
-        ui_warn "no rules/, skills/, or presets/ directory found in --extra-dir: $abs_dir"
+        ui_warn "no rules/ or skills/ directory found in --extra-dir: $abs_dir"
       elif ! any_selected_target_supports_managed_rules; then
         ui_warn "no skills/ directory found in --extra-dir: $abs_dir"
       else
@@ -1048,7 +1048,7 @@ resolve_also_skills_dir() {
   fi
 
   case "$norm_also" in
-    "$GENERIC_DIR"|"$GENERIC_DIR/skills"|"$GENERIC_DIR/rules"|"$GENERIC_DIR/presets")
+    "$GENERIC_DIR"|"$GENERIC_DIR/skills"|"$GENERIC_DIR/rules")
       ui_err "--also-link-skills cannot point to the repository or a standard config directory: $norm_also"
       exit 1
       ;;
@@ -1066,7 +1066,7 @@ resolve_also_skills_dir() {
     local _ex
     for _ex in "${RESOLVED_EXTRA_DIRS[@]}"; do
       case "$norm_also" in
-        "$_ex"|"$_ex/skills"|"$_ex/rules"|"$_ex/presets")
+        "$_ex"|"$_ex/skills"|"$_ex/rules")
           ui_err "--also-link-skills cannot point inside --extra-dir: $norm_also"
           exit 1
           ;;
@@ -1287,10 +1287,8 @@ load_trunk_config() {
   SAVED_CONFIG_BASE_REPO=""
   SAVED_CONFIG_BASE_GENERIC_DIR=""
   SAVED_CONFIG_EXTRA_DIRS=()
-  SAVED_CONFIG_PRESET=""
-  SAVED_CONFIG_PRESET_SOURCE=""
   SAVED_CONFIG_LANG=""
-  SAVED_CONFIG_BUDGET_PROFILE=""
+  SAVED_CONFIG_AUDIT_MODEL=""
   SAVED_CONFIG_BACKLOG_THRESHOLD=""
   SAVED_CONFIG_BACKLOG_AUTO_TRIGGER=""
 
@@ -1311,10 +1309,8 @@ load_trunk_config() {
   SAVED_CONFIG_EXISTS=1
   SAVED_CONFIG_BASE_REPO="$(read_manifest_field "$config_json" "baseRepo")"
   SAVED_CONFIG_BASE_GENERIC_DIR="$(read_manifest_field "$config_json" "baseGenericDir")"
-  SAVED_CONFIG_PRESET="$(read_manifest_field "$config_json" "preset")"
-  SAVED_CONFIG_PRESET_SOURCE="$(read_manifest_field "$config_json" "presetSource")"
   SAVED_CONFIG_LANG="$(read_manifest_field "$config_json" "lang")"
-  SAVED_CONFIG_BUDGET_PROFILE="$(read_manifest_field "$config_json" "budgetProfile")"
+  SAVED_CONFIG_AUDIT_MODEL="$(read_manifest_field "$config_json" "auditModel")"
   SAVED_CONFIG_BACKLOG_THRESHOLD="$(read_manifest_field "$config_json" "backlogThreshold")"
   SAVED_CONFIG_BACKLOG_AUTO_TRIGGER="$(read_manifest_field "$config_json" "backlogAutoTrigger")"
 
@@ -1328,13 +1324,11 @@ save_trunk_config() {
   local trunk_home="$1"
   local base_repo="$2"
   local base_generic_dir="$3"
-  local preset_val="$4"
-  local preset_source_val="$5"
-  local lang_val="$6"
-  local budget_profile_val="$7"
-  local backlog_threshold_val="$8"
-  local backlog_auto_trigger_val="$9"
-  shift 9
+  local lang_val="$4"
+  local audit_model_val="$5"
+  local backlog_threshold_val="$6"
+  local backlog_auto_trigger_val="$7"
+  shift 7
 
   mkdir -p "$trunk_home" "$trunk_home/state"
   local config_json="$trunk_home/config.json"
@@ -1355,14 +1349,12 @@ import json, sys
     out_path,
     base_repo,
     base_generic,
-    preset,
-    preset_source,
     lang,
-    budget_profile,
+    audit_model,
     backlog_threshold,
     backlog_auto_trigger,
     extras_path,
-) = sys.argv[1:11]
+) = sys.argv[1:9]
 with open(extras_path, "r", encoding="utf-8") as f:
     extra_dirs = [line.strip() for line in f if line.strip()]
 payload = {
@@ -1370,17 +1362,15 @@ payload = {
     "baseRepo": base_repo,
     "baseGenericDir": base_generic,
     "extraDirs": extra_dirs,
-    "preset": preset,
-    "presetSource": preset_source,
     "lang": lang,
-    "budgetProfile": budget_profile,
+    "auditModel": audit_model,
     "backlogThreshold": int(backlog_threshold),
     "backlogAutoTrigger": backlog_auto_trigger,
 }
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(payload, f, indent=2, ensure_ascii=False)
     f.write("\n")
-' "$tmp_cfg" "$base_repo" "$base_generic_dir" "$preset_val" "$preset_source_val" "$lang_val" "$budget_profile_val" "$backlog_threshold_val" "$backlog_auto_trigger_val" "$extras_file"
+' "$tmp_cfg" "$base_repo" "$base_generic_dir" "$lang_val" "$audit_model_val" "$backlog_threshold_val" "$backlog_auto_trigger_val" "$extras_file"
   elif command -v node >/dev/null 2>&1; then
     node -e '
 const fs = require("fs");
@@ -1388,10 +1378,8 @@ const [
   outPath,
   baseRepo,
   baseGenericDir,
-  preset,
-  presetSource,
   lang,
-  budgetProfile,
+  auditModel,
   backlogThreshold,
   backlogAutoTrigger,
   extrasPath,
@@ -1402,15 +1390,13 @@ const payload = {
   baseRepo,
   baseGenericDir,
   extraDirs,
-  preset,
-  presetSource,
   lang,
-  budgetProfile,
+  auditModel,
   backlogThreshold: Number(backlogThreshold),
   backlogAutoTrigger,
 };
 fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
-' "$tmp_cfg" "$base_repo" "$base_generic_dir" "$preset_val" "$preset_source_val" "$lang_val" "$budget_profile_val" "$backlog_threshold_val" "$backlog_auto_trigger_val" "$extras_file"
+' "$tmp_cfg" "$base_repo" "$base_generic_dir" "$lang_val" "$audit_model_val" "$backlog_threshold_val" "$backlog_auto_trigger_val" "$extras_file"
   else
     {
       printf '{\n'
@@ -1424,10 +1410,8 @@ fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
       else
         printf '  "extraDirs": [],\n'
       fi
-      printf '  "preset": "%s",\n' "$(json_escape_bash "$preset_val")"
-      printf '  "presetSource": "%s",\n' "$(json_escape_bash "$preset_source_val")"
       printf '  "lang": "%s",\n' "$(json_escape_bash "$lang_val")"
-      printf '  "budgetProfile": "%s",\n' "$(json_escape_bash "$budget_profile_val")"
+      printf '  "auditModel": "%s",\n' "$(json_escape_bash "$audit_model_val")"
       printf '  "backlogThreshold": %d,\n' "$backlog_threshold_val"
       printf '  "backlogAutoTrigger": "%s"\n' "$(json_escape_bash "$backlog_auto_trigger_val")"
       printf '}\n'
@@ -2500,33 +2484,6 @@ resolve_bats_binary() {
   install_bats_from_manifest "$manifest" "$tools_dir"
 }
 
-is_valid_preset_name() {
-  local name="${1-}"
-  [ -n "$name" ] || return 1
-  case "$name" in
-    *$'\n'*|*$'\r'*) return 1 ;;
-  esac
-  printf '%s\n' "$name" | LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*$'
-}
-
-validate_preset_name() {
-  local name="${1-}"
-  if [ -z "$name" ]; then
-    ui_err "preset name is empty (allowed pattern: ^[A-Za-z0-9][A-Za-z0-9_-]*$)."
-    exit 1
-  fi
-  case "$name" in
-    *$'\n'*|*$'\r'*)
-      ui_err "invalid preset name: '$name' (newlines are not allowed)"
-      exit 1
-      ;;
-  esac
-  if ! printf '%s\n' "$name" | LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*$'; then
-    ui_err "invalid preset name: '$name' (allowed pattern: ^[A-Za-z0-9][A-Za-z0-9_-]*$)"
-    exit 1
-  fi
-}
-
 normalize_response_lang() {
   local raw="${1-}"
   case "$raw" in
@@ -2550,47 +2507,64 @@ normalize_response_lang() {
   esac
 }
 
-normalize_budget_profile() {
+normalize_audit_model() {
   local raw="${1-}"
   case "$raw" in
     *$'\n'*|*$'\r'*)
-      ui_err "invalid --budget-profile value: '$raw' (expected: economy, full)"
+      ui_err "invalid --audit-model value: '$raw' (allowed pattern: ^[A-Za-z0-9][A-Za-z0-9._:/@-]*$, max 128 chars, no '..', or 'auto')"
       return 1
       ;;
   esac
   local val="$raw"
   val="${val#"${val%%[![:space:]]*}"}"
   val="${val%"${val##*[![:space:]]}"}"
-  val="$(printf '%s' "$val" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
-  case "$val" in
-    economy|full)
-      printf '%s\n' "$val"
+  if [ -z "$val" ]; then
+    ui_err "invalid --audit-model value: '$raw' (empty value; pass 'auto' to reset to host-auto)"
+    return 1
+  fi
+  local lower
+  lower="$(printf '%s' "$val" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+  case "$lower" in
+    auto|host-default)
+      printf '\n'
+      return 0
       ;;
-    *)
-      ui_err "invalid --budget-profile value: '$raw' (expected: economy, full)"
+  esac
+  if [ "${#val}" -gt 128 ]; then
+    ui_err "invalid --audit-model value: '$raw' (must be <= 128 characters)"
+    return 1
+  fi
+  case "$val" in
+    *".."*)
+      ui_err "invalid --audit-model value: '$raw' (must not contain '..')"
       return 1
       ;;
   esac
+  if ! printf '%s\n' "$val" | LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9._:/@-]*$'; then
+    ui_err "invalid --audit-model value: '$raw' (allowed pattern: ^[A-Za-z0-9][A-Za-z0-9._:/@-]*$, or 'auto')"
+    return 1
+  fi
+  printf '%s\n' "$val"
 }
 
-resolve_budget_profile() {
-  if [ "${BUDGET_PROFILE_SPECIFIED:-0}" -eq 1 ]; then
-    BUDGET_PROFILE="$(normalize_budget_profile "${BUDGET_PROFILE-}")" || exit 1
+resolve_audit_model() {
+  if [ "${AUDIT_MODEL_SPECIFIED:-0}" -eq 1 ]; then
+    AUDIT_MODEL="$(normalize_audit_model "${AUDIT_MODEL-}")" || exit 1
     return 0
   fi
-  if [ -n "${AGENT_TRUNK_BUDGET_PROFILE:-}" ]; then
-    BUDGET_PROFILE="$(normalize_budget_profile "$AGENT_TRUNK_BUDGET_PROFILE")" || exit 1
+  if [ -n "${AGENT_TRUNK_AUDIT_MODEL:-}" ]; then
+    AUDIT_MODEL="$(normalize_audit_model "$AGENT_TRUNK_AUDIT_MODEL")" || exit 1
     return 0
   fi
-  if [ -n "${SAVED_CONFIG_BUDGET_PROFILE:-}" ]; then
-    local saved_bp=""
-    if saved_bp="$(normalize_budget_profile "$SAVED_CONFIG_BUDGET_PROFILE" 2>/dev/null)"; then
-      BUDGET_PROFILE="$saved_bp"
+  if [ -n "${SAVED_CONFIG_AUDIT_MODEL:-}" ]; then
+    local saved_am=""
+    if saved_am="$(normalize_audit_model "$SAVED_CONFIG_AUDIT_MODEL" 2>/dev/null)"; then
+      AUDIT_MODEL="$saved_am"
       return 0
     fi
-    ui_warn "saved budgetProfile '${SAVED_CONFIG_BUDGET_PROFILE}' in config.json is invalid; falling back to 'economy'."
+    ui_warn "saved auditModel '${SAVED_CONFIG_AUDIT_MODEL}' in config.json is invalid; falling back to host-auto."
   fi
-  BUDGET_PROFILE="economy"
+  AUDIT_MODEL=""
 }
 
 normalize_backlog_threshold() {
@@ -2675,437 +2649,6 @@ resolve_backlog_auto_trigger() {
   BACKLOG_AUTO_TRIGGER="notify"
 }
 
-catalog_file_path() {
-  printf '%s\n' "$GENERIC_DIR/presets/catalog.tsv"
-}
-
-list_catalog_presets() {
-  local catalog_path="${1:-$(catalog_file_path)}"
-  [ -f "$catalog_path" ] || return 1
-  awk '
-    {
-      line = $0
-      sub(/\r$/, "", line)
-      if (line ~ /^[[:space:]]*$/ || substr(line, 1, 1) == "#") next
-      n = split(line, f, "\t")
-      if (n >= 2 && f[1] == "PRESET" && f[2] != "") {
-        print f[2]
-      }
-    }
-  ' "$catalog_path"
-}
-
-# Emit tab-separated PRESET metadata for wizard Step 3:
-#   preset_id  kind  label  price_range_usd_1m  summary
-list_catalog_preset_details() {
-  local catalog_path="${1:-$(catalog_file_path)}"
-  [ -f "$catalog_path" ] || return 1
-  awk -F '\t' '
-    {
-      line = $0
-      sub(/\r$/, "", line)
-      if (line ~ /^[[:space:]]*$/ || substr(line, 1, 1) == "#") next
-      n = split(line, f, "\t")
-      if (n >= 8 && f[1] == "PRESET" && f[2] != "") {
-        printf "%s\t%s\t%s\t%s\t%s\n", f[2], f[3], f[5], f[6], f[8]
-      }
-    }
-  ' "$catalog_path"
-}
-
-catalog_has_preset() {
-  local preset_name="${1-}"
-  local catalog_path="${2:-$(catalog_file_path)}"
-  [ -n "$preset_name" ] && [ -f "$catalog_path" ] || return 1
-  awk -v target="$preset_name" '
-    BEGIN { found = 0 }
-    {
-      line = $0
-      sub(/\r$/, "", line)
-      if (line ~ /^[[:space:]]*$/ || substr(line, 1, 1) == "#") next
-      n = split(line, f, "\t")
-      if (n >= 2 && f[1] == "PRESET" && f[2] == target) {
-        found = 1
-        exit 0
-      }
-    }
-    END { exit (found ? 0 : 1) }
-  ' "$catalog_path"
-}
-
-render_catalog_preset_md() {
-  local catalog_path="${1-}" preset_name="${2-}" out_path="${3-}"
-  if [ -z "$catalog_path" ] || [ ! -f "$catalog_path" ] || [ -z "$preset_name" ] || [ -z "$out_path" ]; then
-    ui_err "invalid catalog or preset specification: ${preset_name:-(unset)}"
-    return 1
-  fi
-  mkdir -p "$(dirname "$out_path")"
-  local tmp_out emdash
-  tmp_out="$(mktemp "$(dirname "$out_path")/.model-map.XXXXXX")" || return 1
-  emdash="$(printf '\342\200\224')"
-  if ! awk -v pid="$preset_name" -v emdash="$emdash" '
-    function fail(msg) {
-      print "render_catalog_preset_md: " msg > "/dev/stderr"
-      failed = 1
-      exit 1
-    }
-    function require_nonempty_cols(rec_name, arr, count, raw_line,    ci) {
-      for (ci = 2; ci <= count; ci++) {
-        if (arr[ci] ~ /^[[:space:]]*$/) {
-          fail("incomplete " rec_name " row (empty column " ci "): " raw_line)
-        }
-      }
-    }
-    function fmt_models(ids,    arr, k, i, mid, out) {
-      k = split(ids, arr, "/")
-      if (k < 1) fail("empty model_ids")
-      out = ""
-      for (i = 1; i <= k; i++) {
-        mid = arr[i]
-        if (mid == "" || !(mid in m_name)) fail("unknown model_id: " mid)
-        used[mid] = 1
-        out = (i == 1 ? m_name[mid] : out " / " m_name[mid])
-      }
-      return out
-    }
-    function fmt_bands(ids,    arr, k, i, mid, b, seen, out) {
-      k = split(ids, arr, "/")
-      if (k < 1) fail("empty model_ids for band")
-      split("", seen)
-      out = ""
-      for (i = 1; i <= k; i++) {
-        mid = arr[i]
-        if (mid == "" || !(mid in m_band)) fail("unknown model_id for band: " mid)
-        used[mid] = 1
-        b = m_band[mid]
-        if (!(b in seen)) {
-          seen[b] = 1
-          out = (out == "" ? "`" b "`" : out " / `" b "`")
-        }
-      }
-      return out
-    }
-    function expand_tpl(tpl,    out, rest, p1, p2, tok, mid, rep) {
-      out = ""
-      rest = tpl
-      while ((p1 = index(rest, "{")) > 0) {
-        out = out substr(rest, 1, p1 - 1)
-        rest = substr(rest, p1 + 1)
-        p2 = index(rest, "}")
-        if (p2 == 0) fail("unclosed token in template: " tpl)
-        tok = substr(rest, 1, p2 - 1)
-        rest = substr(rest, p2 + 1)
-        if (tok == "" || index(tok, "{") > 0) fail("malformed token in template: " tpl)
-        mid = tok
-        if (!(mid in m_name)) fail("unknown model_id in template: " mid)
-        used[mid] = 1
-        rep = m_name[mid]
-        out = out rep
-      }
-      out = out rest
-      if (index(out, "{") > 0 || index(out, "}") > 0) {
-        fail("unresolved token in template: " tpl)
-      }
-      return out
-    }
-    function fmt_audit_models(ids,    arr, k, i, mid, piece, out) {
-      k = split(ids, arr, "/")
-      if (k < 1) fail("empty audit model_ids")
-      out = ""
-      for (i = 1; i <= k; i++) {
-        mid = arr[i]
-        if (mid == "" || !(mid in m_name)) fail("unknown audit model_id: " mid)
-        used[mid] = 1
-        piece = m_vlabel[mid] " " emdash " `" m_name[mid] "`"
-        out = (i == 1 ? piece : out " or " piece)
-      }
-      return out
-    }
-    BEGIN {
-      failed = 0
-      model_count = 0
-      preset_found = 0
-      audit_found = 0
-      esc_count = 0
-    }
-    {
-      line = $0
-      sub(/\r$/, "", line)
-      if (line ~ /^[[:space:]]*$/ || substr(line, 1, 1) == "#") next
-      n = split(line, f, "\t")
-      rec = f[1]
-      if (rec == "MODEL") {
-        if (n != 10) fail("malformed MODEL row (expected 10 columns): " line)
-        require_nonempty_cols("MODEL", f, 10, line)
-        mid = f[2]
-        if (mid in m_name) fail("duplicate model_id: " mid)
-        if (f[7] !~ /^[0-9]+(\.[0-9]+)?$/ || f[8] !~ /^[0-9]+(\.[0-9]+)?$/) {
-          fail("invalid MODEL USD/1M price for " mid ": " f[7] "/" f[8])
-        }
-        model_count++
-        model_order[model_count] = mid
-        m_name[mid] = f[3]
-        m_vlabel[mid] = f[5]
-        m_band[mid] = f[6]
-        m_in_usd[mid] = f[7]
-        m_out_usd[mid] = f[8]
-        m_effort[mid] = f[9]
-      } else if (rec == "PRESET") {
-        if (n != 8) fail("malformed PRESET row (expected 8 columns): " line)
-        require_nonempty_cols("PRESET", f, 8, line)
-        p_id = f[2]
-        if (p_id in p_seen) fail("duplicate preset_id: " p_id)
-        p_seen[p_id] = 1
-        if (p_id == pid) {
-          preset_found = 1
-          p_label = f[5]
-          p_price = f[6]
-          p_impl_vendor = f[7]
-          p_desc = f[8]
-        }
-      } else if (rec == "ROLE") {
-        if (n != 6) fail("malformed ROLE row (expected 6 columns): " line)
-        require_nonempty_cols("ROLE", f, 6, line)
-        rp_id = f[2]
-        rk = f[3]
-        r_pair = rp_id SUBSEP rk
-        if (r_pair in r_seen) fail("duplicate ROLE " rk " for preset: " rp_id)
-        r_seen[r_pair] = 1
-        if (rp_id == pid) {
-          r_has[rk] = 1
-          r_ids[rk] = f[4]
-          r_alt[rk] = f[5]
-          r_tier[rk] = f[6]
-        }
-      } else if (rec == "ESCALATE") {
-        if (n != 5) fail("malformed ESCALATE row (expected 5 columns): " line)
-        require_nonempty_cols("ESCALATE", f, 5, line)
-        if (f[2] == pid) {
-          esc_count++
-          e_from[esc_count] = f[3]
-          e_to[esc_count] = f[4]
-          e_note[esc_count] = f[5]
-        }
-      } else if (rec == "AUDIT") {
-        if (n != 4) fail("malformed AUDIT row (expected 4 columns): " line)
-        require_nonempty_cols("AUDIT", f, 4, line)
-        ap_id = f[2]
-        if (ap_id in a_seen) fail("duplicate AUDIT row for preset: " ap_id)
-        a_seen[ap_id] = 1
-        if (ap_id == pid) {
-          audit_found = 1
-          a_t1 = f[3]
-          a_t2 = f[4]
-        }
-      } else {
-        fail("unknown catalog record type: " rec)
-      }
-    }
-    END {
-      if (failed) exit 1
-      if (!preset_found) fail("unknown preset: " pid)
-      if (!audit_found) fail("missing AUDIT row for preset: " pid)
-      if (esc_count < 1) fail("missing ESCALATE rows for preset: " pid)
-
-      swarm_keys[1] = "commander";      swarm_labels[1] = "Commander"
-      swarm_keys[2] = "investigator";   swarm_labels[2] = "Investigator"
-      swarm_keys[3] = "implementer";    swarm_labels[3] = "Implementer"
-      swarm_keys[4] = "auditor";        swarm_labels[4] = "Auditor (Internal)"
-      swarm_keys[5] = "consistency";    swarm_labels[5] = "Consistency"
-      swarm_keys[6] = "external_audit"; swarm_labels[6] = "External Audit"
-      for (i = 1; i <= 6; i++) {
-        if (!(swarm_keys[i] in r_has)) fail("missing required ROLE " swarm_keys[i] " for preset: " pid)
-      }
-      if (!("till-repo" in r_has)) fail("missing required ROLE till-repo for preset: " pid)
-      if (!("grow-roots" in r_has)) fail("missing required ROLE grow-roots for preset: " pid)
-
-      print "# Model Map: `" pid "` (" p_label " " emdash " " p_price " per 1M in/out)"
-      print ""
-      print "On-demand concrete model map for Sealed Independent Audit and optional host overrides (" p_desc "). Stored at `~/.agent-trunk/model-map.md` and never injected into always-on target rules; invariants and audit protocols live in `model-routing.md`, `principles.md`, and `AUDIT.md`."
-      print ""
-      print "## Swarm Role Assignments"
-      print ""
-      print "| Role | Default Model | Band | Higher or Reserve | Subagent Abstract Tier |"
-      print "| --- | --- | --- | --- | --- |"
-      for (i = 1; i <= 6; i++) {
-        rk = swarm_keys[i]
-        print "| **" swarm_labels[i] "** | **" fmt_models(r_ids[rk]) "** | " fmt_bands(r_ids[rk]) " | " expand_tpl(r_alt[rk]) " | `" r_tier[rk] "` |"
-      }
-      print ""
-      print "## Standalone Specialist Skills"
-      print ""
-      print "| Specialist Skill | Default Model | Band |"
-      print "| --- | --- | --- |"
-      print "| `till-repo` | **" fmt_models(r_ids["till-repo"]) "** | " fmt_bands(r_ids["till-repo"]) " |"
-      print "| `grow-roots` / `evolve-trunk` | **" fmt_models(r_ids["grow-roots"]) "** | " fmt_bands(r_ids["grow-roots"]) " |"
-      print ""
-      print "## Two-Failure 0 -> 1 Escalation Mapping"
-      print ""
-      for (i = 1; i <= esc_count; i++) {
-        from_s = fmt_models(e_from[i])
-        if (e_to[i] == "-") {
-          if (e_note[i] == "-") {
-            print "- `" from_s "` -> none"
-          } else {
-            print "- `" from_s "` -> none (" expand_tpl(e_note[i]) ")"
-          }
-        } else if (e_note[i] == "-") {
-          print "- `" from_s "` -> `" fmt_models(e_to[i]) "`"
-        } else {
-          print "- `" from_s "` -> `" fmt_models(e_to[i]) "` (" expand_tpl(e_note[i]) ")"
-        }
-      }
-      print ""
-      print "## Cross-Vendor External Audit Backend"
-      print ""
-      print "- **Implementation Vendor**: " p_impl_vendor
-      if (a_t1 == a_t2) {
-        print "- **External Audit Model(s)**: Tier 1 (budget) / Tier 2 (final-gate): " fmt_audit_models(a_t2)
-      } else {
-        print "- **External Audit Model(s)**: Tier 1 (budget): " fmt_audit_models(a_t1) " / Tier 2 (final-gate): " fmt_audit_models(a_t2)
-      }
-      print ""
-      print "## Referenced Models (Catalog Metadata)"
-      print ""
-      print "| Model | Vendor | Band | Reasoning Effort | List Price (USD / 1M in/out) |"
-      print "| --- | --- | --- | --- | --- |"
-      for (i = 1; i <= model_count; i++) {
-        mid = model_order[i]
-        if (used[mid]) {
-          print "| `" m_name[mid] "` | " m_vlabel[mid] " | `" m_band[mid] "` | `" m_effort[mid] "` | `$" m_in_usd[mid] " / $" m_out_usd[mid] "` |"
-        }
-      }
-    }
-  ' "$catalog_path" > "$tmp_out"; then
-    rm -f "$tmp_out"
-    return 1
-  fi
-  mv "$tmp_out" "$out_path"
-}
-
-list_available_presets() {
-  local catalog_path name extra pdir f base
-  catalog_path="$(catalog_file_path)"
-  {
-    printf '%s\n' "host-default"
-    if [ -f "$catalog_path" ]; then
-      while IFS= read -r name; do
-        [ -n "$name" ] || continue
-        if is_valid_preset_name "$name"; then
-          printf '%s\n' "$name"
-        fi
-      done < <(list_catalog_presets "$catalog_path")
-    fi
-    if [ "${#RESOLVED_EXTRA_DIRS[@]}" -gt 0 ]; then
-      for extra in "${RESOLVED_EXTRA_DIRS[@]}"; do
-        pdir="$extra/presets"
-        [ -d "$pdir" ] || continue
-        for f in "$pdir"/*.md; do
-          [ -f "$f" ] || continue
-          base="$(basename "$f" .md)"
-          if is_valid_preset_name "$base"; then
-            printf '%s\n' "$base"
-          fi
-        done
-      done
-    fi
-  } | LC_ALL=C sort -u
-}
-
-_lookup_preset_path() {
-  local preset_name="$1"
-  RESOLVED_PRESET_FILE=""
-  RESOLVED_PRESET_SOURCE=""
-  RESOLVED_PRESET_KIND=""
-
-  if [ "$preset_name" = "host-default" ]; then
-    RESOLVED_PRESET_SOURCE="host-default"
-    RESOLVED_PRESET_KIND="none"
-    return 0
-  fi
-
-  local catalog_path
-  catalog_path="$(catalog_file_path)"
-  if [ -f "$catalog_path" ] && catalog_has_preset "$preset_name" "$catalog_path"; then
-    RESOLVED_PRESET_FILE="$catalog_path"
-    RESOLVED_PRESET_SOURCE="built-in"
-    RESOLVED_PRESET_KIND="catalog"
-  fi
-  if [ "${#RESOLVED_EXTRA_DIRS[@]}" -gt 0 ]; then
-    local extra candidate
-    for extra in "${RESOLVED_EXTRA_DIRS[@]}"; do
-      candidate="$extra/presets/${preset_name}.md"
-      if [ -f "$candidate" ]; then
-        RESOLVED_PRESET_FILE="$candidate"
-        RESOLVED_PRESET_SOURCE="overlay"
-        RESOLVED_PRESET_KIND="file"
-      fi
-    done
-  fi
-}
-
-resolve_preset_file() {
-  ACTIVE_PRESET=""
-  RESOLVED_PRESET_FILE=""
-  RESOLVED_PRESET_SOURCE=""
-  RESOLVED_PRESET_KIND=""
-
-  local supports_rules=0
-  if any_selected_target_supports_managed_rules; then
-    supports_rules=1
-  fi
-
-  if [ "$supports_rules" -eq 0 ] && [ "${PRESET_SPECIFIED:-0}" -ne 1 ]; then
-    return 0
-  fi
-
-  local from_saved_config=0
-  if [ "${PRESET_SPECIFIED:-0}" -eq 1 ]; then
-    ACTIVE_PRESET="$PRESET_NAME"
-  elif [ -n "${PRESET_NAME:-}" ]; then
-    ACTIVE_PRESET="$PRESET_NAME"
-  elif [ -n "${AGENT_TRUNK_PRESET:-}" ]; then
-    ACTIVE_PRESET="$AGENT_TRUNK_PRESET"
-  elif [ "$supports_rules" -eq 1 ] && [ -n "${SAVED_CONFIG_PRESET:-}" ]; then
-    if is_valid_preset_name "$SAVED_CONFIG_PRESET"; then
-      ACTIVE_PRESET="$SAVED_CONFIG_PRESET"
-      from_saved_config=1
-    else
-      ui_warn "saved preset '${SAVED_CONFIG_PRESET}' in config.json not found; falling back to 'host-default'."
-      ACTIVE_PRESET="host-default"
-    fi
-  else
-    ACTIVE_PRESET="host-default"
-  fi
-
-  validate_preset_name "$ACTIVE_PRESET"
-
-  if [ "$from_saved_config" -eq 1 ] && [ "${SAVED_CONFIG_PRESET_SOURCE:-}" = "custom override" ]; then
-    ui_warn "saved legacy custom override for '${ACTIVE_PRESET}' is no longer maintained by the wizard; regenerating base map (customize via --extra-dir/presets/<name>.md or edit ~/.agent-trunk/model-map.md)."
-  fi
-
-  _lookup_preset_path "$ACTIVE_PRESET"
-
-  if [ "$RESOLVED_PRESET_KIND" != "none" ] && [ -z "$RESOLVED_PRESET_FILE" ] && [ "$from_saved_config" -eq 1 ]; then
-    ui_warn "saved preset '${ACTIVE_PRESET}' in config.json not found; falling back to 'host-default'."
-    ACTIVE_PRESET="host-default"
-    from_saved_config=0
-    _lookup_preset_path "$ACTIVE_PRESET"
-  fi
-
-  if [ "$RESOLVED_PRESET_KIND" != "none" ] && [ -z "$RESOLVED_PRESET_FILE" ]; then
-    local avail
-    avail="$(list_available_presets | awk 'NR==1{s=$0} NR>1{s=s ", " $0} END{print s}')"
-    ui_err "preset '${ACTIVE_PRESET}' not found."
-    if [ -n "$avail" ]; then
-      echo "  Available presets: $avail" >&2
-    else
-      echo "  Available presets: (none)" >&2
-    fi
-    exit 1
-  fi
-}
-
 materialize_generated_rules() {
   local trunk_home="${1:-${TRUNK_HOME_DIR:-}}"
   if [ -z "$trunk_home" ]; then
@@ -3113,47 +2656,13 @@ materialize_generated_rules() {
   fi
   local generated_rules_dir="$trunk_home/generated/rules"
   local legacy_generated_preset="$generated_rules_dir/model-preset.md"
-  local model_map_path="$trunk_home/model-map.md"
+  local legacy_model_map="$trunk_home/model-map.md"
   local generated_lang="$generated_rules_dir/response-language.md"
 
-  GENERATED_PRESET_PATH=""
   GENERATED_LANG_PATH=""
 
-  # Always remove legacy always-on generated/rules/model-preset.md artifact.
-  rm -f "$legacy_generated_preset"
-
-  local preset_kind="${RESOLVED_PRESET_KIND:-none}"
-  if [ "$preset_kind" = "none" ] || [ "${ACTIVE_PRESET:-host-default}" = "host-default" ]; then
-    rm -f "$model_map_path"
-    RESOLVED_PRESET_SOURCE="host-default"
-    GENERATED_PRESET_PATH=""
-  elif [ "$preset_kind" = "catalog" ]; then
-    if [ -z "${RESOLVED_PRESET_FILE:-}" ] || [ ! -f "$RESOLVED_PRESET_FILE" ]; then
-      ui_err "model catalog file is not resolved: ${ACTIVE_PRESET:-(unset)}"
-      return 1
-    fi
-    mkdir -p "$trunk_home"
-    if ! render_catalog_preset_md "$RESOLVED_PRESET_FILE" "$ACTIVE_PRESET" "$model_map_path"; then
-      return 1
-    fi
-    RESOLVED_PRESET_SOURCE="built-in"
-    GENERATED_PRESET_PATH="$model_map_path"
-  else
-    if [ -z "${RESOLVED_PRESET_FILE:-}" ] || [ ! -f "$RESOLVED_PRESET_FILE" ]; then
-      ui_err "model preset file is not resolved: ${ACTIVE_PRESET:-(unset)}"
-      return 1
-    fi
-    mkdir -p "$trunk_home"
-    local tmp_ov_map
-    tmp_ov_map="$(mktemp "$trunk_home/.model-map.XXXXXX")" || return 1
-    if ! cp "$RESOLVED_PRESET_FILE" "$tmp_ov_map"; then
-      rm -f "$tmp_ov_map"
-      return 1
-    fi
-    mv "$tmp_ov_map" "$model_map_path"
-    RESOLVED_PRESET_SOURCE="overlay"
-    GENERATED_PRESET_PATH="$model_map_path"
-  fi
+  # Always remove legacy preset/model-map artifacts from v0.2 installs.
+  rm -f "$legacy_generated_preset" "$legacy_model_map"
 
   local response_lang="${RESPONSE_LANG:-auto}"
   if [ "$response_lang" = "en" ] || [ "$response_lang" = "ja" ]; then
@@ -3624,19 +3133,15 @@ print_console_dashboard() {
   if [ -z "$trunk_home" ] && [ -n "${HOME:-}" ]; then
     trunk_home="${HOME%/}/.agent-trunk"
   fi
-  local short_home
-  short_home="$(ui_shorten_path "$trunk_home")"
-  local budget_val="${BUDGET_PROFILE:-economy}"
   local backlog_hook_val="threshold=${BACKLOG_THRESHOLD:-3}, trigger=${BACKLOG_AUTO_TRIGGER:-notify}"
-  local trunk_rules_val preset_val lang_val extra_val
+  local trunk_rules_val audit_model_val lang_val extra_val
+  if [ -n "${AUDIT_MODEL:-}" ]; then
+    audit_model_val="${AUDIT_MODEL}"
+  else
+    audit_model_val="host-auto (cross-vendor preferred)"
+  fi
   if any_selected_target_supports_managed_rules; then
     trunk_rules_val="model-agnostic (principles, model-routing, roots)"
-    local active_p="${ACTIVE_PRESET:-host-default}"
-    if [ "$active_p" = "host-default" ]; then
-      preset_val="host-default (use host-selected model)"
-    else
-      preset_val="${active_p} (${RESOLVED_PRESET_SOURCE:-built-in} -> ${short_home}/model-map.md)"
-    fi
     if [ "${RESPONSE_LANG:-auto}" = "auto" ]; then
       lang_val="auto"
     else
@@ -3644,7 +3149,6 @@ print_console_dashboard() {
     fi
   else
     trunk_rules_val="manual (${targets_str} only)"
-    preset_val="N/A (${targets_str} only)"
     lang_val="N/A (${targets_str} only)"
   fi
 
@@ -3668,8 +3172,7 @@ print_console_dashboard() {
     printf 'Target\t%s\n' "$targets_str"
     printf 'Trunk Rules\t%s\n' "$trunk_rules_val"
     printf 'Response Language\t%s\n' "$lang_val"
-    printf 'Budget Profile\t%s\n' "$budget_val"
-    printf 'Model Map\t%s\n' "$preset_val"
+    printf 'Audit Model\t%s\n' "$audit_model_val"
     printf 'Backlog Hook\t%s\n' "$backlog_hook_val"
     printf 'Extra Overlay\t%s\n' "$extra_val"
     if [ -n "${GIT_HOOK_STATUS:-}" ]; then
@@ -3686,78 +3189,6 @@ print_console_dashboard() {
         printf '%s\n' "$row"
       done
     } | _ui_render_tsv_table "Deployment Changes" 1
-  fi
-
-  if any_selected_target_supports_managed_rules && [ "${ACTIVE_PRESET:-host-default}" != "host-default" ]; then
-    local deployed_map="${GENERATED_PRESET_PATH:-}"
-    if [ -z "$deployed_map" ] && [ -n "$trunk_home" ]; then
-      deployed_map="$trunk_home/model-map.md"
-    fi
-    if [ -n "$deployed_map" ] && [ -f "$deployed_map" ]; then
-      local role_tsv
-      role_tsv="$(awk '
-        function clean_cell(s) {
-          gsub(/\*\*/, "", s)
-          gsub(/`/, "", s)
-          gsub(/<[Bb][Rr][[:space:]]*\/?>/, "; ", s)
-          gsub(/—/, "-", s)
-          gsub(/–/, "-", s)
-          sub(/^[[:space:]]+/, "", s)
-          sub(/[[:space:]]+$/, "", s)
-          return s
-        }
-        BEGIN { state = 0; role_idx = 0; model_idx = 0; band_idx = 0; tier_idx = 0; rows = 0 }
-        {
-          line = $0
-          sub(/\r$/, "", line)
-          if (state == 0) {
-            if (line ~ /^\|/) {
-              n = split(line, cols, "|")
-              end_col = (cols[n] ~ /^[[:space:]]*$/) ? (n - 1) : n
-              r_i = 0; m_i = 0; b_i = 0; t_i = 0
-              for (i = 2; i <= end_col; i++) {
-                hdr = tolower(clean_cell(cols[i]))
-                if (r_i == 0 && hdr == "role") r_i = i
-                if (m_i == 0 && index(hdr, "default model") > 0) m_i = i
-                if (b_i == 0 && hdr == "band") b_i = i
-                if (t_i == 0 && index(hdr, "subagent") > 0 && index(hdr, "tier") > 0) t_i = i
-              }
-              if (r_i > 0 && m_i > 0 && r_i != m_i) {
-                role_idx = r_i; model_idx = m_i; band_idx = b_i; tier_idx = t_i; state = 1
-              }
-            }
-            next
-          }
-          if (state == 1) {
-            if (line ~ /^\|[[:space:]:|-]+$/) { state = 2 }
-            else { state = 0; role_idx = 0; model_idx = 0; band_idx = 0; tier_idx = 0 }
-            next
-          }
-          if (state == 2) {
-            if (line !~ /^\|/) { state = 3; next }
-            n = split(line, cols, "|")
-            end_col = (cols[n] ~ /^[[:space:]]*$/) ? (n - 1) : n
-            if (role_idx <= end_col && model_idx <= end_col) {
-              v1 = clean_cell(cols[role_idx])
-              v2 = clean_cell(cols[model_idx])
-              v3 = (band_idx > 0 && band_idx <= end_col ? clean_cell(cols[band_idx]) : "-")
-              v4 = (tier_idx > 0 && tier_idx <= end_col ? clean_cell(cols[tier_idx]) : "-")
-              if (v3 == "") v3 = "-"
-              if (v4 == "") v4 = "-"
-              if (v1 != "") {
-                if (rows == 0) printf "Role\tDefault Model\tBand\tSubagent Tier\n"
-                rows++
-                printf "%s\t%s\t%s\t%s\n", v1, v2, v3, v4
-              }
-            }
-          }
-        }
-      ' "$deployed_map")"
-      if [ -n "$role_tsv" ]; then
-        echo
-        printf '%s\n' "$role_tsv" | _ui_render_tsv_table "On-Demand Model Map (${ACTIVE_PRESET} - Landscaper / Heavy Harness)" 1
-      fi
-    fi
   fi
 }
 
@@ -3841,7 +3272,7 @@ install_target_overlay() {
   prepare_overlay_dir "$skills_dir" "$is_managed"
 
   if [ "$TARGET_SPEC_RULES_MODE" = "dir" ]; then
-    if [ "$TARGET_SPEC_SUPPORTS_PRESETS" = "1" ]; then
+    if [ "$TARGET_SPEC_SUPPORTS_MANAGED_RULES" = "1" ]; then
       if [ -n "${GENERATED_LANG_PATH:-}" ] && [ -f "$GENERATED_LANG_PATH" ]; then
         printf '%s\t%s\t%s\n' "response-language.md" "$GENERATED_LANG_PATH" "[lang]   " >> "$extra_rules"
       fi

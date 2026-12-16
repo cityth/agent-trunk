@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Keep this file as a project-specific map (<= 40 lines). Refer to the global Rules (`principles.md`, `model-routing.md`, `roots.md` under your host's global rules directory, plus optional on-demand `~/.agent-trunk/model-map.md`) for shared principles, audit routing, development flow, and Engineering Roots.
+Keep this file as a project-specific map (<= 40 lines). Refer to the global Rules (`principles.md`, `model-routing.md`, `roots.md` under your host's global rules directory, plus `~/.agent-trunk/config.json`) for shared principles, audit routing, development flow, and Engineering Roots.
 
 ## Project Overview
 - (Describe the project goal and primary stack in 1-2 lines.)

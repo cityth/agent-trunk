@@ -14,8 +14,8 @@
          migration, mid-sync lock recovery).
       4. Shared Gitleaks global Git hook installer (in-process with isolated GIT_CONFIG_GLOBAL).
       5. Shared Read-ReleaseAsset validation across all 5 manifests + 33 invalid manifests.
-      6. Presets, -Lang lifecycle, custom role overrides, persistence/fallback, and O(1)
-         multi-target & preset isolation contracts.
+      6. -AuditModel, -Lang lifecycle, v0.2 cleanup/migration, and O(1)
+         multi-target contracts.
       7. Project initialization via setup.ps1.
       8. Pester v5 SHA-256 pinning, path safety, exact version checks, and read-only HOME
          non-mutation regressions (PESTER-01 .. PESTER-08).
@@ -30,8 +30,8 @@ BeforeDiscovery {
 
 BeforeAll {
     $script:IsWinHost = ($env:OS -eq 'Windows_NT')
-    $script:PrevAgentTrunkPreset = $env:AGENT_TRUNK_PRESET
-    Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
+    $script:PrevAgentTrunkAuditModel = $env:AGENT_TRUNK_AUDIT_MODEL
+    Remove-Item Env:AGENT_TRUNK_AUDIT_MODEL -ErrorAction SilentlyContinue
 
     $script:HelpersPath = [System.IO.Path]::Combine($PSScriptRoot, 'lib', 'test_helpers.ps1')
     . $script:HelpersPath
@@ -100,10 +100,10 @@ BeforeAll {
 }
 
 AfterAll {
-    if ($null -eq $script:PrevAgentTrunkPreset) {
-        Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
+    if ($null -eq $script:PrevAgentTrunkAuditModel) {
+        Remove-Item Env:AGENT_TRUNK_AUDIT_MODEL -ErrorAction SilentlyContinue
     } else {
-        $env:AGENT_TRUNK_PRESET = $script:PrevAgentTrunkPreset
+        $env:AGENT_TRUNK_AUDIT_MODEL = $script:PrevAgentTrunkAuditModel
     }
     if ($script:TmpRoot -and (Test-Path -LiteralPath $script:TmpRoot)) {
         Remove-ReparsePointsRecursive $script:TmpRoot
@@ -117,7 +117,7 @@ AfterAll {
 Describe 'Static AST checks and install.ps1 CLI contract' {
     BeforeAll {
         $script:CliHome = Join-Path $script:TmpRoot 'cli-contract-home'
-        $script:CliEnv = New-IsolatedEnv -HomeDir $script:CliHome -GitCfg $script:BaseGitCfg -Overrides @{ AGENT_TRUNK_PRESET = '' }
+        $script:CliEnv = New-IsolatedEnv -HomeDir $script:CliHome -GitCfg $script:BaseGitCfg -Overrides @{ AGENT_TRUNK_AUDIT_MODEL = '' }
     }
 
     It 'discovers all repository *.ps1 files and parses every file with zero AST errors' {
@@ -145,63 +145,34 @@ Describe 'Static AST checks and install.ps1 CLI contract' {
         }
     }
 
-    It 'validates install.ps1 -Help contract, in-process preset/lang validators, and representative CLI rejections' {
+    It 'validates install.ps1 -Help contract, in-process audit-model/lang validators, and representative CLI rejections' {
         $rHelp = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Help') -EnvMap $script:CliEnv
         $rHelp.ExitCode | Should -Be 0 -Because "stderr=$($rHelp.Stderr)"
-        foreach ($tok in @('Usage:', 'AGENT_TRUNK_EXTRA_DIR', 'AGENT_TRUNK_PRESET', '-Target', '-Preset', '-Lang', '-AlsoLinkSkills', '-Detail', 'catalog.tsv', 'strong', 'balanced', 'light')) {
+        foreach ($tok in @('Usage:', 'AGENT_TRUNK_EXTRA_DIR', 'AGENT_TRUNK_AUDIT_MODEL', '-Target', '-AuditModel', '-Lang', '-AlsoLinkSkills', '-Detail')) {
             $rHelp.Stdout | Should -Match ([regex]::Escape($tok))
         }
-        foreach ($gone in @('-WithRtk', '-InstallTools', '-InstallSkills', 'google-{S,M,F}')) {
+        foreach ($gone in @('-WithRtk', '-InstallTools', '-InstallSkills', '-Preset', '-BudgetProfile', 'AGENT_TRUNK_PRESET', 'AGENT_TRUNK_BUDGET_PROFILE', 'catalog.tsv')) {
             $rHelp.Stdout | Should -Not -Match ([regex]::Escape($gone))
         }
 
-        # In-process validation for all preset name shapes and response lang normalization
-        Test-ValidPresetName -Name 'google' | Should -BeTrue
-        Test-ValidPresetName -Name 'team-custom_1' | Should -BeTrue
-        foreach ($badName in @('', '../escape', 'foo/bar', 'foo\bar', '.hidden', 'has space', "bad`nline")) {
-            Test-ValidPresetName -Name $badName | Should -BeFalse -Because "preset '$badName' must be invalid"
+        # In-process validation for auditModel shapes and response lang normalization
+        ConvertTo-NormalizedAuditModel -RawValue 'anthropic/claude-opus-5.5' | Should -BeExactly 'anthropic/claude-opus-5.5'
+        ConvertTo-NormalizedAuditModel -RawValue '  AUTO ' | Should -BeExactly ''
+        ConvertTo-NormalizedAuditModel -RawValue 'host-default' | Should -BeExactly ''
+        foreach ($badModel in @('', '   ', '../escape', 'foo..bar', 'foo\bar', '.hidden', 'has space', 'bad;cmd', "bad`nline")) {
+            { ConvertTo-NormalizedAuditModel -RawValue $badModel } | Should -Throw -Because "auditModel '$badModel' must be invalid"
         }
         Resolve-ResponseLang -RawLang '  JA ' | Should -BeExactly 'ja'
         Resolve-ResponseLang -RawLang 'En' | Should -BeExactly 'en'
         Resolve-ResponseLang -RawLang 'auto' | Should -BeExactly 'auto'
 
-        # Representative CLI boundary rejections
+        # Representative CLI boundary rejections (including removed v0.2 flags)
         (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity,bogus', '-NoPrompt') -EnvMap $script:CliEnv).ExitCode | Should -Not -Be 0
         (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', '', '-NoPrompt') -EnvMap $script:CliEnv).ExitCode | Should -Not -Be 0
-        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Preset', '../escape') -EnvMap $script:CliEnv).ExitCode | Should -Not -Be 0
+        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-AuditModel', '../escape') -EnvMap $script:CliEnv).ExitCode | Should -Not -Be 0
         (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Lang', 'fr') -EnvMap $script:CliEnv).ExitCode | Should -Not -Be 0
-
-        # Resolve-InteractivePreset accepts 7 canonical presets and rejects removed legacy 'open'
-        $instTokens = $null
-        $instErrors = $null
-        $instAst = [System.Management.Automation.Language.Parser]::ParseFile($script:InstallPs1, [ref]$instTokens, [ref]$instErrors)
-        $instErrors.Count | Should -Be 0
-        $resolveFnAst = $instAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq 'Resolve-InteractivePreset' }, $true)
-        $resolveFnAst | Should -Not -BeNullOrEmpty
-        $interactiveProbe = Join-Path $script:TmpRoot 'probe-interactive-preset.ps1'
-        $probeBody = @(
-            '#Requires -Version 7.0',
-            'param([string]$Choice)',
-            '$InstallMessages = @{ ErrInvalidPresetChoice = ''Invalid preset choice: '' }',
-            $resolveFnAst.Extent.Text,
-            'Resolve-InteractivePreset -RawChoice $Choice'
-        ) -join "`r`n"
-        [System.IO.File]::WriteAllText($interactiveProbe, $probeBody + "`r`n", $script:Utf8NoBom)
-
-        $rXai = Invoke-PwshIsolated -ScriptPath $interactiveProbe -ScriptArgs @('-Choice', 'xai') -EnvMap $script:CliEnv
-        $rXai.ExitCode | Should -Be 0 -Because "stderr=$($rXai.Stderr)"
-        $rXai.Stdout.Trim() | Should -BeExactly 'xai'
-
-        $rHd = Invoke-PwshIsolated -ScriptPath $interactiveProbe -ScriptArgs @('-Choice', '0') -EnvMap $script:CliEnv
-        $rHd.ExitCode | Should -Be 0 -Because "stderr=$($rHd.Stderr)"
-        $rHd.Stdout.Trim() | Should -BeExactly 'host-default'
-
-        $rOpen = Invoke-PwshIsolated -ScriptPath $interactiveProbe -ScriptArgs @('-Choice', 'open') -EnvMap $script:CliEnv
-        $rOpen.ExitCode | Should -Not -Be 0
-        $rOpen.Stderr | Should -Match 'Invalid preset choice: open'
-
-        $rLegacy = Invoke-PwshIsolated -ScriptPath $interactiveProbe -ScriptArgs @('-Choice', 'google-S') -EnvMap $script:CliEnv
-        $rLegacy.ExitCode | Should -Not -Be 0
+        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Preset', 'google') -EnvMap $script:CliEnv).ExitCode | Should -Not -Be 0
+        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-BudgetProfile', 'full') -EnvMap $script:CliEnv).ExitCode | Should -Not -Be 0
     }
 }
 
@@ -771,323 +742,65 @@ Describe 'Release manifests validation' {
 }
 
 # ---------------------------------------------------------------------------
-# 6. Presets, -Lang, custom role overrides, & O(1) multi-target contracts
+# 6. -AuditModel, -Lang, v0.2 cleanup, & O(1) multi-target contracts
 # ---------------------------------------------------------------------------
-Describe 'Presets, response language, role overrides, and O(1) multi-target contracts' {
-    It 'catalog engine reads catalog.tsv, checks case-sensitive presets, renders all 7 canonical presets (LF no BOM), and fails closed on errors' {
-        $catPath = Get-ModelCatalogPath -GenericDir $script:GenericDir
-        Test-Path -LiteralPath $catPath -PathType Leaf | Should -BeTrue
-
-        $cat = Read-ModelCatalog -CatalogPath $catPath
-        $cat.ModelOrder.Count | Should -Be 12
-        $expectedPresets = @('google', 'anthropic', 'openai', 'xai', 'strong', 'balanced', 'light')
-        $cat.PresetOrder | Should -Be $expectedPresets
-        (Get-CatalogPresetNames -CatalogPath $catPath) | Should -Be $expectedPresets
-
-        foreach ($p in $expectedPresets) {
-            Test-CatalogPreset -CatalogPath $catPath -PresetName $p | Should -BeTrue -Because "preset '$p' must exist in catalog"
-        }
-        Test-CatalogPreset -CatalogPath $catPath -PresetName 'Google' | Should -BeFalse
-        Test-CatalogPreset -CatalogPath $catPath -PresetName 'google-S' | Should -BeFalse
-        Test-CatalogPreset -CatalogPath $catPath -PresetName '' | Should -BeFalse
-
-        $renderDir = Join-Path $script:TmpRoot 'catalog-render-all'
-        New-Item -ItemType Directory -Path $renderDir -Force | Out-Null
-        $emDash = [string][char]0x2014
-
-        foreach ($p in $expectedPresets) {
-            $outMd = Join-Path $renderDir "$p.md"
-            Render-CatalogPresetMarkdown -CatalogPath $catPath -PresetName $p -OutputPath $outMd
-            $bytes = [System.IO.File]::ReadAllBytes($outMd)
-            $bytes.Length | Should -BeGreaterThan 200
-            (($bytes.Length -ge 3) -and ($bytes[0] -eq 0xEF) -and ($bytes[1] -eq 0xBB) -and ($bytes[2] -eq 0xBF)) | Should -BeFalse -Because "$p must be UTF-8 no BOM"
-            ($bytes -contains 0x0D) | Should -BeFalse -Because "$p must be LF-only"
-            $bytes[$bytes.Length - 1] | Should -Be 0x0A
-            $bytes[$bytes.Length - 2] | Should -Not -Be 0x0A
-
-            $txt = [System.IO.File]::ReadAllText($outMd, [System.Text.Encoding]::UTF8)
-            $txt.StartsWith("---`n") | Should -BeFalse -Because "$p on-demand Model Map must not start with YAML frontmatter"
-            $txt.Contains('trigger: always_on') | Should -BeFalse -Because "$p on-demand Model Map must not contain trigger: always_on"
-            $txt | Should -Match ([regex]::Escape("# Model Map: ``$p`` ("))
-            $txt.Contains($emDash) | Should -BeTrue
-            $txt.Contains('| Role | Default Model | Band | Higher or Reserve | Subagent Abstract Tier |') | Should -BeTrue
-            $txt.Contains('## Standalone Specialist Skills') | Should -BeTrue
-            $txt.Contains('## Two-Failure 0 -> 1 Escalation Mapping') | Should -BeTrue
-            $txt.Contains('## Cross-Vendor External Audit Backend') | Should -BeTrue
-            $txt.Contains('## Referenced Models (Catalog Metadata)') | Should -BeTrue
-            $txt.Contains('| Model | Vendor | Band | Reasoning Effort | List Price (USD / 1M in/out) |') | Should -BeTrue
-            $txt.Contains('CLI Fallback') | Should -BeFalse -Because "$p must not emit deprecated CLI Fallback line"
-            $txt.Contains('{') | Should -BeFalse -Because "$p must have zero unresolved template tokens"
-            $txt.Contains('}') | Should -BeFalse -Because "$p must have zero unresolved template tokens"
-
-            $rows = Get-SwarmPresetTableRows -PresetFilePath $outMd
-            $rows.Count | Should -Be 6 -Because "$p 5-column Swarm table must parse cleanly"
-            $rows[0].Band | Should -Not -BeNullOrEmpty
-        }
-
-        $googleMd = [System.IO.File]::ReadAllText((Join-Path $renderDir 'google.md'), [System.Text.Encoding]::UTF8)
-        $googleMd.Contains('| **Commander** | **Gemini 4 Carbon** | `heavy` | Reserve: Gemini 4 Neon | `inherit` |') | Should -BeTrue
-        $googleMd.Contains('| **Implementer** | **Gemini 4 Carbon / Gemini 4 Neon** | `heavy` / `medium` | Hard spots: Gemini 4 Carbon (or Gemini 4 Neon alternate) | `inherit` |') | Should -BeTrue
-        $googleMd.Contains("Tier 1 (budget): Anthropic $emDash ``Claude Sonnet 5.5`` / Tier 2 (final-gate): Anthropic $emDash ``Claude Opus 5.5``") | Should -BeTrue
-        $googleMd.Contains('| `Gemini 4 Carbon` | Google | `heavy` | `yes` | `$4.00 / $20.00` |') | Should -BeTrue
-        $googleMd.Contains('| `Gemini 4 Hydrogen` | Google | `light` | `no` | `$1.50 / $7.50` |') | Should -BeTrue
-
-        $strongMd = [System.IO.File]::ReadAllText((Join-Path $renderDir 'strong.md'), [System.Text.Encoding]::UTF8)
-        $strongMd.Contains('| **Investigator** | **Gemini 4 Hydrogen** | `light` |') | Should -BeTrue
-
-        # Fail-closed error checks
-        { Render-CatalogPresetMarkdown -CatalogPath $catPath -PresetName 'google-S' -OutputPath (Join-Path $renderDir 'err1.md') } | Should -Throw
-        { Render-CatalogPresetMarkdown -CatalogPath $catPath -PresetName 'Google' -OutputPath (Join-Path $renderDir 'err2.md') } | Should -Throw
-
-        $rawCat = [System.IO.File]::ReadAllText($catPath, [System.Text.Encoding]::UTF8)
-        $badModelCat = Join-Path $renderDir 'bad-model.tsv'
-        [System.IO.File]::WriteAllText($badModelCat, $rawCat.Replace("ROLE`tgoogle`tcommander`tgemini-4-carbon", "ROLE`tgoogle`tcommander`tno-such-model"), $script:Utf8NoBom)
-        { Render-CatalogPresetMarkdown -CatalogPath $badModelCat -PresetName 'google' -OutputPath (Join-Path $renderDir 'err3.md') } | Should -Throw '*no-such-model*'
-
-        $badCliCat = Join-Path $renderDir 'bad-cli.tsv'
-        [System.IO.File]::WriteAllText($badCliCat, $rawCat.Replace('Reserve: {gemini-4-neon}', 'Reserve: {cli:gemini-4-neon}'), $script:Utf8NoBom)
-        { Render-CatalogPresetMarkdown -CatalogPath $badCliCat -PresetName 'google' -OutputPath (Join-Path $renderDir 'err4.md') } | Should -Throw '*Unresolved*'
-
-        $badTplCat = Join-Path $renderDir 'bad-tpl.tsv'
-        [System.IO.File]::WriteAllText($badTplCat, $rawCat.Replace('Reserve: {gemini-4-neon}', 'Reserve: {BAD_UPPER}'), $script:Utf8NoBom)
-        { Render-CatalogPresetMarkdown -CatalogPath $badTplCat -PresetName 'google' -OutputPath (Join-Path $renderDir 'err5.md') } | Should -Throw '*Unresolved*'
-
-        $missingRoleCat = Join-Path $renderDir 'missing-role.tsv'
-        $filteredLines = @($rawCat.Split("`n") | Where-Object { -not $_.StartsWith("ROLE`tgoogle`tconsistency`t") })
-        [System.IO.File]::WriteAllText($missingRoleCat, ($filteredLines -join "`n"), $script:Utf8NoBom)
-        { Render-CatalogPresetMarkdown -CatalogPath $missingRoleCat -PresetName 'google' -OutputPath (Join-Path $renderDir 'err6.md') } | Should -Throw '*consistency*'
-
-        # Fail closed when a preset has zero ESCALATE rows
-        $noEscCat = Join-Path $renderDir 'no-escalate.tsv'
-        $noEscLines = @($rawCat.Split("`n") | Where-Object { -not $_.StartsWith("ESCALATE`tgoogle`t") })
-        [System.IO.File]::WriteAllText($noEscCat, ($noEscLines -join "`n"), $script:Utf8NoBom)
-        $err7Md = Join-Path $renderDir 'err7.md'
-        { Render-CatalogPresetMarkdown -CatalogPath $noEscCat -PresetName 'google' -OutputPath $err7Md } | Should -Throw '*ESCALATE*'
-        Test-Path -LiteralPath $err7Md | Should -BeFalse
-
-        # Parity with common.sh: ESCALATE with ToModelIds='-' and Note='-' renders '-> none' (not '-> none (-)')
-        $noneNoteCat = Join-Path $renderDir 'none-note.tsv'
-        $noneNoteLines = @($rawCat.Split("`n") | ForEach-Object {
-            if ($_.StartsWith("ESCALATE`tgoogle`tgemini-4-carbon`t-`t")) {
-                "ESCALATE`tgoogle`tgemini-4-carbon`t-`t-"
-            } else {
-                $_
-            }
-        })
-        [System.IO.File]::WriteAllText($noneNoteCat, ($noneNoteLines -join "`n"), $script:Utf8NoBom)
-        $noneNoteMd = Join-Path $renderDir 'none-note.md'
-        Render-CatalogPresetMarkdown -CatalogPath $noneNoteCat -PresetName 'google' -OutputPath $noneNoteMd
-        $noneNoteTxt = [System.IO.File]::ReadAllText($noneNoteMd, [System.Text.Encoding]::UTF8)
-        $noneNoteTxt | Should -Match '(?m)^- `Gemini 4 Carbon` -> none$'
-        $noneNoteTxt.Contains('-> none (-)') | Should -BeFalse
-
-        # Fail closed when any required MODEL column (display_name..role_tags, 10 cols total) is empty
-        foreach ($colIdx in @(2, 3, 4, 5, 6, 7, 8, 9)) {
-            $emptyColCat = Join-Path $renderDir "empty-model-col-$colIdx.tsv"
-            $emptyColLines = @($rawCat.Split("`n") | ForEach-Object {
-                $ln = $_.TrimEnd("`r")
-                if ($ln.StartsWith("MODEL`tgemini-4-carbon`t")) {
-                    $parts = $ln.Split("`t")
-                    $parts[$colIdx] = ''
-                    ($parts -join "`t")
-                } else {
-                    $ln
-                }
-            })
-            [System.IO.File]::WriteAllText($emptyColCat, ($emptyColLines -join "`n"), $script:Utf8NoBom)
-            $errColMd = Join-Path $renderDir "err-model-col-$colIdx.md"
-            { Render-CatalogPresetMarkdown -CatalogPath $emptyColCat -PresetName 'google' -OutputPath $errColMd } | Should -Throw '*Incomplete MODEL*'
-            Test-Path -LiteralPath $errColMd | Should -BeFalse
-        }
-
-        # Fail closed on non-numeric USD pricing in MODEL
-        $badPriceCat = Join-Path $renderDir 'bad-price-model.tsv'
-        $badPriceLines = @($rawCat.Split("`n") | ForEach-Object {
-            $ln = $_.TrimEnd("`r")
-            if ($ln.StartsWith("MODEL`tgemini-4-carbon`t")) {
-                $parts = $ln.Split("`t")
-                $parts[6] = 'not-a-price'
-                ($parts -join "`t")
-            } else {
-                $ln
-            }
-        })
-        [System.IO.File]::WriteAllText($badPriceCat, ($badPriceLines -join "`n"), $script:Utf8NoBom)
-        { Render-CatalogPresetMarkdown -CatalogPath $badPriceCat -PresetName 'google' -OutputPath (Join-Path $renderDir 'err-price.md') } | Should -Throw '*USD*'
-
-        # Fail closed when required columns on PRESET/ROLE/ESCALATE/AUDIT are empty
-        $emptyRecordCases = @(
-            @{ Tag = 'preset'; Prefix = "PRESET`tgoogle`t"; ColIdx = 4; Expected = '*Incomplete PRESET*' },
-            @{ Tag = 'role'; Prefix = "ROLE`tgoogle`tcommander`t"; ColIdx = 4; Expected = '*Incomplete ROLE*' },
-            @{ Tag = 'escalate'; Prefix = "ESCALATE`tgoogle`tgemini-4-hydrogen`t"; ColIdx = 4; Expected = '*Incomplete ESCALATE*' },
-            @{ Tag = 'audit'; Prefix = "AUDIT`tgoogle`t"; ColIdx = 3; Expected = '*Incomplete AUDIT*' }
-        )
-        foreach ($ec in $emptyRecordCases) {
-            $ecCat = Join-Path $renderDir "empty-$($ec.Tag)-col.tsv"
-            $ecLines = @($rawCat.Split("`n") | ForEach-Object {
-                $ln = $_.TrimEnd("`r")
-                if ($ln.StartsWith($ec.Prefix)) {
-                    $parts = $ln.Split("`t")
-                    $parts[$ec.ColIdx] = ''
-                    ($parts -join "`t")
-                } else {
-                    $ln
-                }
-            })
-            [System.IO.File]::WriteAllText($ecCat, ($ecLines -join "`n"), $script:Utf8NoBom)
-            $ecOut = Join-Path $renderDir "err-$($ec.Tag)-col.md"
-            { Render-CatalogPresetMarkdown -CatalogPath $ecCat -PresetName 'google' -OutputPath $ecOut } | Should -Throw $ec.Expected
-            Test-Path -LiteralPath $ecOut | Should -BeFalse
-        }
-
-        # Succeed on a catalog containing whitespace-only lines and match canonical output byte-for-byte
-        $wsCat = Join-Path $renderDir 'whitespace-lines.tsv'
-        [System.IO.File]::WriteAllText($wsCat, ("   `n" + $rawCat + "  `t  `n"), $script:Utf8NoBom)
-        $wsMd = Join-Path $renderDir 'ws-google.md'
-        Render-CatalogPresetMarkdown -CatalogPath $wsCat -PresetName 'google' -OutputPath $wsMd
-        $wsBytes = [System.IO.File]::ReadAllBytes($wsMd)
-        $origBytes = [System.IO.File]::ReadAllBytes((Join-Path $renderDir 'google.md'))
-        [System.Linq.Enumerable]::SequenceEqual($wsBytes, $origBytes) | Should -BeTrue
-    }
-
-    It 'in-process preset/lang/dashboard engine handles host-default, overlay last-wins, legacy rejection/fallback, model-map.md isolation, and -Lang lifecycle' {
-        $work = Join-Path $script:TmpRoot 'preset-inproc'
-        $p1Dir = Join-Path $work 'ov1'
-        $p2Dir = Join-Path $work 'ov2'
-        New-Item -ItemType Directory -Path (Join-Path $p1Dir 'presets'), (Join-Path $p2Dir 'presets') -Force | Out-Null
-        $p1Body = @(
-            '# Model Map: `google` (Overlay)', '', '## Swarm Role Assignments', '',
-            '| Role | Default Model | Band | Higher or Reserve | Subagent Abstract Tier |',
-            '| --- | --- | --- | --- | --- |',
-            '| **Commander** | **Overlay-P1-Cmd** | `heavy` | reserve | `inherit` |',
-            '| **Investigator** | **Overlay-P1-Inv** | `light` | reserve | `flash` |',
-            '| **Implementer** | **Overlay-P1-Impl** | `heavy` | reserve | `inherit` |',
-            '| **Auditor (Internal)** | **Overlay-P1-Aud** | `medium` | reserve | `inherit` |',
-            '| **Consistency** | **Overlay-P1-Con** | `heavy` | reserve | `inherit` |',
-            '| **External Audit** | **Claude Opus 5.5** | `heavy` | reserve | `N/A (cross-vendor)` |'
-        ) -join "`n"
-        [System.IO.File]::WriteAllText(([System.IO.Path]::Combine($p1Dir, 'presets', 'google.md')), $p1Body + "`n", $script:Utf8NoBom)
-        [System.IO.File]::WriteAllText(([System.IO.Path]::Combine($p2Dir, 'presets', 'google.md')), ($p1Body.Replace('Overlay-P1-', 'Overlay-P2-')) + "`n", $script:Utf8NoBom)
-        [System.IO.File]::WriteAllText(([System.IO.Path]::Combine($p2Dir, 'presets', 'team-custom.md')), ($p1Body.Replace('google', 'team-custom').Replace('Overlay-P1-', 'Team-Custom-')) + "`n", $script:Utf8NoBom)
-
-        $prevPresetEnv = $env:AGENT_TRUNK_PRESET
-        try {
-            Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
-            $rDef = Resolve-PresetFile -GenericDir $script:GenericDir -RequirePreset $true
-            $rDef.Name | Should -BeExactly 'host-default'
-            $rDef.Source | Should -BeExactly 'host-default'
-            $rDef.Kind | Should -BeExactly 'none'
-
-            foreach ($crossP in @('strong', 'balanced', 'light')) {
-                $rCross = Resolve-PresetFile -GenericDir $script:GenericDir -PresetName $crossP -PresetExplicit $true -RequirePreset $true
-                $rCross.Name | Should -BeExactly $crossP
-                $rCross.Source | Should -BeExactly 'built-in'
-                $rCross.Kind | Should -BeExactly 'catalog'
-            }
-
-            $env:AGENT_TRUNK_PRESET = 'openai'
-            (Resolve-PresetFile -GenericDir $script:GenericDir -RequirePreset $true).Name | Should -BeExactly 'openai'
-            (Resolve-PresetFile -GenericDir $script:GenericDir -PresetName 'xai' -PresetExplicit $true -RequirePreset $true).Name | Should -BeExactly 'xai'
-
-            # Explicit legacy google-S via param or env throws listing host-default + available presets
-            $env:AGENT_TRUNK_PRESET = 'google-S'
-            { Resolve-PresetFile -GenericDir $script:GenericDir -RequirePreset $true } | Should -Throw '*host-default*'
-            Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue
-            { Resolve-PresetFile -GenericDir $script:GenericDir -PresetName 'google-S' -PresetExplicit $true -RequirePreset $true } | Should -Throw '*host-default*'
-
-            $rOv = Resolve-PresetFile -GenericDir $script:GenericDir -ExtraDirs @($p1Dir, $p2Dir) -PresetName 'google' -PresetExplicit $true -RequirePreset $true
-            $rOv.Source | Should -BeExactly 'overlay'
-            $rOv.Kind | Should -BeExactly 'file'
-            [System.IO.File]::ReadAllText($rOv.Path) | Should -Match 'Overlay-P2-Cmd'
-
-            $rCustom = Resolve-PresetFile -GenericDir $script:GenericDir -ExtraDirs @($p2Dir) -PresetName 'team-custom' -PresetExplicit $true -RequirePreset $true
-            $rCustom.Source | Should -BeExactly 'overlay'
-            $rCustom.Kind | Should -BeExactly 'file'
-            $availNames = Get-AvailablePresetNames -GenericDir $script:GenericDir -ExtraDirs @($p2Dir)
-            @($availNames) | Should -Contain 'host-default'
-            @($availNames) | Should -Contain 'team-custom'
-            @($availNames) | Should -Contain 'strong'
-
-            # Saved legacy google-S and missing saved overlay both fall back cleanly to host-default
-            $rFbLegacy = Resolve-PresetFile -GenericDir $script:GenericDir -RequirePreset $true -SavedPreset 'google-S'
-            $rFbLegacy.Name | Should -BeExactly 'host-default'
-            $rFbLegacy.Source | Should -BeExactly 'host-default'
-            $rFbLegacy.Kind | Should -BeExactly 'none'
-
-            $rFbMissing = Resolve-PresetFile -GenericDir $script:GenericDir -RequirePreset $true -SavedPreset 'team-custom'
-            $rFbMissing.Name | Should -BeExactly 'host-default'
-            $rFbMissing.Source | Should -BeExactly 'host-default'
-            $rFbMissing.Kind | Should -BeExactly 'none'
-        } finally {
-            if ($null -eq $prevPresetEnv) { Remove-Item Env:AGENT_TRUNK_PRESET -ErrorAction SilentlyContinue } else { $env:AGENT_TRUNK_PRESET = $prevPresetEnv }
-        }
-
-        # Render on-demand ~/.agent-trunk/model-map.md (never deployed into target rules/) + Dashboard + -Lang ja -> en -> auto lifecycle
+Describe 'Response language, v0.2 cleanup, and O(1) multi-target contracts' {
+    It 'in-process materialization/dashboard engine handles -Lang ja/en/auto lifecycle, deletes legacy model-map.md, and renders Audit Model' {
+        $work = Join-Path $script:TmpRoot 'lang-inproc'
         $homeDir = Join-Path $work 'home'
         $trunkHome = Join-Path $homeDir '.agent-trunk'
         $cfgDir = [System.IO.Path]::Combine($homeDir, '.gemini', 'config')
         $rulesDir = Join-Path $cfgDir 'rules'
-        $catPath = Get-ModelCatalogPath -GenericDir $script:GenericDir
 
-        $mat1 = Invoke-MaterializeGeneratedRules -AgentTrunkHome $trunkHome -GenericDir $script:GenericDir -PresetName 'anthropic' -PresetPath $catPath -PresetSource 'built-in' -PresetKind 'catalog' -ResponseLang 'ja'
-        Install-TargetOverlay -TargetId 'antigravity' -RepoRoot $script:RepoRoot -GenericDir $script:GenericDir -HomeDir $homeDir -LangRulePath $mat1.LangRulePath -Timestamp '20261124_030000' 6>$null | Out-Null
-        Save-TrunkConfig -AgentTrunkHome $trunkHome -BaseRepo $script:RepoRoot -BaseGenericDir $script:GenericDir -ExtraDirs @() -Preset 'anthropic' -PresetSource $mat1.PresetSource -Lang 'ja' -BudgetProfile 'economy'
-
+        # Seed legacy model-map.md and model-preset.md to verify automatic removal
+        $legacyGenDir = [System.IO.Path]::Combine($trunkHome, 'generated', 'rules')
+        New-Item -ItemType Directory -Path $legacyGenDir -Force | Out-Null
         $modelMapPath = Join-Path $trunkHome 'model-map.md'
-        Test-Path -LiteralPath $modelMapPath -PathType Leaf | Should -BeTrue
+        [System.IO.File]::WriteAllText($modelMapPath, "# legacy map`n", $script:Utf8NoBom)
+        [System.IO.File]::WriteAllText((Join-Path $legacyGenDir 'model-preset.md'), "# legacy preset`n", $script:Utf8NoBom)
+
+        $mat1 = Invoke-MaterializeGeneratedRules -AgentTrunkHome $trunkHome -ResponseLang 'ja'
+        Install-TargetOverlay -TargetId 'antigravity' -RepoRoot $script:RepoRoot -GenericDir $script:GenericDir -HomeDir $homeDir -LangRulePath $mat1.LangRulePath -Timestamp '20261124_030000' 6>$null | Out-Null
+        Save-TrunkConfig -AgentTrunkHome $trunkHome -BaseRepo $script:RepoRoot -BaseGenericDir $script:GenericDir -ExtraDirs @() -Lang 'ja' -AuditModel 'anthropic/claude-opus-5.5'
+
+        Test-Path -LiteralPath $modelMapPath | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $legacyGenDir 'model-preset.md') | Should -BeFalse
         Test-Path -LiteralPath (Join-Path $rulesDir 'model-preset.md') | Should -BeFalse
-        $mapText = [System.IO.File]::ReadAllText($modelMapPath, [System.Text.Encoding]::UTF8)
-        $mapText.Contains('# Model Map: `anthropic` ') | Should -BeTrue
-        $mapText.Contains('Claude Haiku 5.5') | Should -BeTrue
         [System.IO.File]::ReadAllText((Join-Path $rulesDir 'response-language.md'), [System.Text.Encoding]::UTF8) | Should -Match 'Always respond in Japanese'
         $savedCfg = Get-TrunkConfig -AgentTrunkHome $trunkHome
         $savedCfg.Exists | Should -BeTrue
-        $savedCfg.Preset | Should -BeExactly 'anthropic'
-        $savedCfg.PresetSource | Should -BeExactly 'built-in'
         $savedCfg.Lang | Should -BeExactly 'ja'
-        $savedCfg.BudgetProfile | Should -BeExactly 'economy'
+        $savedCfg.AuditModel | Should -BeExactly 'anthropic/claude-opus-5.5'
 
-        $dashOut = (Show-ConsoleDashboard -SelectedTargets @('antigravity') -CommonHome $trunkHome -BudgetProfile 'economy' -PresetName 'anthropic' -PresetSource 'built-in' -ResponseLang 'ja' -ExtraDirs @() -DeployedPresetPath $mat1.PresetPath 6>&1) -join "`n"
-        Assert-AsciiDashboard -WithModelMap -OutputText $dashOut -Label 'In-process Model Map Dashboard' -ExpectedTokens @($trunkHome, 'economy', 'anthropic (built-in ->', 'ja (response-language.md)', 'Claude Opus 5.5')
+        $dashOut = (Show-ConsoleDashboard -SelectedTargets @('antigravity') -CommonHome $trunkHome -AuditModel 'anthropic/claude-opus-5.5' -ResponseLang 'ja' -ExtraDirs @() 6>&1) -join "`n"
+        Assert-AsciiDashboard -OutputText $dashOut -Label 'In-process Custom AuditModel Dashboard' -ExpectedTokens @($trunkHome, 'anthropic/claude-opus-5.5', 'ja (response-language.md)')
 
-        # Switch -Lang en -> auto, switch to overlay file, then back to host-default (removes model-map.md)
-        $mat2 = Invoke-MaterializeGeneratedRules -AgentTrunkHome $trunkHome -GenericDir $script:GenericDir -PresetName 'anthropic' -PresetPath $catPath -PresetSource 'built-in' -PresetKind 'catalog' -ResponseLang 'en'
+        # Switch -Lang en -> auto
+        $mat2 = Invoke-MaterializeGeneratedRules -AgentTrunkHome $trunkHome -ResponseLang 'en'
         Install-TargetOverlay -TargetId 'antigravity' -RepoRoot $script:RepoRoot -GenericDir $script:GenericDir -HomeDir $homeDir -LangRulePath $mat2.LangRulePath -Timestamp '20261124_030001' 6>$null | Out-Null
         [System.IO.File]::ReadAllText((Join-Path $rulesDir 'response-language.md'), [System.Text.Encoding]::UTF8) | Should -Match 'Always respond in English'
 
-        $teamOverlayFile = [System.IO.Path]::Combine($p2Dir, 'presets', 'team-custom.md')
-        $mat3 = Invoke-MaterializeGeneratedRules -AgentTrunkHome $trunkHome -GenericDir $script:GenericDir -PresetName 'team-custom' -PresetPath $teamOverlayFile -PresetSource 'overlay' -PresetKind 'file' -ResponseLang 'auto'
-        Install-TargetOverlay -TargetId 'antigravity' -RepoRoot $script:RepoRoot -GenericDir $script:GenericDir -HomeDir $homeDir -ExtraDirs @($p2Dir) -LangRulePath $mat3.LangRulePath -Timestamp '20261124_030002' 6>$null | Out-Null
-        Save-TrunkConfig -AgentTrunkHome $trunkHome -BaseRepo $script:RepoRoot -BaseGenericDir $script:GenericDir -ExtraDirs @($p2Dir) -Preset 'team-custom' -PresetSource $mat3.PresetSource -Lang 'auto' -BudgetProfile 'economy'
+        $mat3 = Invoke-MaterializeGeneratedRules -AgentTrunkHome $trunkHome -ResponseLang 'auto'
+        Install-TargetOverlay -TargetId 'antigravity' -RepoRoot $script:RepoRoot -GenericDir $script:GenericDir -HomeDir $homeDir -LangRulePath $mat3.LangRulePath -Timestamp '20261124_030002' 6>$null | Out-Null
         Get-EntryAttrs (Join-Path $rulesDir 'response-language.md') | Should -BeNullOrEmpty
-        Get-EntryAttrs ([System.IO.Path]::Combine($trunkHome, 'generated', 'rules', 'model-preset.md')) | Should -BeNullOrEmpty
-        [System.IO.File]::ReadAllText($modelMapPath, [System.Text.Encoding]::UTF8) | Should -Match 'Team-Custom-Cmd'
-        (Get-TrunkConfig -AgentTrunkHome $trunkHome).PresetSource | Should -BeExactly 'overlay'
 
-        $mat4 = Invoke-MaterializeGeneratedRules -AgentTrunkHome $trunkHome -GenericDir $script:GenericDir -PresetName 'host-default' -PresetPath '' -PresetSource 'host-default' -PresetKind 'none' -ResponseLang 'auto'
-        Test-Path -LiteralPath $modelMapPath | Should -BeFalse
-        $dashHd = (Show-ConsoleDashboard -SelectedTargets @('antigravity') -CommonHome $trunkHome -BudgetProfile 'economy' -PresetName 'host-default' -PresetSource 'host-default' -ResponseLang 'auto' -ExtraDirs @() -DeployedPresetPath $mat4.PresetPath 6>&1) -join "`n"
-        Assert-AsciiDashboard -OutputText $dashHd -Label 'In-process host-default Dashboard' -ExpectedTokens @($trunkHome, 'economy', 'host-default (use host-selected model)')
+        $dashHd = (Show-ConsoleDashboard -SelectedTargets @('antigravity') -CommonHome $trunkHome -AuditModel '' -ResponseLang 'auto' -ExtraDirs @() 6>&1) -join "`n"
+        Assert-AsciiDashboard -OutputText $dashHd -Label 'In-process host-auto Dashboard' -ExpectedTokens @($trunkHome, 'host-auto (cross-vendor preferred)')
     }
 
-    It 'non-interactive E2E rejects legacy -Preset google-S, migrates legacy custom override + auto-prunes target model-preset.md, and switches maps cleanly' {
-        $pHome = Join-Path $script:TmpRoot 'preset-e2e-home'
+    It 'non-interactive E2E migrates v0.2 config.json, removes legacy model-map.md, and auto-prunes legacy target model-preset.md' {
+        $pHome = Join-Path $script:TmpRoot 'v02-mig-home'
         $pTrunkHome = Join-Path $pHome '.agent-trunk'
-        $pEnv = New-IsolatedEnv -HomeDir $pHome -GitCfg (Join-Path $script:TmpRoot 'preset-e2e-gitconfig') -Overrides @{ AGENT_TRUNK_PRESET = '' }
+        $pEnv = New-IsolatedEnv -HomeDir $pHome -GitCfg (Join-Path $script:TmpRoot 'v02-mig-gitconfig') -Overrides @{ AGENT_TRUNK_AUDIT_MODEL = '' }
         $pCfg = [System.IO.Path]::Combine($pHome, '.gemini', 'config')
         $pRules = Join-Path $pCfg 'rules'
 
-        # Explicit legacy -Preset google-S fails closed with host-default + available presets listed
-        $rLegacy = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Preset', 'google-S') -EnvMap $pEnv
-        $rLegacy.ExitCode | Should -Not -Be 0
-        ($rLegacy.Stderr + $rLegacy.Stdout) | Should -Match 'host-default'
-        ($rLegacy.Stderr + $rLegacy.Stdout) | Should -Match 'google'
-
-        # Seed initial install + legacy custom override state + legacy deployed target rules/model-preset.md
-        $rInit = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Preset', 'anthropic', '-Lang', 'ja') -EnvMap $pEnv
+        # Seed initial install then plant v0.2 legacy artifacts
+        $rInit = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Lang', 'ja') -EnvMap $pEnv
         $rInit.ExitCode | Should -Be 0 -Because "stderr=$($rInit.Stderr)"
         $legacyGenDir = [System.IO.Path]::Combine($pTrunkHome, 'generated', 'rules')
         New-Item -ItemType Directory -Path $legacyGenDir -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $pTrunkHome 'model-map.md'), "# Legacy v0.2 model map`n", $script:Utf8NoBom)
         [System.IO.File]::WriteAllText((Join-Path $legacyGenDir 'model-preset.md'), "# Legacy custom override`n", $script:Utf8NoBom)
         $legacyTargetRule = Join-Path $pRules 'model-preset.md'
         [System.IO.File]::WriteAllText($legacyTargetRule, "# Legacy target model-preset`n", $script:Utf8NoBom)
@@ -1099,37 +812,32 @@ Describe 'Presets, response language, role overrides, and O(1) multi-target cont
         }
         $mfSeed.copiedRuleHashes | Add-Member -NotePropertyName 'model-preset.md' -NotePropertyValue $legacyRuleHash -Force
         [System.IO.File]::WriteAllText((Join-Path $pCfg '.agent-trunk-manifest.json'), (($mfSeed | ConvertTo-Json -Depth 10) + "`n"), $script:Utf8NoBom)
-        $cfgSeed = [System.IO.File]::ReadAllText((Join-Path $pTrunkHome 'config.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-        $cfgSeed.presetSource = 'custom override'
+        $cfgSeed = [ordered]@{
+            schemaVersion      = 1
+            baseRepo           = $script:RepoRoot
+            baseGenericDir     = $script:GenericDir
+            extraDirs          = @()
+            preset             = 'anthropic'
+            presetSource       = 'built-in'
+            lang               = 'ja'
+            budgetProfile      = 'full'
+            backlogThreshold   = 3
+            backlogAutoTrigger = 'notify'
+        }
         [System.IO.File]::WriteAllText((Join-Path $pTrunkHome 'config.json'), (($cfgSeed | ConvertTo-Json -Depth 10) + "`n"), $script:Utf8NoBom)
 
-        # Non-interactive re-run warns on legacy custom override, deletes generated/rules/model-preset.md, auto-prunes target rules/model-preset.md, and regenerates clean anthropic model-map.md
+        # Re-run cleanly drops legacy v0.2 keys/files while preserving lang=ja
         $rMig = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $pEnv
         $rMig.ExitCode | Should -Be 0 -Because "stderr=$($rMig.Stderr)"
-        ($rMig.Stderr + $rMig.Stdout) | Should -Match 'custom override'
+        Test-Path -LiteralPath (Join-Path $pTrunkHome 'model-map.md') | Should -BeFalse
         Test-Path -LiteralPath (Join-Path $legacyGenDir 'model-preset.md') | Should -BeFalse
         Test-Path -LiteralPath (Join-Path $pRules 'model-preset.md') | Should -BeFalse
-        Test-Path -LiteralPath (Join-Path $pTrunkHome 'model-map.md') -PathType Leaf | Should -BeTrue
-        [System.IO.File]::ReadAllText((Join-Path $pTrunkHome 'model-map.md'), [System.Text.Encoding]::UTF8) | Should -Match '# Model Map: `anthropic`'
-        Assert-AsciiDashboard -WithModelMap -OutputText $rMig.Stdout -Label 'Migrated E2E Dashboard' -ExpectedTokens @('economy', 'anthropic (built-in ->', 'ja (response-language.md)', 'Claude Opus 5.5')
-
-        # Explicit -Preset google updates model-map.md while preserving lang=ja
-        $rReset = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Preset', 'google') -EnvMap $pEnv
-        $rReset.ExitCode | Should -Be 0 -Because "stderr=$($rReset.Stderr)"
-        [System.IO.File]::ReadAllText((Join-Path $pTrunkHome 'model-map.md'), [System.Text.Encoding]::UTF8) | Should -Match '# Model Map: `google`'
-        $cfgReset = [System.IO.File]::ReadAllText((Join-Path $pTrunkHome 'config.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-        $cfgReset.preset | Should -Be 'google'
-        $cfgReset.presetSource | Should -Be 'built-in'
-        $cfgReset.lang | Should -Be 'ja'
-        $mReset = [System.IO.File]::ReadAllText((Join-Path $pCfg '.agent-trunk-manifest.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-        $mReset.PSObject.Properties['preset'] | Should -BeNullOrEmpty
-        $mReset.PSObject.Properties['lang'] | Should -BeNullOrEmpty
-
-        # Explicit -Preset host-default removes model-map.md cleanly
-        $rHd = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook', '-Preset', 'host-default') -EnvMap $pEnv
-        $rHd.ExitCode | Should -Be 0 -Because "stderr=$($rHd.Stderr)"
-        Test-Path -LiteralPath (Join-Path $pTrunkHome 'model-map.md') | Should -BeFalse
-        Assert-AsciiDashboard -OutputText $rHd.Stdout -Label 'Reset host-default Dashboard' -ExpectedTokens @('host-default (use host-selected model)', 'ja (response-language.md)')
+        $cfgAfter = [System.IO.File]::ReadAllText((Join-Path $pTrunkHome 'config.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+        $cfgAfter.lang | Should -Be 'ja'
+        $cfgAfter.auditModel | Should -Be ''
+        $cfgAfter.PSObject.Properties['preset'] | Should -BeNullOrEmpty
+        $cfgAfter.PSObject.Properties['budgetProfile'] | Should -BeNullOrEmpty
+        Assert-AsciiDashboard -OutputText $rMig.Stdout -Label 'Migrated E2E Dashboard' -ExpectedTokens @('host-auto (cross-vendor preferred)', 'ja (response-language.md)')
     }
 
     It 'O(1) multi-target dispatch (-Target all) deploys all catalog targets non-interferingly with single common Git hook' {
@@ -1163,36 +871,34 @@ Describe 'Presets, response language, role overrides, and O(1) multi-target cont
         Test-Path -LiteralPath ([System.IO.Path]::Combine($multiHome, '.git-hooks', 'pre-commit')) -PathType Leaf | Should -BeTrue
     }
 
-    It 'O(1) non-preset target (cursor only) ignores ambient AGENT_TRUNK_PRESET, updates config.json common fields preserving saved preset/lang, and enforces explicit -Preset' {
-        $ambHome = Join-Path $script:TmpRoot 'amb-preset-home'
-        $ambGit = Join-Path $script:TmpRoot 'amb-preset-gitconfig'
+    It 'O(1) manual-rules target (cursor only) preserves saved lang while updating common config.json fields (auditModel/baseGenericDir)' {
+        $ambHome = Join-Path $script:TmpRoot 'amb-cursor-home'
+        $ambGit = Join-Path $script:TmpRoot 'amb-cursor-gitconfig'
         $seedEnv = New-IsolatedEnv -HomeDir $ambHome -GitCfg $ambGit
-        $rSeed = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-Preset', 'anthropic', '-Lang', 'ja', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard') -EnvMap $seedEnv
+        $rSeed = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-AuditModel', 'anthropic/claude-opus-5.5', '-Lang', 'ja', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard') -EnvMap $seedEnv
         $rSeed.ExitCode | Should -Be 0 -Because "stderr=$($rSeed.Stderr)"
+        $ambTrunkHome = Join-Path $ambHome '.agent-trunk'
+        $ambLegacyMap = Join-Path $ambTrunkHome 'model-map.md'
+        $ambLegacyPreset = [System.IO.Path]::Combine($ambTrunkHome, 'generated', 'rules', 'model-preset.md')
+        [System.IO.File]::WriteAllText($ambLegacyMap, "# Legacy v0.2 model map`n", $script:Utf8NoBom)
+        [System.IO.File]::WriteAllText($ambLegacyPreset, "# Legacy v0.2 model preset`n", $script:Utf8NoBom)
 
-        $ambEnv = New-IsolatedEnv -HomeDir $ambHome -GitCfg $ambGit -Overrides @{ AGENT_TRUNK_PRESET = '../invalid-ambient' }
-        $rAmb = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'cursor', '-BudgetProfile', 'full', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard') -EnvMap $ambEnv
-        $rAmb.ExitCode | Should -Be 0 -Because "stderr=$($rAmb.Stderr)"
-        $rAmb.Stdout.Contains('N/A (cursor only)') | Should -BeTrue
-        $ambCfg = [System.IO.File]::ReadAllText(([System.IO.Path]::Combine($ambHome, '.agent-trunk', 'config.json')), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-        $ambCfg.preset | Should -Be 'anthropic'
-        $ambCfg.presetSource | Should -Be 'built-in'
-        $ambCfg.lang | Should -Be 'ja'
-        $ambCfg.budgetProfile | Should -Be 'full'
-        $ambCfg.baseGenericDir | Should -Be $script:GenericDir
+        $rCur = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'cursor', '-AuditModel', 'openai/gpt-5.4', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard') -EnvMap $seedEnv
+        $rCur.ExitCode | Should -Be 0 -Because "stderr=$($rCur.Stderr)"
+        $rCur.Stdout.Contains('N/A (cursor only)') | Should -BeTrue
+        Test-Path -LiteralPath $ambLegacyMap | Should -BeFalse
+        Test-Path -LiteralPath $ambLegacyPreset | Should -BeFalse
+        $curCfg = [System.IO.File]::ReadAllText((Join-Path $ambTrunkHome 'config.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+        $curCfg.lang | Should -Be 'ja'
+        $curCfg.auditModel | Should -Be 'openai/gpt-5.4'
+        $curCfg.baseGenericDir | Should -Be $script:GenericDir
 
-        $cleanEnv = New-IsolatedEnv -HomeDir $ambHome -GitCfg $ambGit
-        # Explicit valid -Preset/-Lang on cursor-only must NOT desynchronize config.json from model-map.md / generated/rules/
-        $rCurExplicit = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'cursor', '-Preset', 'google', '-Lang', 'auto', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard') -EnvMap $cleanEnv
+        # Explicit -Lang on cursor-only must NOT desynchronize config.json from generated/rules/response-language.md
+        $rCurExplicit = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'cursor', '-Lang', 'auto', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard') -EnvMap $seedEnv
         $rCurExplicit.ExitCode | Should -Be 0 -Because "stderr=$($rCurExplicit.Stderr)"
-        $ambCfgAfter = [System.IO.File]::ReadAllText(([System.IO.Path]::Combine($ambHome, '.agent-trunk', 'config.json')), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-        $ambCfgAfter.preset | Should -Be 'anthropic'
-        $ambCfgAfter.presetSource | Should -Be 'built-in'
-        $ambCfgAfter.lang | Should -Be 'ja'
-        [System.IO.File]::ReadAllText(([System.IO.Path]::Combine($ambHome, '.agent-trunk', 'model-map.md')), [System.Text.Encoding]::UTF8) | Should -Match 'anthropic'
-
-        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'cursor', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard', '-Preset', 'overlay-only-preset') -EnvMap $cleanEnv).ExitCode | Should -Not -Be 0
-        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'cursor', '-NoPrompt', '-SkipGitHook', '-SkipShellGuard', '-Preset', '../bad') -EnvMap $cleanEnv).ExitCode | Should -Not -Be 0
+        $curCfgAfter = [System.IO.File]::ReadAllText(([System.IO.Path]::Combine($ambHome, '.agent-trunk', 'config.json')), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+        $curCfgAfter.lang | Should -Be 'ja'
+        $curCfgAfter.auditModel | Should -Be 'openai/gpt-5.4'
     }
 }
 
@@ -1537,9 +1243,9 @@ Describe 'Pester v5 SHA-256 pinning and non-destructive runner' {
 }
 
 # ---------------------------------------------------------------------------
-# 9. Common home (~/.agent-trunk / AGENT_TRUNK_HOME), budgetProfile & Sync-ManagedRulesFile
+# 9. Common home (~/.agent-trunk / AGENT_TRUNK_HOME), auditModel & Sync-ManagedRulesFile
 # ---------------------------------------------------------------------------
-Describe 'Common home, budgetProfile, and Sync-ManagedRulesFile' {
+Describe 'Common home, auditModel, and Sync-ManagedRulesFile' {
     It 'CH-01: Get-AgentTrunkHome honors AGENT_TRUNK_HOME override and fails closed on invalid or colliding paths' {
         $chRoot = Join-Path $script:TmpRoot 'ch-01'
         $chHome = Join-Path $chRoot 'home'
@@ -1576,17 +1282,17 @@ Describe 'Common home, budgetProfile, and Sync-ManagedRulesFile' {
             if ($null -eq $prevTrunkEnv) { Remove-Item Env:AGENT_TRUNK_HOME -ErrorAction SilentlyContinue } else { $env:AGENT_TRUNK_HOME = $prevTrunkEnv }
         }
 
-        # E2E override writes config.json, model-map.md, generated/rules/, state/ to AGENT_TRUNK_HOME and leaves default ~/.agent-trunk untouched
+        # E2E override writes config.json, generated/rules/, state/ to AGENT_TRUNK_HOME and leaves default ~/.agent-trunk untouched
         $chEnv = New-IsolatedEnv -HomeDir $chHome -GitCfg $script:BaseGitCfg -Overrides @{ AGENT_TRUNK_HOME = $customHome }
-        $rCustom = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-Preset', 'anthropic', '-Lang', 'ja', '-BudgetProfile', 'full', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $chEnv
+        $rCustom = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-AuditModel', 'anthropic/claude-opus-5.5', '-Lang', 'ja', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $chEnv
         $rCustom.ExitCode | Should -Be 0 -Because "stderr=$($rCustom.Stderr)"
         Test-Path -LiteralPath (Join-Path $customHome 'config.json') -PathType Leaf | Should -BeTrue
-        Test-Path -LiteralPath (Join-Path $customHome 'model-map.md') -PathType Leaf | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $customHome 'model-map.md') | Should -BeFalse
         Test-Path -LiteralPath ([System.IO.Path]::Combine($customHome, 'generated', 'rules', 'model-preset.md')) | Should -BeFalse
         Test-Path -LiteralPath ([System.IO.Path]::Combine($customHome, 'generated', 'rules', 'response-language.md')) -PathType Leaf | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $customHome 'state') -PathType Container | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $chHome '.agent-trunk') | Should -BeFalse
-        Assert-AsciiDashboard -WithModelMap -OutputText $rCustom.Stdout -Label 'Custom AGENT_TRUNK_HOME Dashboard' -ExpectedTokens @($customHome, 'full', 'anthropic (built-in ->', 'ja (response-language.md)')
+        Assert-AsciiDashboard -OutputText $rCustom.Stdout -Label 'Custom AGENT_TRUNK_HOME Dashboard' -ExpectedTokens @($customHome, 'anthropic/claude-opus-5.5', 'ja (response-language.md)')
 
         # Whitespace AGENT_TRUNK_HOME (cross-OS), empty AGENT_TRUNK_HOME (POSIX; Windows maps '' env vars to unset, covered in-process above), and -ExtraDir collision fail closed
         $wsEnv = New-IsolatedEnv -HomeDir $chHome -GitCfg $script:BaseGitCfg -Overrides @{ AGENT_TRUNK_HOME = '   ' }
@@ -1598,45 +1304,50 @@ Describe 'Common home, budgetProfile, and Sync-ManagedRulesFile' {
         (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-ExtraDir', $customHome, '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $chEnv).ExitCode | Should -Not -Be 0
     }
 
-    It 'CH-02: budgetProfile enforces CLI > env > config.json > economy precedence, persists across re-runs, and handles invalid inputs' {
-        $bpHome = Join-Path $script:TmpRoot 'ch-02-home'
-        $bpCfgPath = [System.IO.Path]::Combine($bpHome, '.agent-trunk', 'config.json')
-        $bpEnv = New-IsolatedEnv -HomeDir $bpHome -GitCfg $script:BaseGitCfg
+    It 'CH-02: auditModel enforces CLI > env > config.json > host-auto precedence, auto reset, persists across re-runs, and handles invalid inputs' {
+        $amHome = Join-Path $script:TmpRoot 'ch-02-home'
+        $amCfgPath = [System.IO.Path]::Combine($amHome, '.agent-trunk', 'config.json')
+        $amEnv = New-IsolatedEnv -HomeDir $amHome -GitCfg $script:BaseGitCfg
 
-        # Default = economy
-        $r1 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $bpEnv
+        # Default = '' (host-auto)
+        $r1 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $amEnv
         $r1.ExitCode | Should -Be 0 -Because "stderr=$($r1.Stderr)"
-        ([System.IO.File]::ReadAllText($bpCfgPath) | ConvertFrom-Json).budgetProfile | Should -Be 'economy'
+        ([System.IO.File]::ReadAllText($amCfgPath) | ConvertFrom-Json).auditModel | Should -Be ''
 
-        # Env sets full -> persisted
-        $bpEnvFull = New-IsolatedEnv -HomeDir $bpHome -GitCfg $script:BaseGitCfg -Overrides @{ AGENT_TRUNK_BUDGET_PROFILE = 'FULL' }
-        $r2 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $bpEnvFull
+        # Env sets auditModel -> persisted preserving case
+        $amEnvSet = New-IsolatedEnv -HomeDir $amHome -GitCfg $script:BaseGitCfg -Overrides @{ AGENT_TRUNK_AUDIT_MODEL = 'Anthropic/Claude-Opus-5.5' }
+        $r2 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $amEnvSet
         $r2.ExitCode | Should -Be 0 -Because "stderr=$($r2.Stderr)"
-        ([System.IO.File]::ReadAllText($bpCfgPath) | ConvertFrom-Json).budgetProfile | Should -Be 'full'
+        ([System.IO.File]::ReadAllText($amCfgPath) | ConvertFrom-Json).auditModel | Should -Be 'Anthropic/Claude-Opus-5.5'
 
-        # Re-run without CLI/env preserves saved full
-        $r3 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $bpEnv
+        # Re-run without CLI/env preserves saved auditModel
+        $r3 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $amEnv
         $r3.ExitCode | Should -Be 0 -Because "stderr=$($r3.Stderr)"
-        ([System.IO.File]::ReadAllText($bpCfgPath) | ConvertFrom-Json).budgetProfile | Should -Be 'full'
+        ([System.IO.File]::ReadAllText($amCfgPath) | ConvertFrom-Json).auditModel | Should -Be 'Anthropic/Claude-Opus-5.5'
 
-        # CLI overrides env (economy beats env=full)
-        $r4 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-BudgetProfile', 'economy', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $bpEnvFull
+        # CLI overrides env (openai/gpt-5.4 beats env)
+        $r4 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-AuditModel', 'openai/gpt-5.4', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $amEnvSet
         $r4.ExitCode | Should -Be 0 -Because "stderr=$($r4.Stderr)"
-        ([System.IO.File]::ReadAllText($bpCfgPath) | ConvertFrom-Json).budgetProfile | Should -Be 'economy'
+        ([System.IO.File]::ReadAllText($amCfgPath) | ConvertFrom-Json).auditModel | Should -Be 'openai/gpt-5.4'
+
+        # CLI -AuditModel AUTO resets to '' (host-auto)
+        $r5 = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-AuditModel', 'AUTO', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $amEnvSet
+        $r5.ExitCode | Should -Be 0 -Because "stderr=$($r5.Stderr)"
+        ([System.IO.File]::ReadAllText($amCfgPath) | ConvertFrom-Json).auditModel | Should -Be ''
 
         # Invalid CLI and invalid env fail closed
-        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-BudgetProfile', 'turbo', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $bpEnv).ExitCode | Should -Not -Be 0
-        $bpEnvBad = New-IsolatedEnv -HomeDir $bpHome -GitCfg $script:BaseGitCfg -Overrides @{ AGENT_TRUNK_BUDGET_PROFILE = 'unlimited' }
-        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $bpEnvBad).ExitCode | Should -Not -Be 0
+        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-AuditModel', 'bad;cmd', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $amEnv).ExitCode | Should -Not -Be 0
+        $amEnvBad = New-IsolatedEnv -HomeDir $amHome -GitCfg $script:BaseGitCfg -Overrides @{ AGENT_TRUNK_AUDIT_MODEL = '../escape' }
+        (Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $amEnvBad).ExitCode | Should -Not -Be 0
 
-        # Corrupted budgetProfile in config.json warns and falls back to economy
-        $cfgObj = [System.IO.File]::ReadAllText($bpCfgPath) | ConvertFrom-Json
-        $cfgObj.budgetProfile = 'bogus-saved'
-        [System.IO.File]::WriteAllText($bpCfgPath, (($cfgObj | ConvertTo-Json -Depth 6) + "`n"), $script:Utf8NoBom)
-        $rWarn = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $bpEnv
+        # Corrupted auditModel in config.json warns and falls back to '' (host-auto)
+        $cfgObj = [System.IO.File]::ReadAllText($amCfgPath) | ConvertFrom-Json
+        $cfgObj.auditModel = '../bogus-saved'
+        [System.IO.File]::WriteAllText($amCfgPath, (($cfgObj | ConvertTo-Json -Depth 6) + "`n"), $script:Utf8NoBom)
+        $rWarn = Invoke-PwshIsolated -ScriptPath $script:InstallPs1 -ScriptArgs @('-Target', 'antigravity', '-NoPrompt', '-SkipShellGuard', '-SkipGitHook') -EnvMap $amEnv
         $rWarn.ExitCode | Should -Be 0 -Because "stderr=$($rWarn.Stderr)"
-        $rWarn.Stderr | Should -Match 'bogus-saved'
-        ([System.IO.File]::ReadAllText($bpCfgPath) | ConvertFrom-Json).budgetProfile | Should -Be 'economy'
+        $rWarn.Stderr | Should -Match '\.\./bogus-saved'
+        ([System.IO.File]::ReadAllText($amCfgPath) | ConvertFrom-Json).auditModel | Should -Be ''
     }
 
     It 'CH-03: Sync-ManagedRulesFile handles create, idempotent re-run, block update, .bak append, and fail-closed broken markers' {
@@ -1887,15 +1598,13 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
         $detObj.claudeBefore | Should -BeExactly 'detected'
         $detObj.geminiAfter | Should -BeExactly 'detected'
 
-        # AST-extract Resolve-TargetSelection and Resolve-InteractivePreset from install.ps1
+        # AST-extract Resolve-TargetSelection from install.ps1
         $instTokens = $null
         $instErrors = $null
         $instAst = [System.Management.Automation.Language.Parser]::ParseFile($script:InstallPs1, [ref]$instTokens, [ref]$instErrors)
         $instErrors.Count | Should -Be 0
         $resolveTgtAst = $instAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq 'Resolve-TargetSelection' }, $true)
         $resolveTgtAst | Should -Not -BeNullOrEmpty
-        $resolvePresetAst = $instAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq 'Resolve-InteractivePreset' }, $true)
-        $resolvePresetAst | Should -Not -BeNullOrEmpty
 
         $tgtProbe = Join-Path $t7Work 'probe-target-selection.ps1'
         $tgtBody = @(
@@ -1905,9 +1614,8 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
             'Initialize-UiStyle',
             '$CatalogTargetIds = Get-TargetIds -CatalogPath (Get-TargetCatalogPath -RepoRoot $RepoRoot)',
             '$TargetListSlash = ($CatalogTargetIds -join '' / '') + '' / all''',
-            '$InstallMessages = @{ ErrInvalidTgt = "Error: invalid -Target value (expected: $TargetListSlash): "; ErrInvalidPresetChoice = ''Error: invalid preset choice: '' }',
+            '$InstallMessages = @{ ErrInvalidTgt = "Error: invalid -Target value (expected: $TargetListSlash): " }',
             $resolveTgtAst.Extent.Text,
-            $resolvePresetAst.Extent.Text,
             '$rRange  = Resolve-TargetSelection -RawTargets @(''1-3'') -AllowNumbers $true -SoftError',
             '$rComma  = Resolve-TargetSelection -RawTargets @(''1,3'') -AllowNumbers $true -SoftError',
             '$rDet    = Resolve-TargetSelection -RawTargets @(''d'') -AllowNumbers $true -DetectedIds @(''antigravity'', ''claude'') -SoftError',
@@ -1917,11 +1625,6 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
             '$rRev    = Resolve-TargetSelection -RawTargets @(''3-1'') -AllowNumbers $true -SoftError',
             '$rOvf    = Resolve-TargetSelection -RawTargets @(''99999999999'') -AllowNumbers $true -SoftError',
             '$rOvfRng = Resolve-TargetSelection -RawTargets @(''1-99999999999'') -AllowNumbers $true -SoftError',
-            '$rDynNum = Resolve-InteractivePreset -RawChoice ''02'' -PresetIds @(''alpha'', ''beta'') -SoftError',
-            '$rDynId  = Resolve-InteractivePreset -RawChoice ''alpha'' -PresetIds @(''alpha'', ''beta'') -SoftError',
-            '$rDynHd  = Resolve-InteractivePreset -RawChoice ''0'' -PresetIds @(''alpha'', ''beta'') -SoftError',
-            '$rDynBad = Resolve-InteractivePreset -RawChoice ''google'' -PresetIds @(''alpha'', ''beta'') -SoftError',
-            '$rDynOvf = Resolve-InteractivePreset -RawChoice ''99999999999'' -PresetIds @(''alpha'', ''beta'') -SoftError',
             '[ordered]@{',
             '    range      = ($rRange -join '','')',
             '    comma      = ($rComma -join '','')',
@@ -1932,11 +1635,6 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
             '    revNull    = ($null -eq $rRev)',
             '    ovfNull    = ($null -eq $rOvf)',
             '    ovfRngNull = ($null -eq $rOvfRng)',
-            '    dynNum     = $rDynNum',
-            '    dynId      = $rDynId',
-            '    dynHd      = $rDynHd',
-            '    dynBadNull = ($null -eq $rDynBad)',
-            '    dynOvfNull = ($null -eq $rDynOvf)',
             '} | ConvertTo-Json -Compress'
         ) -join "`r`n"
         [System.IO.File]::WriteAllText($tgtProbe, $tgtBody + "`r`n", $script:Utf8NoBom)
@@ -1953,11 +1651,6 @@ Describe 'T7 installer UX, target detection, change counters, and -Detail flag' 
         $selObj.revNull | Should -BeTrue
         $selObj.ovfNull | Should -BeTrue
         $selObj.ovfRngNull | Should -BeTrue
-        $selObj.dynNum | Should -BeExactly 'beta'
-        $selObj.dynId | Should -BeExactly 'alpha'
-        $selObj.dynHd | Should -BeExactly 'host-default'
-        $selObj.dynBadNull | Should -BeTrue
-        $selObj.dynOvfNull | Should -BeTrue
     }
 
     It 'renders compact change counters (+3/=3 rules, +4/=4 skills, -1 auto-prune for legacy model-preset.md & bootstrap-harness), respects -Detail, and forces ASCII on NO_COLOR/TERM=dumb' {

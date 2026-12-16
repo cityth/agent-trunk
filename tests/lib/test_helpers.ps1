@@ -84,8 +84,7 @@ function New-IsolatedEnv {
         GIT_CONFIG_GLOBAL          = $GitCfg
         AGENT_TRUNK_HOME           = $null
         AGENT_TRUNK_EXTRA_DIR            = $ExtraEnv
-        AGENT_TRUNK_PRESET               = ''
-        AGENT_TRUNK_BUDGET_PROFILE       = ''
+        AGENT_TRUNK_AUDIT_MODEL          = ''
         AGENT_TRUNK_BACKLOG_THRESHOLD    = ''
         AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = ''
         AGENT_TRUNK_STOP_HOOK_ACTIVE     = $null
@@ -350,24 +349,15 @@ function Assert-AsciiDashboard {
     param(
         [Parameter(Mandatory)][string]$OutputText,
         [string[]]$ExpectedTokens = @(),
-        [string]$Label = 'Dashboard',
-        [switch]$WithModelMap
+        [string]$Label = 'Dashboard'
     )
     $OutputText | Should -Not -Match '\x1b\[' -Because "$Label must contain no ANSI escape sequences"
     $OutputText | Should -Match '\+---+\+---+\+' -Because "$Label must have pure-ASCII summary border (+---+)"
     $OutputText | Should -Not -Match '[\u2500-\u257F]' -Because "$Label must contain no UTF-8 box-drawing characters"
     $baseTokens = @(
-        'Common Home', 'Target', 'Trunk Rules', 'Budget Profile', 'Backlog Hook', 'Model Map', 'Response Language', 'Extra Overlay'
+        'Common Home', 'Target', 'Trunk Rules', 'Audit Model', 'Backlog Hook', 'Response Language', 'Extra Overlay'
     )
-    if ($WithModelMap) {
-        $OutputText | Should -Match '\+---+\+---+\+---+\+---+\+' -Because "$Label must have pure-ASCII 4-col Model Map border (+---+---+---+---+)"
-        $baseTokens += @(
-            'On-Demand Model Map', 'Commander', 'Investigator', 'Implementer', 'Auditor (Internal)', 'Consistency', 'External Audit',
-            'Band', 'flash', 'inherit'
-        )
-    } else {
-        $OutputText.Contains('On-Demand Model Map') | Should -BeFalse -Because "$Label must omit On-Demand Model Map table under host-default"
-    }
+    $OutputText.Contains('On-Demand Model Map') | Should -BeFalse -Because "$Label must omit removed On-Demand Model Map table"
     foreach ($baseTok in $baseTokens) {
         $OutputText.Contains($baseTok) | Should -BeTrue -Because "$Label must contain '$baseTok'"
     }
