@@ -5,7 +5,7 @@ description: Shared core principles, safety boundaries, End-to-End Output Owners
 
 # agent-trunk Core Principles & Development Flow
 
-Shared platform- and model-agnostic constitution across all workspaces. Check each repository's `AGENTS.md` (`<= 40` lines) for project-specific rules and verification commands; refer to `model-routing.md` for audit invariants, risk tiers, cross-vendor fallback, and stop caps.
+Platform- and model-agnostic constitution across workspaces. Check repo `AGENTS.md` (`<= 40` lines) for project rules/verification; see `model-routing.md` for audit invariants, risk tiers, fallback, and stop caps.
 
 - **Three Non-Negotiable Cores**: Every run preserves (1) an explicit **Execution Brief** (`Goal`, `scope`, `check`) confirmed before editing unplanned work, (2) **zero-token deterministic primary verification** with unmodified Execution Proof, and (3) pre-completion **Sealed Independent Audit** (`AUDIT.md` — fresh non-forked read-only session outside any shared swarm board, mandatory 1-line `Proof` per defect; Tier 0 closes on 0-failure Execution Proof with 0 subagents).
 
@@ -29,13 +29,13 @@ Shared platform- and model-agnostic constitution across all workspaces. Check ea
 
 ## Development Flow (Sandwich `lamp` Hub)
 
-1. **Entry — Stage 1 Execution Brief (`lamp`)**: Restate Goal (1-3 sentences, no implementation steps), run iterative Auto Deep Interview on design-heavy work, define `scope`, `check`, `Todo (N items)`, Execution Topology, and PR Split Gate (`> 30` files or `>= 4` domains), and confirm the Brief once at entry (pass straight through only for approved `/plan`, clear single bug fix, or explicit "execute as-is").
-2. **Middle — Host-Native Implementation & Verification**: Implement in the parent session under the host's active model/orchestrator (or host-native parallel tools only after Stage 1 agreement when genuinely warranted), following `roots.md`. Run full `AGENTS.md` verification after integration and before final gate (`attempts >= 5` cap; unmodified Execution Proof with `rtk --tee` when RTK is installed). Never self-audit.
+1. **Entry — Default `lamp` Entry & Stage 1 Turn-Yield Gate**: Before editing files on any non-trivial or unplanned task, load `lamp` first (read-only Q&A skips it). Stage 1 is strictly **read-only**: restate Goal (1-3 sentences), run Auto Deep Interview on design-heavy work, define `scope`, `check`, `Todo (N items)`, Execution Topology, and PR Split Gate (`> 30` files or `>= 4` domains), then **end your turn and wait for confirmation** — never mix Stage 1 questions/Brief with file edits or executor handoff in the same turn (pass straight through only for an approved `/plan`, explicit "execute as-is", or a trivial single-spot fix with zero design choices).
+2. **Middle — Host-Native Implementation & Verification**: Implement in the parent session under the host's active model/orchestrator (or host-native parallel tools only after Stage 1 agreement), following `roots.md`. Run full `AGENTS.md` verification after integration and before final gate (`attempts >= 5` cap; unmodified Execution Proof with `rtk --tee` when RTK is installed). Never self-audit.
 3. **Exit — Consolidated Sealed Independent Audit (`model-routing.md` + `AUDIT.md`)**: Run once after primary verification passes per `model-routing.md` risk tiers (board-external fresh non-forked session; localized R2+ uses **Delta Re-check**; max 3 rounds). Complete only with unmodified Execution Proof and a passing audit gate.
 
 ## Gardener Model & 3-Layer Skills (4 Skills)
 
-- **Zero-Drop Evolution Backlog**: Append any `>= 1` `lamp` Judge Report trunk / `--extra-dir` candidate to `<AGENT_TRUNK_HOME>/evolution/backlog.md` (default `~/.agent-trunk/evolution/backlog.md`). Emit a 1-line exit reminder by default (or run `evolve-trunk` as an opt-in post-process, preserving its write-approval gate). All gardening work passes through the same verification and Sealed Independent Audit graph.
-- **Before (`0->1`)**: `till-repo` — initializes `AGENTS.md` (`<= 40` lines), topic `.agents/rules/*.md`, and minimal sensor harness.
-- **During (In-PR)**: `lamp` — Entry Execution Brief -> host-native implementation & verification -> Exit Sealed Independent Audit & Judge Report.
+- **Zero-Drop Evolution Backlog**: Append any `>= 1` `lamp` Judge Report trunk / `--extra-dir` candidate to `<AGENT_TRUNK_HOME>/evolution/backlog.md` (default `~/.agent-trunk/evolution/backlog.md`). Emit a 1-line exit reminder by default (or run `evolve-trunk` as an opt-in post-process, preserving its write-approval gate). All gardening work follows the same verification and Sealed Independent Audit graph.
+- **Before (`0->1`)**: `till-repo` — initializes `AGENTS.md` (`<= 40` lines), `.agents/rules/*.md`, and minimal sensor harness.
+- **During (In-PR)**: `lamp` — default file-editing entry: Stage 1 Brief -> host-native implementation & verification -> Exit Sealed Independent Audit & Judge Report.
 - **After / Periodic (`1->N`)**: `evolve-trunk` (promotes patterns & subtracts stale rules from `evolution/backlog.md` and audits) and `grow-roots` (cultivates `roots.md` from real code).
