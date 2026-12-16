@@ -14,10 +14,10 @@
 
 1. **一條主幹整合多款 AI 開發工具 + 免 Fork 的個人設定疊加層**
    各款開發工具的規則、技能與 Hook 路徑各不相同（`~/.gemini/config/`、`~/.cursor/`、`~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 等）。`agent-trunk` 透過 [`scripts/targets/targets.tsv`](./scripts/targets/targets.tsv) 統一分發共用設定（`templates/generic/`），個人偏好與私密規則透過 `--extra-dir` 直接疊加覆寫，無需維護 Fork 分支。
-2. **魔法神燈 `/lamp` —— 中途無需人工看守，端到端自動交付**
-   不必死背繁瑣的操作步驟。輸入 `/lamp <需求>`，它會自動整理成一頁清楚的執行方案（**Execution Brief**），與宿主工具原生指令（`/plan`、`/grill-me`、Plan Mode 等）及第三方 `SKILL.md` 雙向協作，執行期間持續回報 `[Progress k/N]` 進度，一路自動完成驗證、稽核並產出終審報告（**Judge Report**）。
+2. **魔法神燈 `/lamp` —— 入口深度對齊，中途零人工看守，端到端自動交付**
+   不必死背繁瑣的操作步驟。輸入 `/lamp <需求>`，遇到複雜設計時會自動啟動不綁定廠商的 **Auto Deep Interview** 持續追問直到分支收斂，梳理出包含 **Execution Topology**（單工作階段 vs 宿主平行）與選用 **Polar Star** 校對的一頁 **Execution Brief**，與宿主原生指令（`/plan`、`/grill-me`、Plan Mode 等）及互動式第三方 `SKILL.md` 雙向協作，持續回報 `[Progress k/N]` 進度，自動完成驗證、稽核並產出終審報告（**Judge Report**）。
 3. **越用越省心的「複利式農園管理」與嚴格的 Token 成本控管**
-   借鏡 [Cloudflare *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) 與 [OpenAI *Harness engineering*](https://openai.com/index/harness-engineering/) 的實務經驗，將**開發前、開發中、開發後**三個階段濃縮為 **4 個核心技能**：首次導入用 **`till-repo`** 完成專案初始化（翻土整地）；日常由 **`lamp`** 以「入口 Execution Brief＋出口密封獨立稽核」包裹宿主原生的實作與 Orchestrator 調度（不再維護臃腫的自建 Swarm 狀態機）；開發後透過 **`grow-roots` / `evolve-trunk`**，將踩過的坑與個人工程準則（`roots.md`）持續沉澱為不消耗 Token 的自動化檢查與硬性護欄。
+   借鏡 [Cloudflare *Code Mode*](https://blog.cloudflare.com/code-mode-mcp/) 與 [OpenAI *Harness engineering*](https://openai.com/index/harness-engineering/) 的實務經驗，將**開發前、開發中、開發後**三個階段濃縮為 **4 個核心技能**：首次導入用 **`till-repo`** 完成專案初始化（可視需要配置 `.agents/rules/polar-star.md`）；日常由 **`lamp`** 把關「入口 Execution Brief（含 **Execution Topology**）＋出口密封獨立稽核」，將實作階段模型調度與按需平行執行統一委派給宿主原生能力（告別 v0.2 臃腫的自建 Swarm 狀態機）；開發後透過 **`grow-roots` / `evolve-trunk`** 將踩坑教訓、Polar Star 架構漂移檢查與個人工程準則（`roots.md`）沉澱為不消耗 Token 的硬性護欄。
 4. **不綁定模型的主幹 + 杜絕迎合偏差的「密封獨立稽核」**
    常駐規則與儲存庫範本中完全不寫死任何具體廠商的模型名稱，日常以 `host-default` 與抽象強度級距（`light` / `medium` / `heavy`）運作；僅於需要固定跨廠商稽核模型時，透過 `~/.agent-trunk/config.json` 的單一選填項目 `auditModel` 指定。同時汲取 [`pstack`](https://github.com/backnotprop/pstack) 與 [Cloudflare 風險分級審查](https://blog.cloudflare.com/ai-code-review/) 理念，以嚴格隔離上下文的 **密封獨立稽核（[`AUDIT.md`](./AUDIT.md)）**（[arXiv:2605.00914](https://arxiv.org/abs/2605.00914)）取代容易互相迎合的多角色辯論（[arXiv:2509.23055](https://arxiv.org/abs/2509.23055), [arXiv:2604.02668](https://arxiv.org/abs/2604.02668)）。
 
@@ -27,18 +27,18 @@
 
 | 常見 Agent 架構的 Token 浪費來源 | `agent-trunk` 的精簡對策 |
 | --- | --- |
-| **每回合重複計費的臃腫常駐規則（`always_on`）** | 常駐規則透過 CI 嚴格限制行數與字元上限（`principles.md` 55 行以內、`model-routing.md` 55 行以內、`roots.md` 80 行以內、專案 `AGENTS.md` 40 行以內）。互動規範（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）與全部 4 個技能皆為按需載入，**呼叫前 0 Token**。 |
-| **日常小幅修改也啟動多代理協作**（`2–4` 倍 Token 開銷） | `lamp` 直接在主工作階段將實作與 Planner/Executor 調度交給宿主原生 Orchestrator（`host-default`），僅在大範圍探索時按需派出 `0–1` 個輕量（`light` / `flash`）唯讀探索子代理，超大規模變更則在入口由 **PR Split Gate** 提前拆分。 |
+| **每回合重複計費的臃腫常駐規則（`always_on`）** | 常駐規則透過 CI 嚴格限制行數與字元上限（`principles.md` 55 行以內、`model-routing.md` 55 行以內、`roots.md` 80 行以內、專案 `AGENTS.md` 40 行以內）。互動規範（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）、選用 `.agents/rules/polar-star.md` 與全部 4 個技能皆為按需載入，**呼叫前 0 Token**。 |
+| **日常小幅修改也啟動多代理協作**（`2–4` 倍 Token 開銷） | `lamp` 預設在主工作階段交由宿主原生 Orchestrator（`host-default`）完成實作（僅大範圍探索時按需派出 `0–1` 個輕量 `light`/`flash` 唯讀探索子代理），僅當 Stage 1 的 Auto Deep Interview 在 **Execution Topology** 中確認存在真正獨立的工作流時才啟用**宿主原生平行執行**（如宿主 `/swarm` 等），超大規模變更則由 **PR Split Gate** 提前拆分。 |
 | **每次都全量重掃上下文的過度審查迴圈** | 通過基礎自動化檢查（`0 failures`）的純文件/微小變更以及宣告在 `Audit-Exempt Paths` 中的異動，歸入 `Tier 0` 直接結案（**0 子代理**）；`AGENTS.md` 的 Fast Path 也會在純文件變更時跳過耗時測試套件。Tier 1/2 於**共享板外執行 1 次合併密封獨立稽核**（優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）；局部修正後的 R2+ 只跑輕量 **Delta Re-check**。 |
-| **用大型語言模型把關安全指令，或被冗長測試日誌塞爆上下文** | 危險 Shell 指令阻擋（`guard-shell`）、暫存區機密掃描（`gitleaks`）與待辦積壓計數（`stop-backlog`）全部交由 **0 Token 原生腳本**處理；並整合 [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）壓縮冗長的測試輸出，同時保留原始日誌紀錄作為稽核佐證。 |
+| **用大型語言模型把關安全指令，或被冗長測試日誌塞爆上下文** | 危險 Shell 指令阻擋（`guard-shell`）、暫存區機密掃描（`gitleaks`）與待辦積壓＋雲端適配的 Git first-parent 回顧週期統計（`stop-backlog`）全部交由 **0 Token 原生腳本**處理；並整合 [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）壓縮冗長的測試輸出，同時保留原始日誌紀錄作為稽核佐證。 |
 
 ### 本儲存庫實測數據：每回合固定上下文佔用
 
 | 層級 | 包含檔案數 | 總行數 | 估算 Token（`chars / 4`） | 是否每回合計費 |
 | --- | :---: | :---: | :---: | :---: |
-| **常駐主幹 + 專案地圖**（`AGENTS.md`、`principles.md`、`model-routing.md`、`roots.md`） | 4 | 159 | **約 4,560** | 是 |
-| **按需載入層：技能、規範與稽核**（4 個 `SKILL.md`、`stage1-interop.md`、`AUDIT.md`、`.agents/rules/installer-invariants.md`） | 7 | 502 | **約 14,855** | **否（呼叫前 0 Token）** |
-| **若全數改為每回合常駐的總計佔用** | 11 | 661 | 約 19,414 | **每回合省下約 77% 固定上下文開銷**（20 回合對話約節省 30 萬 input tokens） |
+| **常駐主幹 + 專案地圖**（`AGENTS.md`、`principles.md`、`model-routing.md`、`roots.md`） | 4 | 159 | **約 4,576** | 是 |
+| **按需載入層：技能、規範與稽核**（4 個 `SKILL.md`、`stage1-interop.md`、`AUDIT.md`、`.agents/rules/installer-invariants.md`） | 7 | 528 | **約 16,667** | **否（呼叫前 0 Token）** |
+| **若全數改為每回合常駐的總計佔用** | 11 | 687 | 約 21,243 | **每回合省下約 78% 固定上下文開銷**（20 回合對話約節省 33 萬 input tokens） |
 
 > **真實應用基準測試（Track A 連續 4 PR 對比 `heavy` 常駐多代理 + Track C Sequence v2：3 款前沿模型 × `N = 3` = 54 個 PR）**：
 > - **對比 `heavy` 常駐多代理**（[`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)）：`heavy` 光是 **PR 1 就膨脹到 `+1,656` 行 / 15 個檔案且超過 21 分鐘仍未完成**；而 `agent-trunk` 以 **19 分 45 秒、累積 `+855` 行** 跑完全部 4 個 PR，其中 **PR 2 純文件變更僅花 60 秒且 0 子代理**（`Fast Path` + `Tier 0`），並於 **PR 3 中由 Tier 2 密封稽核在提交前實際揪出明文 Token 外洩**。
@@ -101,7 +101,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\install.ps1" `
 | 子步驟 | 工具 | 作用與行為 |
 | --- | --- | --- |
 | **2a. 放置範本** | `setup.sh` / `setup.ps1` | 將 [`AGENTS.md`](./templates/generic/AGENTS.md)（40 行以內專案地圖範本）與 [`AUDIT.md`](./AUDIT.md)（密封獨立稽核提示詞）安全複製到專案根目錄。內容完全相同時自動略過；若與既有檔案有差異，會互動詢問 `[b] 備份後置換 / [o] 覆寫 / [s] 略過`（非互動模式自動備份）。 |
-| **2b. 自動分析與初始化** | `till-repo` 技能 | 掃描 lockfile、設定檔與目錄邊界，**實際執行並確認通過** `typecheck` / `lint` / `test` / `build` 指令後才寫入 `AGENTS.md`（40 行以內），視需要建立依主題劃分的 `.agents/rules/*.md` 與基本靜態檢查；僅針對程式碼無法推斷的隱性約定，以每回合 1 問的方式向你確認。 |
+| **2b. 自動分析與初始化** | `till-repo` 技能 | 掃描 lockfile、設定檔與目錄邊界，**實際執行並確認通過** `typecheck` / `lint` / `test` / `build` 指令後才寫入 `AGENTS.md`（40 行以內），視需要建立依主題劃分的 `.agents/rules/*.md`（可選 1 頁 `.agents/rules/polar-star.md` 架構錨點及雲端儲存庫選用 `.agents/evolution/backlog.md` 建議）與基本靜態檢查；僅針對程式碼無法推斷的隱性約定，以每回合 1 問的方式向你確認。 |
 
 **macOS / Linux / WSL**
 ```bash
@@ -123,21 +123,21 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 ### Step 3 — 日常開發：只要呼喚魔法神燈 `/lamp`
 
 農園整地完成後，日常開發只需一個動作——**像摩擦神燈一樣輸入 `/lamp <任何想做的事>`**。無論是模糊構想、零散修改、Bug 追查還是已定案的規劃，它都會自動梳理並一路跑到完成：
-- **將零散想法整理成明確任務方案（Stage 1）**：用 1–3 句話重述真實目標（Goal），只把真正需要你拍板的設計決策透過宿主原生提問 UI（不支援時改為每回合 1 問）交給你確認，同時檢查 PR 拆分門檻（超過 `30` 個檔案或跨 `4` 個以上獨立模組），在動工前一次性確認一頁 **Execution Brief**。
+- **將零散想法整理成明確任務方案（Stage 1）**：用 1–3 句話重述真實目標（Goal），輕微歧義 1 回合確認，複雜設計或新增執行期/子系統時自動啟動不綁定廠商的多回合 **Auto Deep Interview** 直到分支收斂（同步校對選用 `.agents/rules/polar-star.md` 並規劃同 PR 地圖與驗證指令更新），評估 **Execution Topology**（單工作階段 vs 宿主平行）與 **PR Split Gate**（超過 `30` 個檔案或跨 `4` 個以上獨立模組），在動工前一次性確認一頁 **Execution Brief**。
 - **與宿主指令及第三方技能無縫雙向協作**：
-  - *引導使用宿主規劃指令*：遇到需求高度開放的大型架構難題時，`lamp` 會在入口一次性建議先透過宿主的深度訪談或規劃指令（`/grill-me`、`/plan`、Plan Mode 等）釐清方向。
+  - *引導使用宿主規劃指令*：遇到需求高度開放的大型架構難題時，`lamp` 會在入口一次性建議可選的宿主深度訪談或規劃指令（`/grill-me`、`/plan`、Plan Mode 等）；即使不用，也能直接透過 Stage 1 內建的 **Auto Deep Interview** 跨宿主深度訪談。
   - *直接銜接已確認的計畫*：已經跑完 `/plan` 或討論完方案？直接交給 `lamp`——已拍板的決策會直接帶入並略過 Stage 1 重複確認，立即動工。
-  - *按需呼叫第三方技能（`SKILL.md`）*：執行期間可按需探索並呼叫宿主已安裝的第三方技能（例如透過 `npx skills add` 安裝的技能）補足領域能力，同時全程守住 `agent-trunk` 的安全護欄、執行佐證（Execution Proof）與密封獨立稽核底線。
-- **中途無需人工看守，自動跑完全程（Stage 2）**：持續回報 `[Progress k/N]` 進度，遵循 **No Mid-Run Human Bottleneck** 原則，自動完成主要驗證、**密封獨立稽核**並交付終審報告（**Judge Report**）。
+  - *按需呼叫第三方技能（`SKILL.md`）*：執行期間可按需探索並呼叫宿主已安裝的第三方技能（例如透過 `npx skills add` 安裝的技能；多回合訪談類技能會完整跑完收斂迴圈不中途截斷），同時全程守住 `agent-trunk` 的安全護欄、執行佐證（Execution Proof）與密封獨立稽核底線。
+- **中途無需人工看守，自動跑完全程（Stage 2）**：依已核准的 **Execution Topology** 執行（主工作階段或宿主原生平行工作流），持續回報 `[Progress k/N]` 進度，遵循 **No Mid-Run Human Bottleneck** 原則，自動完成主要驗證、**共享板外密封獨立稽核**並交付終審報告（**Judge Report**，在無 `Stop` Hook 或雲端環境同步檢查回顧週期）。
 
 ---
 
 ### 部署路徑總覽（全部 10 款支援工具）
 
 - **共用家目錄（`~/.agent-trunk/`，可用 `AGENT_TRUNK_HOME` 修改）**：
-  - `config.json` —— 跨工具統一設定正本（`lang`、`auditModel`［預設 `""` = 宿主自動選擇，優先跨廠商］、`backlogThreshold`、`backlogAutoTrigger`、`extraDirs`）
+  - `config.json` —— 跨工具統一設定正本（`lang`、`auditModel`［預設 `""` = 宿主自動選擇，優先跨廠商］、`backlogThreshold`、`backlogAutoTrigger`、選用 `reviewCadence`［預設 `8`，`0` 停用］、`extraDirs`）
   - `generated/rules/response-language.md` —— 僅於明確指定 `--lang en|ja` 時產生（切回 `auto` 時自動刪除；升級重跑時亦會自動清理 v0.2 舊版模型檔案）
-  - `evolution/backlog.md` —— 由 `lamp` Judge Report 記錄的跨專案規則與檢查項目改進清單
+  - `evolution/backlog.md` —— 由 `lamp` Judge Report 記錄的跨專案規則與檢查項目改進清單（若儲存庫已主動啟用 `<repo>/.agents/evolution/backlog.md`，專案級經驗亦會同步寫入儲存庫內，避免臨時雲端 VM 銷毀後遺失）
 - **全域 Git Hook（`~/.git-hooks/pre-commit`）**：透過 `gitleaks` 掃描暫存區機密外洩，同時藉由轉發機制相容並串接執行儲存庫本地的 `pre-commit` 以及 `pre-push`、`commit-msg`、Git LFS 等 24 種常見 Git Hook。
 
 | `--target` / `-Target` | 工具名稱 | 全域規則部署路徑 | 全域技能部署路徑 | 整合 Hook 與附加功能 |
@@ -160,7 +160,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 - **`git pull` 後的同步時機**：
   - **Unix（`install.sh`）**：全部 10 款工具的技能目錄與 `antigravity` 規則（`rules_mode=dir`）皆使用逐項符號連結，修改既有技能檔案（及 `antigravity` 規則）後 `git pull` 即刻生效；但 8 款 **`managed-file` 工具**（`claude`、`codex`、`opencode`、`copilot`、`gemini`、`qwen`、`kimi`、`kiro`）會將規則正文合併寫入託管區塊，**`cursor`** 則須透過剪貼簿貼上——因此只要 `rules/*.md` 有異動，或有新增/移除規則與技能，請重新執行 `install.sh`。
   - **Windows（`install.ps1`）**：因部分工具在掃描技能時會略過 NTFS Junction，腳本改以附帶 SHA-256 驗證的實體目錄複本同步（並自動遷移舊版 Junction），因此每次 `git pull` 後請重新執行 `install.ps1`。
-  - **重跑時的設定沿用與 `--extra-dir` / `--target` 注意事項**：重新執行安裝腳本時，會自動沿用 `~/.agent-trunk/config.json` 中已儲存的常規設定（`lang`、`auditModel`、`backlogThreshold`、`backlogAutoTrigger`），但 `--target` / `-Target` 與 `--extra-dir` / `-ExtraDir` 僅對當次執行生效。若未設定環境變數 `AGENT_TRUNK_EXTRA_DIR` 且重跑時省略了 `--extra-dir`，腳本會依設計退回純公開基底並自動清理先前的個人覆寫項目——建議在 Shell 設定檔匯出 `AGENT_TRUNK_EXTRA_DIR`，或重跑時傳入相同的 `--extra-dir` / `-ExtraDir`。
+  - **重跑時的設定沿用與 `--extra-dir` / `--target` 注意事項**：重新執行安裝腳本時，會自動沿用 `~/.agent-trunk/config.json` 中已儲存的常規設定（`lang`、`auditModel`、`backlogThreshold`、`backlogAutoTrigger`、`reviewCadence`），但 `--target` / `-Target` 與 `--extra-dir` / `-ExtraDir` 僅對當次執行生效。若未設定環境變數 `AGENT_TRUNK_EXTRA_DIR` 且重跑時省略了 `--extra-dir`，腳本會依設計退回純公開基底並自動清理先前的個人覆寫項目——建議在 Shell 設定檔匯出 `AGENT_TRUNK_EXTRA_DIR`，或重跑時傳入相同的 `--extra-dir` / `-ExtraDir`。
 - **Cursor User Rules**：執行 `install` 時，腳本會自動將移除 YAML 標頭元資訊（frontmatter）後的 `principles.md` 與 `roots.md` 正文複製到剪貼簿；首次安裝及上述規則異動後，貼進 **Cursor Settings > Rules > User Rules** 即可。
 - **同時使用 Husky / Python `pre-commit` 的使用者**：若儲存庫本地設有 `core.hooksPath`（如 Husky），本地設定會優先於全域 Git Hook；此外，Python `pre-commit` 偵測到全域 `core.hooksPath` 時也會拒絕執行 `pre-commit install`。這類機器建議安裝時傳入 `--skip-git-hook` / `-SkipGitHook`，並改於各專案的 `.pre-commit-config.yaml` 中設定 `gitleaks`。
 
@@ -174,30 +174,30 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 | 農園階段 | 技能 | 核心職責與協作邊界 |
 | --- | --- | --- |
-| **Before · 翻土整地（`0 -> 1`）** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | 專案級首次初始化：分析技術堆疊與目錄邊界，實際執行並確認驗證指令可用後，填入 `AGENTS.md`（40 行以內，含 `Fast Path` 與 `Audit Scope`）及 `.agents/rules/*.md`，建立最基礎的零 Token 靜態檢查。 |
-| **During · 呼喚神燈（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（三明治交付入口）* | 承接隨口提出的構想或宿主 `/plan` 方案，在入口確認含 `Todo (N items)` 與 PR 拆分門檻的 **Execution Brief**；進入 Stage 2 後持續輸出 **Progress Heartbeat**（`[Progress k/N]`），將實作與模型路由交給宿主原生 Orchestrator，守住 `roots.md` 與原始執行佐證（Execution Proof），在同一 PR 內補齊防回歸測試/檢查並完成**共享板外的密封獨立稽核**（可跨專案重複利用的改進建議記進 `~/.agent-trunk/evolution/backlog.md`）。 |
-| **After · 扎根壯幹（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利式農園養護：`evolve-trunk` 把累積在 `evolution/backlog.md` 的待辦項目與稽核教訓轉化為零 Token 確定性檢查，並修剪過時規則；`grow-roots` 從你的真實程式碼萃取工程判斷準則，持續沉澱更新 `roots.md`。 |
+| **Before · 翻土整地（`0 -> 1`）** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | 專案級首次初始化：分析技術堆疊與目錄邊界，實際執行並確認驗證指令可用後，填入 `AGENTS.md`（40 行以內，含 `Fast Path` 與 `Audit Scope`）及 `.agents/rules/*.md`（可選 `.agents/rules/polar-star.md` 錨點），建立最基礎的零 Token 靜態檢查。 |
+| **During · 呼喚神燈（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（三明治交付入口）* | 承接隨口提出的構想或宿主 `/plan` 方案，複雜設計自動執行不綁定廠商的 **Auto Deep Interview**，在入口確認含 `Todo (N items)`、**Execution Topology**、可選 Polar Star 同步與 PR 拆分門檻的 **Execution Brief**；進入 Stage 2 後持續輸出 **Progress Heartbeat**（`[Progress k/N]`），將實作、模型路由與按需平行交給宿主原生能力，守住 `roots.md` 與原始執行佐證（Execution Proof），在同一 PR 內補齊防回歸測試/檢查並完成**共享板外密封獨立稽核**，將可重複利用改進記進 `~/.agent-trunk/evolution/backlog.md`（及選用儲存庫內 `.agents/evolution/backlog.md`）並執行雲端回顧週期提醒。 |
+| **After · 扎根壯幹（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利式農園養護：`evolve-trunk` 消化全域與儲存庫內 `evolution/backlog.md`，對照選用 Polar Star 診斷整倉架構漂移（熱點檔案、SSOT 分裂、可刪減舊路徑，必要時可執行 1 回合唯讀密封稽核）並將教訓轉化為零 Token 檢查；`grow-roots` 從真實程式碼萃取工程判斷準則更新 `roots.md`。 |
 
 ### 三明治執行流程：入口需求對齊 -> 宿主原生實作 -> 出口密封稽核
 
-1. **入口（`lamp` Stage 1）**：未規劃任務動工前一次性確認 Goal、`scope`、`check`、`Todo (N items)` 與 PR 拆分門檻（超過 `30` 個檔案或 `>= 4` 個獨立模組）。
-2. **中間（宿主原生實作）**：在主工作階段交由宿主原生模型或 Orchestrator（`host-default`）實作，遵守 `roots.md` 並執行 `AGENTS.md` 驗證保留原始 Execution Proof。
-3. **出口（共享板外密封稽核）**：Tier 0 零子代理直接結案；Tier 1/2 在共享板外執行單回合 `AUDIT.md`（優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）並輸出 Judge Report。
+1. **入口（`lamp` Stage 1）**：輕微歧義 1 回合確認，複雜設計自動多回合 **Auto Deep Interview**（同步校對選用 `.agents/rules/polar-star.md`），動工前一次性確認 Goal、`scope`、`check`、`Todo (N items)`、**Execution Topology**（單工作階段 vs 宿主平行）與 PR 拆分門檻（超過 `30` 個檔案或 `>= 4` 個獨立模組）。
+2. **中間（宿主原生實作）**：依已確認的 **Execution Topology** 執行——預設主工作階段交由宿主原生模型/Orchestrator（`host-default`），僅在 Stage 1 確認存在獨立工作流時啟用宿主原生平行工具（如 `/swarm` 等），遵守 `roots.md` 並執行 `AGENTS.md` 驗證保留原始 Execution Proof。
+3. **出口（共享板外密封稽核）**：Tier 0 零子代理直接結案；Tier 1/2 嚴格於共享板外執行單回合 `AUDIT.md`（優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）並輸出 Judge Report 與雲端適配的回顧週期檢查。
 
 ### 四大核心機制
 
-1. **入口對齊＋宿主原生調度委派**
-   未規劃需求動工前必須透過 Stage 1 確認 Goal、`scope`、`check` 與 PR 拆分門檻（超過 `30` 個檔案或 `>= 4` 個獨立模組），避免第 2 個 PR 起跳過確認的盲目自信，並為宿主 Orchestrator 劃出清楚的「規劃 -> 執行」切換邊界；實作本身交由主工作階段與宿主原生能力，零自建 Swarm 調度開銷。
+1. **入口對齊＋宿主原生調度與平行委派**
+   未規劃需求動工前必須透過 Stage 1（複雜設計自動跑 **Auto Deep Interview**）確認 Goal、`scope`、`check`、**Execution Topology** 與 PR 拆分門檻（超過 `30` 個檔案或 `>= 4` 個獨立模組），避免第 2 個 PR 起跳過確認的盲目自信，並為宿主 Orchestrator 劃出清楚的「規劃 -> 執行」切換邊界。不再維護自建多代理 Swarm 引擎：日常於主工作階段實作，僅在 Stage 1 確認獨立工作流後將平行能力交由宿主原生工具承接。
 2. **零 Token 硬性護欄與同 PR 自動化收斂**
    - **Shell 硬性守衛（`guard-shell.{sh,ps1}`）**：直接攔截 `git push --force/-f`、`git reset --hard`、直接合併進 `main`/`master`、存取明文 `.env`（放行 `.env.example`）與儲存庫外的 `rm -rf` / `Remove-Item -Recurse -Force`；並在判定前自動辨識與剝離 `rtk` 包裝前綴（`rtk --tee`、`rtk proxy`、`rtk exec --` 等）。
-   - **零 Token 待辦積壓 Hook（`stop-backlog.{sh,ps1}`）**：以純 POSIX `sh`/`awk` 或 PowerShell 7 統計 `evolution/backlog.md` 中 Markdown 程式碼區塊之外的 `## [YYYY-MM-DD]` 條目數，零 Token 消耗，達門檻（預設 `3` 筆）才提醒，並內建防無窮迴圈保護。
+   - **零 Token 待辦積壓與雲端 Git 週期 Hook（`stop-backlog.{sh,ps1}`）**：以純 POSIX `sh`/`awk` 或 PowerShell 7 零 Token 執行，符合以下任一條件即提醒：① 全域 `~/.agent-trunk/evolution/backlog.md` 與儲存庫已啟用的 `<repo>/.agents/evolution/backlog.md` 合併條目數達 `backlogThreshold`（預設 `3`），**或** ② 距離上次治理/Polar Star 提交（`AGENTS.md`、`AUDIT.md`、`.agents/rules`）的 Git first-parent 提交數達 `reviewCadence`（預設 `8`，`0` 停用），確保臨時雲端 VM 也能穩定觸發定期回顧（內建防無窮迴圈保護）。
    - **同 PR 防回歸原則**：凡驗證或稽核揪出的缺陷，皆須在同一 PR 內透過型別約束、回歸測試或靜態檢查徹底封堵，而非只在提示詞裡越寫越長地加「注意事項」。
 3. **密封獨立稽核（`AUDIT.md` —— 上下文隔離 + 資訊最小化）**
-   - 依據 [`model-routing.md`](./templates/generic/rules/model-routing.md) 中的真實風險分級執行：通過自動化驗證的純文件/微小修改走 `Tier 0 — skip` 直接略過；一般異動走 `Tier 1 — budget audit`；涉及安全/驗證/機密、計費、破壞性操作、Hook/守衛、破壞性介面變更、大規模執行期異動或重複失敗的變更，一律進入 `Tier 2 — final gate`。
+   - 依據 [`model-routing.md`](./templates/generic/rules/model-routing.md) 中的真實風險分級執行：通過自動化驗證的純文件/微小修改走 `Tier 0 — skip` 直接略過；一般異動走 `Tier 1 — budget audit`；涉及安全/驗證/機密、計費、破壞性操作、Hook/守衛、破壞性介面變更、大規模執行期異動或重複失敗的變更，一律進入 `Tier 2 — final gate`。Criterion 1 同時檢查相對選用 Polar Star 的靜默偏離、邊界違規，以及新增執行期/子系統時是否遺漏同步地圖與 `AGENTS.md` 驗證指令。
    - **硬性隔離要求**：於全新且獨立的工作階段（非分支延續）執行，嚴格位於宿主 `/swarm` 共享訊息板之外，徹底隔絕實作對話紀錄與 `~/.agent-trunk/state/`，僅提供 `AUDIT.md`、`git diff HEAD`（先執行 `git add -N .`）與未刪改的執行佐證（Execution Proof）。無缺陷時只輸出單行 `LGTM`，有缺陷時只輸出 `[path:line] 缺陷與觸發情境 | Proof: <1行重現條件>`。
    - **依環境能力自動適配，全程零人工等待**：在具備原生跨廠商子代理或 **ACP（Agent Client Protocol）** 的工具上，自動優先採用 **Cross-Vendor Sealed**；於單一廠商或雲端環境則自動以 **Same-Vendor Sealed**（Tier 1 用 `light`/`flash`，Tier 2 用 `inherit`/`heavy`）跑完全程，不依賴 CLI 管線拼湊或人工複製貼上。
 4. **只在頭尾引入人工決策（`No Mid-Run Human Bottleneck`）**
-   人工介入嚴格限定於**入口**（確認 Stage 1 執行方案與 PR 拆分）與**出口**（審閱 Judge Report 與核准 PR）。當反覆卡關（累計嘗試 `attempts >= 5`）或遇到無法自行解除的阻塞時，會將目前狀態非同步寫入 `STATE.md` 並乾淨暫停。
+   人工介入嚴格限定於**入口**（Stage 1 Auto Deep Interview、執行方案與 PR 拆分）與**出口**（審閱 Judge Report 與核准 PR）。當反覆卡關（累計嘗試 `attempts >= 5`）或遇到無法自行解除的阻塞時，會將目前狀態非同步寫入 `STATE.md` 並乾淨暫停。
 
 ---
 
@@ -226,17 +226,17 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ---
 
-## 為何移除按成本分派的模型預設矩陣（v0.3）與 CLI 參數參考
+## 為何移除模型預設矩陣與自建 Swarm（v0.3–v0.5）與 CLI 參數參考
 
-告別 v0.2 裡那張依角色與價格劃分的模型成本矩陣難免有些不捨，但**結果反而是省下更多的錢與時間**：
+告別 v0.2 裡那張依角色劃分的模型成本矩陣與自建多代理狀態機難免有些不捨，但**把編排與平行統一交給宿主後，反而更省錢、更快也更俐落**：
 
-- **交給宿主原生的 Orchestrator 更合理**：現今各大 IDE / CLI 已原生提供規劃與實作階段的分層模型路由（`host-default`）。在框架側維護獨立價格與角色分配表不只持續產生模型更迭維護成本，實際派出子代理時也常被主工作階段的高價模型拖累。
+- **交給宿主原生的 Orchestrator 與平行工具更合理**：現今各大 IDE / CLI 已原生提供規劃與實作分層模型路由及平行能力（`host-default`、宿主 `/swarm`、`/fleet` 等）。框架不再維護重複的狀態機與價格表，而是透過 Stage 1 **Auto Deep Interview** 判定 **Execution Topology** 交由宿主執行，同時確保出口 **密封獨立稽核** 始終位於共享板外。
 - **真實基準測試驗證（`agent-trunk-bench` Suite 2，共 39 個 PR）**：只保留入口需求對齊（Execution Brief）與出口密封獨立稽核的輕量化三明治結構，把實作交由單一宿主 Orchestrator 執行後，達成了 **9/9（100%）一次通過、0 重工、總耗時降低 39.6%（29.8 分鐘）、測試程式碼量減少 48.9%、主工作階段輸入 Token 減少 26.3%**——靠消除重工省下的費用遠勝於手動斤斤計較角色價格表。
-- **把真正有價值的一點收斂為 `auditModel`**：跨廠商獨立稽核依然極具價值，因此 `v0.3` 將整套預設機制精簡為 `~/.agent-trunk/config.json` 中唯一的選填欄位 `auditModel`（`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`）。留空（預設）時自動遵循「優先跨廠商 -> 同廠商分級回退（Tier 1 用 `light`/`flash`，Tier 2 用 `inherit`/`heavy`）」。*（舊版 v0.2 多代理 Swarm 與預設表已透過 `v0.2.3` 標籤封存保留。）*
+- **保留真正有價值的能力（`auditModel` + v0.4–v0.5 強化）**：跨廠商獨立稽核依然極具價值，因此 `v0.3` 將模型設定收斂為 `~/.agent-trunk/config.json` 中唯一的選填欄位 `auditModel`（`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`；留空預設「優先跨廠商 -> 同廠商分級回退：Tier 1=`light`/`flash`、Tier 2=`inherit`/`heavy`」）。`v0.4`–`v0.5` 進一步加入不綁定廠商的 **Auto Deep Interview**、**Execution Topology**、選用 `.agents/rules/polar-star.md`、儲存庫選用 `.agents/evolution/backlog.md` 及雲端適配的 Git first-parent `reviewCadence`。*（舊版 v0.2 多代理 Swarm 與預設表已透過 `v0.2.3` 標籤封存保留。）*
 
 ### 常用安裝參數與環境變數（`install.sh` / `install.ps1`）
 
-會持久保存的常規設定（`lang`、`auditModel`、`backlogThreshold`、`backlogAutoTrigger`）依下列優先順序生效：**CLI 參數 -> `AGENT_TRUNK_*` 環境變數 -> `~/.agent-trunk/config.json` 已儲存的值 -> 預設值**。目標工具（`--target`）與個人覆寫層（`--extra-dir` -> `AGENT_TRUNK_EXTRA_DIR` -> 無）則於每次執行時單獨判定，不會持久保存。
+會持久保存的常規設定（`lang`、`auditModel`、`backlogThreshold`、`backlogAutoTrigger`，以及重跑時自動保留的可選 `reviewCadence`）依下列優先順序生效：**CLI 參數 -> `AGENT_TRUNK_*` 環境變數 -> `~/.agent-trunk/config.json` 已儲存的值 -> 預設值**。目標工具（`--target`）與個人覆寫層（`--extra-dir` -> `AGENT_TRUNK_EXTRA_DIR` -> 無）則於每次執行時單獨判定，不會持久保存。
 
 | Bash 參數 | PowerShell 7 參數 | 對應環境變數 | 預設值與用途 |
 | --- | --- | --- | --- |
@@ -244,8 +244,9 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 | `--lang <auto\|en\|ja>` | `-Lang <auto\|en\|ja>` | — | `auto`（指定 `en`/`ja` 時產生 `response-language.md`；切回 `auto` 自動刪除） |
 | `--audit-model <model\|auto>` | `-AuditModel <model\|auto>` | `AGENT_TRUNK_AUDIT_MODEL` | `""`（`host-auto`：優先跨廠商 -> 同廠商分級回退；傳入 `auto` 或 `host-default` 重置為自動選擇） |
 | `--extra-dir <dir>` | `-ExtraDir "<d1>;<d2>"` | `AGENT_TRUNK_EXTRA_DIR` | 每次執行單獨指定（POSIX 以 `:` 分隔，Windows 以 `;` 分隔）；後者優先覆寫（兩者皆省略則退回純公開基底並清理覆寫層項目） |
-| `--backlog-threshold <N>` | `-BacklogThreshold <N>` | `AGENT_TRUNK_BACKLOG_THRESHOLD` | `3`（`evolution/backlog.md` 中未處理項目數達 `N` 筆時觸發 `Stop` Hook 提醒，`>= 1`） |
+| `--backlog-threshold <N>` | `-BacklogThreshold <N>` | `AGENT_TRUNK_BACKLOG_THRESHOLD` | `3`（全域 + 儲存庫已啟用的 `evolution/backlog.md` 合併未處理項目數達 `N` 筆時觸發 `Stop` Hook 提醒，`>= 1`） |
 | `--backlog-auto-trigger <notify\|evolve>` | `-BacklogAutoTrigger <notify\|evolve>` | `AGENT_TRUNK_BACKLOG_AUTO_TRIGGER` | `notify`（零 Token 提醒；設為 `evolve` 可手動開啟後續演進流程自動觸發） |
+| `stop-backlog --cadence <N>` | `stop-backlog -Cadence <N>` | `AGENT_TRUNK_REVIEW_CADENCE` | `8`（`0` 停用；距上次 `AGENTS.md` / `AUDIT.md` / `.agents/rules` 提交的 Git first-parent 提交週期；`config.json` 中的 `reviewCadence` 重跑自動保留） |
 | `--also-link-skills <dir>` | `-AlsoLinkSkills <dir>` | — | 將技能額外建立符號連結（或複本）至指定目錄（如 `~/.agents/skills`） |
 | `--skip-shell-guard` / `--skip-git-hook` / `--force-git-hook` | `-SkipShellGuard` / `-SkipGitHook` / `-ForceGitHook` | — | 略過 Shell 守衛或全域 Gitleaks Hook，或備份並置換既有自訂 Git Hook |
 | `--detail` / `--no-prompt` | `-Detail` / `-NoPrompt` | `AGENT_TRUNK_HOME` | 分別用於：印出每個檔案的部署路徑；跳過互動提示；自訂 `~/.agent-trunk` 目錄路徑 |
