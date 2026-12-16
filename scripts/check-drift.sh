@@ -326,6 +326,10 @@ CONCRETE_HOST_NAME_RE = re.compile(
     r"\b(?:antigravity|cursor|claude|codex|opencode|copilot|gemini|qwen|kimi|kiro)\b",
     re.IGNORECASE,
 )
+VENDOR_SLASH_CMD_RE = re.compile(
+    r"(?:/grill-me|/split-to-prs|/fleet|/teamwork|\brubber-duck\b)",
+    re.IGNORECASE,
+)
 SKILL_LINE_CAPS = {
     "lamp": 135,
     "till-repo": 100,
@@ -635,6 +639,9 @@ def check_generic_templates():
                 "post-process",
                 "references/stage1-interop.md",
                 "Host-Native Question Protocol",
+                "Auto Deep Interview",
+                "- Execution Topology:",
+                "multi-turn loop to convergence",
                 "1 question per turn",
                 "Bidirectional UI Command Handoff",
                 "External Skill Chaining",
@@ -653,6 +660,16 @@ def check_generic_templates():
                     stale not in txt,
                     f"stale {stale!r} must not remain in {rel(lamp_md)}",
                 )
+            m_lamp_host = CONCRETE_HOST_NAME_RE.search(txt)
+            check(
+                not m_lamp_host,
+                f"concrete host/editor name ({m_lamp_host.group(0) if m_lamp_host else ''}) forbidden in {rel(lamp_md)}",
+            )
+            m_lamp_vcmd = VENDOR_SLASH_CMD_RE.search(txt)
+            check(
+                not m_lamp_vcmd,
+                f"vendor-specific command ({m_lamp_vcmd.group(0) if m_lamp_vcmd else ''}) forbidden in {rel(lamp_md)}",
+            )
 
         grow_roots_md = os.path.join(skills_dir, "grow-roots", "SKILL.md")
         if os.path.isfile(grow_roots_md):
@@ -676,6 +693,7 @@ def check_generic_templates():
             )
             for h2 in (
                 "## Host-Native Interactive Question Protocol",
+                "## Auto Deep Interview Protocol (Vendor-Agnostic)",
                 "## Bidirectional UI Command Handoff",
                 "## External Skill Chaining Contract",
                 "## Trunk vs. Host Responsibility Boundary",
@@ -688,6 +706,10 @@ def check_generic_templates():
                 "strictly ONE question per turn",
                 "recommended option",
                 "Never dump a bulk",
+                "Auto Deep Interview (multi-turn)",
+                "Execution Topology",
+                "Interactive Loop Completion",
+                "without vendor lock-in",
                 "Trunk Invariants Remain Non-Negotiable",
             ):
                 check(
@@ -698,6 +720,11 @@ def check_generic_templates():
             check(
                 not m_host,
                 f"concrete host/editor name ({m_host.group(0) if m_host else ''}) forbidden in {rel(stage1_interop_path)}",
+            )
+            m_si_vcmd = VENDOR_SLASH_CMD_RE.search(si_txt)
+            check(
+                not m_si_vcmd,
+                f"vendor-specific command ({m_si_vcmd.group(0) if m_si_vcmd else ''}) forbidden in {rel(stage1_interop_path)}",
             )
 
         evolve_md = os.path.join(skills_dir, "evolve-trunk", "SKILL.md")

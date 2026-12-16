@@ -18,21 +18,38 @@ Use this zero-dependency protocol whenever Stage 1 (or an entry gate) requires u
    - Never invoke interactive question tools from nested subagents or headless/automated runs.
    - Resolve non-blocking details through explicit assumptions recorded in the Execution Brief; when a true blocker requires human input, emit an async `STATE.md` `decide` packet instead of stalling.
 
+## Auto Deep Interview Protocol (Vendor-Agnostic)
+
+Deep requirements alignment is self-contained inside Stage 1 so it works identically across every host without vendor lock-in or host-specific slash commands.
+
+- **Mode Selection (Standard vs. Auto Deep Interview)**:
+  - **Standard (1 round)**: Use for minor or localized ambiguity (`1-3` focused questions or `1` fallback question), then emit the Execution Brief.
+  - **Auto Deep Interview (multi-turn)**: Automatically engage inside Stage 1 whenever any of the following hold: (a) architecture, data-model, state-transition, or public-contract design with coupled tradeoffs; (b) high-risk surfaces (security/auth, destructive ops, permission/trust boundaries) where wrong assumptions are costly; (c) cross-domain or multi-surface scope whose module boundaries determine **PR Split Gate** or **Execution Topology** (single-session vs. host-native parallel workstreams); or (d) an explicit user request for deep questioning or chaining an interactive external interview skill.
+- **Iterative Decision-Tree Loop**:
+  - Inspect observable codebase facts first; never ask for facts derivable from code.
+  - Walk unresolved decision branches iteratively across turns — each turn shaped by the user's previous answer, using Priority 1 (native structured question tool) or Priority 2 (strictly 1 question per turn) with the recommended option first.
+  - Probe only decisions that change design, scope, risk boundary, PR split, or execution topology.
+- **Convergence, Topology Sizing & Single Entry Gate**:
+  - Exit the interview loop once no material unresolved branches remain, or immediately when the user signals to proceed.
+  - Use the resolved boundaries and dependency graph to decide both the **PR Split Gate** and **Execution Topology** (`single-session (default)` vs. `host-native parallel (<independent workstreams>)`, warranted only when independent write surfaces are confirmed).
+  - Present **one** consolidated Execution Brief for entry confirmation. Multi-turn questioning stays strictly inside Stage 1 so Stage 2 preserves **No Mid-Run Human Bottleneck**.
+
 ## Bidirectional UI Command Handoff
 
 Host UI slash commands (such as `/plan`, deep-interview commands, and context compaction commands) operate in the host UI layer and cannot be invoked programmatically by the agent. Bridge them cleanly at the entry boundary:
 
-- **Upstream Recommendation (Entry Only)**: On large, open-ended, or architecture-heavy requests where the active host offers a dedicated deep-interview or read-only planning slash command, `lamp` may suggest running it once at entry — while remaining ready to proceed directly in Stage 1 if the user declines.
+- **Upstream Recommendation (Entry Only)**: On large, open-ended, or architecture-heavy requests where the active host offers a dedicated deep-interview or read-only planning slash command, `lamp` may suggest running it once at entry — while remaining ready to run Stage 1's portable **Auto Deep Interview** directly if the user declines or the host has no such command.
 - **Downstream Ingestion (Frictionless Intake)**: When the user enters `lamp` after an approved native `/plan`, an interactive interview transcript, or an external plan document, ingest the agreed Goal, constraints, `scope`, and `check` directly into the Stage 1 Execution Brief without re-asking settled decisions. Pass straight through to Stage 2 when entering from an already-approved `/plan`.
 
 ## External Skill Chaining Contract
 
-`lamp` may discover and load any host-installed external skill (`SKILL.md`) on demand during Stage 1 or Stage 2. Four rules are mandatory:
+`lamp` may discover and load any host-installed external skill (`SKILL.md`) on demand during Stage 1 or Stage 2. Five rules are mandatory:
 
 1. **Native Discovery & On-Demand Load**: Discover and read external `SKILL.md` files through the host's native skill lookup or file read without hardcoding host-specific paths.
 2. **Trunk Invariants Remain Non-Negotiable**: External skills extend domain capability only. They never override `principles.md` safety boundaries, `model-routing.md` Four Authority Invariants, unmodified Execution Proof, or pre-completion Sealed Independent Audit (`AUDIT.md`).
-3. **Structured Result Ingestion**: Distill external skill findings or outputs into Stage 1 Execution Brief fields (`Goal` / `scope` / `check` / `Todo`) or compact `path:line` evidence before resuming the `lamp` lifecycle.
-4. **No Authority Escalation**: External skills invoked during exploration or implementation cannot self-audit or bypass the pre-completion Sealed Independent Audit gate.
+3. **Interactive Loop Completion**: When chaining an external skill designed for multi-turn interviewing or specification discovery, allow its questioning loop to run to convergence inside Stage 1 (using Priority 1/2 question protocol) before locking the Execution Brief — never truncate it to a single round solely to rush Brief output.
+4. **Structured Result Ingestion**: Distill external skill findings or settled interview decisions into Stage 1 Execution Brief fields (`Goal` / `scope` / `check` / `Todo` / `Execution Topology`) or compact `path:line` evidence before resuming the `lamp` lifecycle.
+5. **No Authority Escalation**: External skills invoked during exploration or implementation cannot self-audit or bypass the pre-completion Sealed Independent Audit gate.
 
 ## Trunk vs. Host Responsibility Boundary
 
@@ -40,5 +57,5 @@ Keep host UX/orchestration and portable engineering governance cleanly separated
 
 | Layer | Responsibilities |
 | --- | --- |
-| **Defer to Host** | Interactive modal/TUI question widgets, context compaction and clearing, native read-only planning and deep-interview UX, planner/executor model routing (orchestrator) and optional parallel execution under `host-default`, and platform sandbox/worktree/subagent/ACP transport |
-| **Owned by Trunk** | Cross-host portable rules, 4 core skills, and overlay sync; Stage 1 Execution Brief and PR Split Gate; deterministic physical shell guards and zero-token hooks; unmodified Execution Proof and Same-PR Mechanical Resolution; board-external pre-completion Sealed Independent Audit (`AUDIT.md`); `attempts >= 5` stop cap; and `evolution/backlog.md` persistence |
+| **Defer to Host** | Interactive modal/TUI question widgets, context compaction and clearing, optional native read-only planning/interview slash commands, planner/executor model routing (orchestrator) and optional parallel execution under `host-default`, and platform sandbox/worktree/subagent/ACP transport |
+| **Owned by Trunk** | Cross-host portable rules, 4 core skills, and overlay sync; vendor-agnostic Stage 1 **Auto Deep Interview**, Execution Brief, **Execution Topology** sizing, and PR Split Gate; deterministic physical shell guards and zero-token hooks; unmodified Execution Proof and Same-PR Mechanical Resolution; board-external pre-completion Sealed Independent Audit (`AUDIT.md`); `attempts >= 5` stop cap; and `evolution/backlog.md` persistence |

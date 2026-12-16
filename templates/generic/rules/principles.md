@@ -29,7 +29,7 @@ Shared platform- and model-agnostic constitution across all workspaces. Check ea
 
 ## Development Flow (Sandwich `lamp` Hub)
 
-1. **Entry — Stage 1 Execution Brief (`lamp`)**: Restate Goal (1-3 sentences, no implementation steps), define `scope`, `check`, `Todo (N items)`, and PR Split Gate (`> 30` files or `>= 4` domains). Confirm once at entry for unplanned requests (pass straight through only for approved `/plan`, clear single bug fix, or explicit "execute as-is").
+1. **Entry — Stage 1 Execution Brief (`lamp`)**: Restate Goal (1-3 sentences, no implementation steps), run iterative Auto Deep Interview on design-heavy work, define `scope`, `check`, `Todo (N items)`, Execution Topology, and PR Split Gate (`> 30` files or `>= 4` domains), and confirm the Brief once at entry (pass straight through only for approved `/plan`, clear single bug fix, or explicit "execute as-is").
 2. **Middle — Host-Native Implementation & Verification**: Implement in the parent session under the host's active model/orchestrator (or host-native parallel tools only after Stage 1 agreement when genuinely warranted), following `roots.md`. Run full `AGENTS.md` verification after integration and before final gate (`attempts >= 5` cap; unmodified Execution Proof with `rtk --tee` when RTK is installed). Never self-audit.
 3. **Exit — Consolidated Sealed Independent Audit (`model-routing.md` + `AUDIT.md`)**: Run once after primary verification passes per `model-routing.md` risk tiers (board-external fresh non-forked session; localized R2+ uses **Delta Re-check**; max 3 rounds). Complete only with unmodified Execution Proof and a passing audit gate.
 
