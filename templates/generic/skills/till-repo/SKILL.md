@@ -42,8 +42,9 @@ Ask only when code and configuration cannot determine a decision criterion that 
      - **`## Verification Commands (run top-to-bottom in primary verification)`**: Executed and confirmed `typecheck` / `lint` / `test` / `build` / `smoke` commands ordered lightweight -> heavyweight. When CI already skips heavy suites for doc-only paths, add one `Fast Path` line mirroring those exact path filters (never broader).
      - **`## Audit Scope`**: Propose one `Audit-Exempt Paths` (or `Audit-Target Paths`) line limited to non-executable docs/assets; never exempt code, tests, hooks, schemas, CI, or agent contract prompts.
      - **`## References`**: Include one-line descriptions linking to `.agents/rules/*.md` files as needed.
-2. **Topic-based detailed rules (`.agents/rules/*.md`)**
+2. **Topic-based detailed rules (`.agents/rules/*.md`) & optional Polar Star**
    - Create topic files (e.g., `architecture.md`, `domain.md`, `conventions.md`, `verification.md`) only when substantial project-specific knowledge exists.
+   - Optionally create or update a concise 1-page `.agents/rules/polar-star.md` (`Goal`, `Non-Goals`, `Component Boundaries`, `SSOT Map`) and link it under `AGENTS.md` `## References` as a living repository anchor (never mandatory; update it alongside `AGENTS.md` verification commands whenever new runtimes or subsystems are added). For cloud-first private repos wanting repo-local backlog persistence across ephemeral VMs, optionally propose opting into `.agents/evolution/backlog.md` in the completion report.
    - Omit generic advice (that belongs in global rules / `AGENTS.md`); write only real paths, commands, and domain terms backed by evidence.
 3. **Minimal deterministic sensor harness (Gardener Layer 1)**
    - Following `principles.md` (Gardener Model), prefer deterministic per-change PR sensors (lint, static invariant checks, smoke tests) built using existing dependencies only. Propose Layer 2/3 sweeps (full mutation runs, dead-code checks) or new external dependencies as recommendations only.

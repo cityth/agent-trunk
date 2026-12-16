@@ -16,6 +16,7 @@ Start from the provided `git diff --stat`, changed file list, `git diff`, and un
 1. **Silent Specification Drift**
    - Silent deviations from requirements, existing interfaces, caller contracts, or documentation.
    - Inverted or missing conditionals, unrequested default value changes, or tests altered to match buggy behavior.
+   - Silent Polar Star / architecture drift: when the repository includes a Polar Star / architecture map (e.g., `.agents/rules/polar-star.md` or a map linked from `AGENTS.md`), flag unannounced non-goal creep, component-boundary violations, or newly added runtimes/subsystems missing same-PR updates to that map and `AGENTS.md` verification commands.
 2. **Missing Edge Cases**
    - Boundary values (empty arrays/strings, `0`, negative/max/huge inputs), `null` / `undefined` / zero values.
    - Failure paths (timeouts, partial failures, swallowed exceptions, leaked resources, partial state corruption).

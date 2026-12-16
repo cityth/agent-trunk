@@ -849,6 +849,7 @@ function Get-TrunkConfig {
         AuditModel         = ''
         BacklogThreshold   = ''
         BacklogAutoTrigger = ''
+        ReviewCadence      = ''
     }
     $configPath = Join-Path $AgentTrunkHome 'config.json'
     if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
@@ -901,6 +902,7 @@ function Get-TrunkConfig {
             AuditModel         = (& $getStr 'auditModel')
             BacklogThreshold   = (& $getScalarStr 'backlogThreshold')
             BacklogAutoTrigger = (& $getStr 'backlogAutoTrigger')
+            ReviewCadence      = (& $getScalarStr 'reviewCadence')
         }
     } catch {
         Write-Warning ($CommonMessages.WarnInvalidTrunkConfig + $configPath)
@@ -917,12 +919,36 @@ function Save-TrunkConfig {
         [string]$Lang = 'auto',
         [AllowEmptyString()][string]$AuditModel = '',
         [int]$BacklogThreshold = 3,
-        [string]$BacklogAutoTrigger = 'notify'
+        [string]$BacklogAutoTrigger = 'notify',
+        [AllowEmptyString()][string]$ReviewCadence = ''
     )
     $stateDir = Join-Path $AgentTrunkHome 'state'
     New-Item -ItemType Directory -Path $AgentTrunkHome, $stateDir -Force | Out-Null
 
     $configPath = Join-Path $AgentTrunkHome 'config.json'
+    $preservedCadence = $null
+    $rawCad = $ReviewCadence
+    if ([string]::IsNullOrWhiteSpace($rawCad) -and (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+        try {
+            $existingRaw = [System.IO.File]::ReadAllText($configPath, [System.Text.Encoding]::UTF8)
+            $existingObj = $existingRaw | ConvertFrom-Json -NoEnumerate
+            if ($existingObj -is [System.Management.Automation.PSCustomObject]) {
+                $pCad = $existingObj.PSObject.Properties | Where-Object { $_.Name -ceq 'reviewCadence' } | Select-Object -First 1
+                if ($null -ne $pCad -and $null -ne $pCad.Value) {
+                    $rawCad = [string]$pCad.Value
+                }
+            }
+        } catch {
+            $rawCad = ''
+        }
+    }
+    if (-not [string]::IsNullOrWhiteSpace($rawCad)) {
+        $candCad = $rawCad.Trim()
+        if ($candCad -ceq '0' -or ($candCad -cmatch '^[1-9][0-9]{0,8}$')) {
+            $preservedCadence = [int]$candCad
+        }
+    }
+
     $payload = [ordered]@{
         schemaVersion      = 1
         baseRepo           = $BaseRepo
@@ -932,6 +958,9 @@ function Save-TrunkConfig {
         auditModel         = $AuditModel
         backlogThreshold   = $BacklogThreshold
         backlogAutoTrigger = $BacklogAutoTrigger
+    }
+    if ($null -ne $preservedCadence) {
+        $payload['reviewCadence'] = $preservedCadence
     }
     $json = ($payload | ConvertTo-Json -Depth 6) -replace "`r`n", "`n"
     $tmpPath = Join-Path $AgentTrunkHome ('.config.json.tmp.' + $PID + '.' + [guid]::NewGuid().ToString('N'))

@@ -1508,54 +1508,172 @@ Describe 'Common home, auditModel, and Sync-ManagedRulesFile' {
         $sbEvo = Join-Path $sbHome 'evolution'
         $sbFile = Join-Path $sbEvo 'backlog.md'
         New-Item -ItemType Directory -Path $sbEvo -Force | Out-Null
-        $sbBaseEnv = @{ AGENT_TRUNK_HOME = $sbHome; AGENT_TRUNK_BACKLOG_THRESHOLD = $null; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = $null; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
+        $sbBaseEnv = @{ AGENT_TRUNK_HOME = $sbHome; AGENT_TRUNK_BACKLOG_THRESHOLD = $null; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = $null; AGENT_TRUNK_REVIEW_CADENCE = $null; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
 
-        # Absent & empty -> silent exit 0
-        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $sbBaseEnv).Stdout.Trim() | Should -BeNullOrEmpty
+        # Absent & empty (non-git -RepoDir) -> silent exit 0
+        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $sbBaseEnv).Stdout.Trim() | Should -BeNullOrEmpty
         [System.IO.File]::WriteAllText($sbFile, '', $script:Utf8NoBom)
-        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $sbBaseEnv).Stdout.Trim() | Should -BeNullOrEmpty
+        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $sbBaseEnv).Stdout.Trim() | Should -BeNullOrEmpty
 
         # 2 real entries + fenced fake headings (backticks and tildes) -> still 2 < 3 -> silent
         $bt3 = [string]::new([char]96, 3)
         $twoPlusFenced = "## [2026-11-20] Real 1`n${bt3}markdown`n## [2026-11-21] Fake Inside Backticks`n${bt3}`n~~~`n## [2026-11-22] Fake Inside Tildes`n~~~`n## [2026-11-23] Real 2`n"
         [System.IO.File]::WriteAllText($sbFile, $twoPlusFenced, $script:Utf8NoBom)
-        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $sbBaseEnv).Stdout.Trim() | Should -BeNullOrEmpty
+        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $sbBaseEnv).Stdout.Trim() | Should -BeNullOrEmpty
 
         # 4-space indented ``` does NOT open a fence (CommonMark); append 3rd real entry -> triggers notify across plain / hook-stop / followup
         [System.IO.File]::WriteAllText($sbFile, ($twoPlusFenced + "    ${bt3}`n## [2026-11-24] Real 3`n"), $script:Utf8NoBom)
-        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'plain') -StdinText '' -EnvMap $sbBaseEnv).Stdout | Should -Match '3 pending entries \(threshold: 3\)'
-        $hsNotify = (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{"stop_hook_active":false}' -EnvMap $sbBaseEnv).Stdout | ConvertFrom-Json
+        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'plain') -StdinText '' -EnvMap $sbBaseEnv).Stdout | Should -Match '3 pending entries \(threshold: 3\)'
+        $hsNotify = (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{"stop_hook_active":false}' -EnvMap $sbBaseEnv).Stdout | ConvertFrom-Json
         $hsNotify.systemMessage | Should -Match '3 pending entries'
         $hsNotify.PSObject.Properties['decision'] | Should -BeNullOrEmpty
 
-        $rFuNotify = Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'followup') -StdinText '{"loop_count":0}' -EnvMap $sbBaseEnv
+        $rFuNotify = Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'followup') -StdinText '{"loop_count":0}' -EnvMap $sbBaseEnv
         $rFuNotify.Stdout.Trim() | Should -BeExactly '{}'
         $rFuNotify.Stderr | Should -Match '3 pending entries'
 
         # Opt-in evolve mode emits decision=block (hook-stop) and followup_message (followup)
-        $evolveEnv = @{ AGENT_TRUNK_HOME = $sbHome; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = 'evolve'; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
-        $hsEvolve = (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{"stop_hook_active":false}' -EnvMap $evolveEnv).Stdout | ConvertFrom-Json
+        $evolveEnv = @{ AGENT_TRUNK_HOME = $sbHome; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = 'evolve'; AGENT_TRUNK_REVIEW_CADENCE = $null; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
+        $hsEvolve = (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{"stop_hook_active":false}' -EnvMap $evolveEnv).Stdout | ConvertFrom-Json
         $hsEvolve.decision | Should -Be 'block'
         $hsEvolve.reason | Should -Match 'evolve-trunk'
-        $fuEvolve = (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'followup') -StdinText '{"loop_count":0}' -EnvMap $evolveEnv).Stdout | ConvertFrom-Json
+        $fuEvolve = (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'followup') -StdinText '{"loop_count":0}' -EnvMap $evolveEnv).Stdout | ConvertFrom-Json
         $fuEvolve.followup_message | Should -Match 'evolve-trunk'
 
         # Loop guards: stop_hook_active: true, loop_count >= 1, and AGENT_TRUNK_STOP_HOOK_ACTIVE=1 -> silent exit 0
-        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{"stop_hook_active":true}' -EnvMap $evolveEnv).Stdout.Trim() | Should -BeNullOrEmpty
-        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'followup') -StdinText '{"loop_count":1}' -EnvMap $evolveEnv).Stdout.Trim() | Should -BeNullOrEmpty
-        $activeEnv = @{ AGENT_TRUNK_HOME = $sbHome; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = 'evolve'; AGENT_TRUNK_STOP_HOOK_ACTIVE = '1' }
-        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $activeEnv).Stdout.Trim() | Should -BeNullOrEmpty
+        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{"stop_hook_active":true}' -EnvMap $evolveEnv).Stdout.Trim() | Should -BeNullOrEmpty
+        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'followup') -StdinText '{"loop_count":1}' -EnvMap $evolveEnv).Stdout.Trim() | Should -BeNullOrEmpty
+        $activeEnv = @{ AGENT_TRUNK_HOME = $sbHome; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = 'evolve'; AGENT_TRUNK_REVIEW_CADENCE = $null; AGENT_TRUNK_STOP_HOOK_ACTIVE = '1' }
+        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $activeEnv).Stdout.Trim() | Should -BeNullOrEmpty
 
         # Invalid env threshold falls back safely to 3 with stderr warning and exit 0
-        $badThEnv = @{ AGENT_TRUNK_HOME = $sbHome; AGENT_TRUNK_BACKLOG_THRESHOLD = 'zero'; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = 'bogus'; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
-        $rBadTh = Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $badThEnv
+        $badThEnv = @{ AGENT_TRUNK_HOME = $sbHome; AGENT_TRUNK_BACKLOG_THRESHOLD = 'zero'; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = 'bogus'; AGENT_TRUNK_REVIEW_CADENCE = $null; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
+        $rBadTh = Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $badThEnv
         $rBadTh.ExitCode | Should -Be 0
         $rBadTh.Stderr | Should -Match 'falling back to 3'
         ($rBadTh.Stdout | ConvertFrom-Json).systemMessage | Should -Match '3 pending entries \(threshold: 3\)'
 
         # Consuming entries drops below threshold -> silent again
         [System.IO.File]::WriteAllText($sbFile, "## [2026-11-24] Real 3`n", $script:Utf8NoBom)
-        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $sbBaseEnv).Stdout.Trim() | Should -BeNullOrEmpty
+        (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $sbHome, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $sbBaseEnv).Stdout.Trim() | Should -BeNullOrEmpty
+
+        # 5. Cloud-safe Git first-parent cadence & opt-in repo backlog (.agents/evolution/backlog.md)
+        $cadRepo = Join-Path $script:TmpRoot 'ps-cadence-repo'
+        $cadHome = Join-Path $script:TmpRoot 'ps-cadence-home'
+        New-Item -ItemType Directory -Path $cadRepo, (Join-Path $cadHome 'evolution') -Force | Out-Null
+        $prevGitGlobal = $env:GIT_CONFIG_GLOBAL
+        $prevGitNoSys = $env:GIT_CONFIG_NOSYSTEM
+        $hadGitGlobal = Test-Path -LiteralPath 'Env:GIT_CONFIG_GLOBAL'
+        $hadGitNoSys = Test-Path -LiteralPath 'Env:GIT_CONFIG_NOSYSTEM'
+        $env:GIT_CONFIG_GLOBAL = $script:BaseGitCfg
+        $env:GIT_CONFIG_NOSYSTEM = '1'
+        try {
+            & git -C $cadRepo init -q
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo config user.email 'test@example.com'
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo config user.name 'Test User'
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo config commit.gpgsign false
+            $LASTEXITCODE | Should -Be 0
+            [System.IO.File]::WriteAllText((Join-Path $cadRepo 'AGENTS.md'), "# AGENTS`n", $script:Utf8NoBom)
+            & git -C $cadRepo add AGENTS.md
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo commit -q -m 'init governance'
+            $LASTEXITCODE | Should -Be 0
+            for ($ciIdx = 1; $ciIdx -le 7; $ciIdx++) {
+                [System.IO.File]::WriteAllText((Join-Path $cadRepo 'app.txt'), "step $ciIdx`n", $script:Utf8NoBom)
+                & git -C $cadRepo add app.txt
+                $LASTEXITCODE | Should -Be 0
+                & git -C $cadRepo commit -q -m "feat: step $ciIdx"
+                $LASTEXITCODE | Should -Be 0
+            }
+            $cadEnv = @{ AGENT_TRUNK_HOME = $cadHome; AGENT_TRUNK_BACKLOG_THRESHOLD = $null; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = $null; AGENT_TRUNK_REVIEW_CADENCE = $null; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
+            (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $cadRepo, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $cadEnv).Stdout.Trim() | Should -BeNullOrEmpty
+            (Test-Path -LiteralPath ([System.IO.Path]::Combine($cadRepo, '.agents', 'evolution', 'backlog.md'))) | Should -BeFalse
+
+            # Opt-in repo backlog combines with global backlog (1 global + 2 repo = 3) and deduplicates same-path -BacklogPath
+            $cadGlobalBacklog = [System.IO.Path]::Combine($cadHome, 'evolution', 'backlog.md')
+            $cadRepoBacklogDir = [System.IO.Path]::Combine($cadRepo, '.agents', 'evolution')
+            $cadRepoBacklog = Join-Path $cadRepoBacklogDir 'backlog.md'
+            New-Item -ItemType Directory -Path $cadRepoBacklogDir -Force | Out-Null
+            [System.IO.File]::WriteAllText($cadGlobalBacklog, "## [2026-11-25] Global 1`n", $script:Utf8NoBom)
+            [System.IO.File]::WriteAllText($cadRepoBacklog, "## [2026-11-26] Repo 1`n## [2026-11-27] Repo 2`n", $script:Utf8NoBom)
+            (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $cadRepo, '-Protocol', 'plain') -StdinText '' -EnvMap $cadEnv).Stdout | Should -Match '3 pending entries \(threshold: 3\)'
+            (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $cadRepo, '-BacklogPath', $cadRepoBacklog, '-Protocol', 'plain') -StdinText '' -EnvMap $cadEnv).Stdout.Trim() | Should -BeNullOrEmpty
+            Remove-Item -LiteralPath $cadGlobalBacklog, $cadRepoBacklog -Force
+
+            # 8th non-governance commit -> triggers Git cadence via stdin cwd even with 0 global backlog
+            [System.IO.File]::WriteAllText((Join-Path $cadRepo 'app.txt'), "step 8`n", $script:Utf8NoBom)
+            & git -C $cadRepo add app.txt
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo commit -q -m 'feat: step 8'
+            $LASTEXITCODE | Should -Be 0
+            $cwdPayload = (@{ cwd = $cadRepo } | ConvertTo-Json -Compress)
+            $rCadHit = Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-Protocol', 'hook-stop') -StdinText $cwdPayload -EnvMap $cadEnv
+            ($rCadHit.Stdout | ConvertFrom-Json).systemMessage | Should -Match '8 first-parent commits.*\(cadence: 8\)'
+
+            # Precedence: config.json reviewCadence (10 -> silent), env 0 disables, -Cadence overrides env, invalid falls back to 8
+            [System.IO.File]::WriteAllText((Join-Path $cadHome 'config.json'), "{`n  `"schemaVersion`": 1,`n  `"reviewCadence`": 10`n}`n", $script:Utf8NoBom)
+            (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $cadRepo, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $cadEnv).Stdout.Trim() | Should -BeNullOrEmpty
+            $cadZeroEnv = @{ AGENT_TRUNK_HOME = $cadHome; AGENT_TRUNK_REVIEW_CADENCE = '0'; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
+            (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $cadRepo, '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $cadZeroEnv).Stdout.Trim() | Should -BeNullOrEmpty
+            (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $cadRepo, '-Cadence', '5', '-Protocol', 'plain') -StdinText '' -EnvMap $cadZeroEnv).Stdout | Should -Match '8 first-parent commits.*\(cadence: 5\)'
+            $cadBadEnv = @{ AGENT_TRUNK_HOME = $cadHome; AGENT_TRUNK_REVIEW_CADENCE = 'bogus'; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
+            $rCadBad = Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $cadRepo, '-Protocol', 'plain') -StdinText '' -EnvMap $cadBadEnv
+            $rCadBad.ExitCode | Should -Be 0
+            $rCadBad.Stderr | Should -Match 'falling back to 8'
+            $rCadBad.Stdout | Should -Match '8 first-parent commits'
+
+            # Regression: --no-ff merge commit updating .agents/rules/polar-star.md resets first-parent count to 0 (even at cadence=1)
+            $cadDefaultBranch = (& git -C $cadRepo rev-parse --abbrev-ref HEAD).Trim()
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo checkout -q -b feat/polar-star-pr
+            $LASTEXITCODE | Should -Be 0
+            $cadRulesDir = [System.IO.Path]::Combine($cadRepo, '.agents', 'rules')
+            New-Item -ItemType Directory -Path $cadRulesDir -Force | Out-Null
+            [System.IO.File]::WriteAllText((Join-Path $cadRulesDir 'polar-star.md'), "# Polar Star`n", $script:Utf8NoBom)
+            & git -C $cadRepo add .agents/rules/polar-star.md
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo commit -q -m 'docs: update polar star'
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo checkout -q $cadDefaultBranch
+            $LASTEXITCODE | Should -Be 0
+            & git -C $cadRepo merge -q --no-ff feat/polar-star-pr -m 'Merge PR: update polar star'
+            $LASTEXITCODE | Should -Be 0
+            (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $cadRepo, '-Cadence', '1', '-Protocol', 'hook-stop') -StdinText '{}' -EnvMap $cadEnv).Stdout.Trim() | Should -BeNullOrEmpty
+
+            # Regression: Save-TrunkConfig preserves user-configured reviewCadence (including 0)
+            [System.IO.File]::WriteAllText((Join-Path $cadHome 'config.json'), "{`n  `"schemaVersion`": 1,`n  `"reviewCadence`": 0`n}`n", $script:Utf8NoBom)
+            Save-TrunkConfig -AgentTrunkHome $cadHome -BaseRepo $script:RepoRoot -BaseGenericDir $script:GenericDir -ExtraDirs @() -Lang 'auto' -AuditModel '' -BacklogThreshold 3 -BacklogAutoTrigger 'notify'
+            $savedCadCfg = [System.IO.File]::ReadAllText((Join-Path $cadHome 'config.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+            $savedCadCfg.reviewCadence | Should -Be 0
+
+            # Regression: non-ASCII repo path resolves git root via UTF-8 ProcessStartInfo encoding
+            $nonAsciiDir = [string]::Concat([char]0x592A, [char]0x90CE, '-repo')
+            $utf8Repo = Join-Path $script:TmpRoot $nonAsciiDir
+            New-Item -ItemType Directory -Path (Join-Path (Join-Path $utf8Repo '.agents') 'evolution') -Force | Out-Null
+            & git -C $utf8Repo init -q
+            $LASTEXITCODE | Should -Be 0
+            & git -C $utf8Repo config user.email 'test@example.com'
+            $LASTEXITCODE | Should -Be 0
+            & git -C $utf8Repo config user.name 'Test User'
+            $LASTEXITCODE | Should -Be 0
+            & git -C $utf8Repo config commit.gpgsign false
+            $LASTEXITCODE | Should -Be 0
+            [System.IO.File]::WriteAllText((Join-Path $utf8Repo 'note.txt'), "hello`n", $script:Utf8NoBom)
+            & git -C $utf8Repo add note.txt
+            $LASTEXITCODE | Should -Be 0
+            & git -C $utf8Repo commit -q -m 'feat: init'
+            $LASTEXITCODE | Should -Be 0
+            $utf8Backlog = [System.IO.Path]::Combine($utf8Repo, '.agents', 'evolution', 'backlog.md')
+            [System.IO.File]::WriteAllText($utf8Backlog, "## [2026-11-28] A`n## [2026-11-29] B`n## [2026-11-30] C`n", $script:Utf8NoBom)
+            $utf8Env = @{ AGENT_TRUNK_HOME = (Join-Path $script:TmpRoot 'utf8-empty-home'); AGENT_TRUNK_BACKLOG_THRESHOLD = $null; AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = $null; AGENT_TRUNK_REVIEW_CADENCE = $null; AGENT_TRUNK_STOP_HOOK_ACTIVE = $null }
+            (Invoke-PwshWithStdin -ScriptPath $stopPs1 -ExtraArgs @('-RepoDir', $utf8Repo, '-Cadence', '1', '-Protocol', 'plain') -StdinText '' -EnvMap $utf8Env).Stdout | Should -Match '3 pending entries \(threshold: 3\) and 1 first-parent commits'
+        } finally {
+            if ($hadGitGlobal) { $env:GIT_CONFIG_GLOBAL = $prevGitGlobal } else { Remove-Item -LiteralPath 'Env:GIT_CONFIG_GLOBAL' -ErrorAction SilentlyContinue }
+            if ($hadGitNoSys) { $env:GIT_CONFIG_NOSYSTEM = $prevGitNoSys } else { Remove-Item -LiteralPath 'Env:GIT_CONFIG_NOSYSTEM' -ErrorAction SilentlyContinue }
+        }
     }
 }
 

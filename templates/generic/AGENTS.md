@@ -22,4 +22,5 @@ Keep this file as a project-specific map (<= 40 lines). Refer to the global Rule
 ## References
 - Sealed Independent Audit prompt (risk-tiered pre-completion gate per `model-routing.md`): [`AUDIT.md`](./AUDIT.md)
 - Async stop-state record (only on blockers, `attempts >= 5`, or human holds): `STATE.md` (see the `lamp` skill for format)
+- Optional Polar Star / architecture anchor (goal, non-goals, component boundaries, SSOT map): `.agents/rules/polar-star.md` (if present)
 - Project-specific detailed rules (add as needed): `.agents/rules/*.md`

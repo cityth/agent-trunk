@@ -87,6 +87,7 @@ function New-IsolatedEnv {
         AGENT_TRUNK_AUDIT_MODEL          = ''
         AGENT_TRUNK_BACKLOG_THRESHOLD    = ''
         AGENT_TRUNK_BACKLOG_AUTO_TRIGGER = ''
+        AGENT_TRUNK_REVIEW_CADENCE       = $null
         AGENT_TRUNK_STOP_HOOK_ACTIVE     = $null
         AGENT_TRUNK_PESTER_DIR           = $null
         AGENT_TRUNK_TEST_TOOLS_DIR       = $null

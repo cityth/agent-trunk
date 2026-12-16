@@ -1291,6 +1291,7 @@ load_trunk_config() {
   SAVED_CONFIG_AUDIT_MODEL=""
   SAVED_CONFIG_BACKLOG_THRESHOLD=""
   SAVED_CONFIG_BACKLOG_AUTO_TRIGGER=""
+  SAVED_CONFIG_REVIEW_CADENCE=""
 
   local trunk_home="${1:-${TRUNK_HOME_DIR:-}}"
   if [ -z "$trunk_home" ]; then
@@ -1313,6 +1314,7 @@ load_trunk_config() {
   SAVED_CONFIG_AUDIT_MODEL="$(read_manifest_field "$config_json" "auditModel")"
   SAVED_CONFIG_BACKLOG_THRESHOLD="$(read_manifest_field "$config_json" "backlogThreshold")"
   SAVED_CONFIG_BACKLOG_AUTO_TRIGGER="$(read_manifest_field "$config_json" "backlogAutoTrigger")"
+  SAVED_CONFIG_REVIEW_CADENCE="$(read_manifest_field "$config_json" "reviewCadence")"
 
   local extra_line=""
   while IFS= read -r extra_line; do
@@ -1332,6 +1334,16 @@ save_trunk_config() {
 
   mkdir -p "$trunk_home" "$trunk_home/state"
   local config_json="$trunk_home/config.json"
+  local preserved_cadence=""
+  if [ -f "$config_json" ]; then
+    local raw_cad=""
+    raw_cad="$(read_manifest_field "$config_json" "reviewCadence")"
+    raw_cad="${raw_cad#"${raw_cad%%[![:space:]]*}"}"
+    raw_cad="${raw_cad%"${raw_cad##*[![:space:]]}"}"
+    if [ "$raw_cad" = "0" ] || { case "$raw_cad" in ""|0*|*[!0-9]*) false ;; *) [ "${#raw_cad}" -le 9 ] ;; esac; }; then
+      preserved_cadence="$raw_cad"
+    fi
+  fi
   local tmp_cfg extras_file
   tmp_cfg="$(mktemp "$trunk_home/.config.json.XXXXXX")"
   extras_file="$(mktemp "$trunk_home/.extra-dirs.XXXXXX")"
@@ -1353,8 +1365,9 @@ import json, sys
     audit_model,
     backlog_threshold,
     backlog_auto_trigger,
+    review_cadence,
     extras_path,
-) = sys.argv[1:9]
+) = sys.argv[1:10]
 with open(extras_path, "r", encoding="utf-8") as f:
     extra_dirs = [line.strip() for line in f if line.strip()]
 payload = {
@@ -1367,10 +1380,12 @@ payload = {
     "backlogThreshold": int(backlog_threshold),
     "backlogAutoTrigger": backlog_auto_trigger,
 }
+if review_cadence != "":
+    payload["reviewCadence"] = int(review_cadence)
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(payload, f, indent=2, ensure_ascii=False)
     f.write("\n")
-' "$tmp_cfg" "$base_repo" "$base_generic_dir" "$lang_val" "$audit_model_val" "$backlog_threshold_val" "$backlog_auto_trigger_val" "$extras_file"
+' "$tmp_cfg" "$base_repo" "$base_generic_dir" "$lang_val" "$audit_model_val" "$backlog_threshold_val" "$backlog_auto_trigger_val" "$preserved_cadence" "$extras_file"
   elif command -v node >/dev/null 2>&1; then
     node -e '
 const fs = require("fs");
@@ -1382,6 +1397,7 @@ const [
   auditModel,
   backlogThreshold,
   backlogAutoTrigger,
+  reviewCadence,
   extrasPath,
 ] = process.argv.slice(1);
 const extraDirs = fs.readFileSync(extrasPath, "utf8").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -1395,8 +1411,11 @@ const payload = {
   backlogThreshold: Number(backlogThreshold),
   backlogAutoTrigger,
 };
+if (reviewCadence !== "") {
+  payload.reviewCadence = Number(reviewCadence);
+}
 fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
-' "$tmp_cfg" "$base_repo" "$base_generic_dir" "$lang_val" "$audit_model_val" "$backlog_threshold_val" "$backlog_auto_trigger_val" "$extras_file"
+' "$tmp_cfg" "$base_repo" "$base_generic_dir" "$lang_val" "$audit_model_val" "$backlog_threshold_val" "$backlog_auto_trigger_val" "$preserved_cadence" "$extras_file"
   else
     {
       printf '{\n'
@@ -1413,7 +1432,12 @@ fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
       printf '  "lang": "%s",\n' "$(json_escape_bash "$lang_val")"
       printf '  "auditModel": "%s",\n' "$(json_escape_bash "$audit_model_val")"
       printf '  "backlogThreshold": %d,\n' "$backlog_threshold_val"
-      printf '  "backlogAutoTrigger": "%s"\n' "$(json_escape_bash "$backlog_auto_trigger_val")"
+      if [ -n "$preserved_cadence" ]; then
+        printf '  "backlogAutoTrigger": "%s",\n' "$(json_escape_bash "$backlog_auto_trigger_val")"
+        printf '  "reviewCadence": %d\n' "$preserved_cadence"
+      else
+        printf '  "backlogAutoTrigger": "%s"\n' "$(json_escape_bash "$backlog_auto_trigger_val")"
+      fi
       printf '}\n'
     } > "$tmp_cfg"
   fi

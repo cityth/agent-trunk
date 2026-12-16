@@ -2223,12 +2223,12 @@ PY
   local sb_file="$sb_home/evolution/backlog.md"
   mkdir -p "$sb_home/evolution"
 
-  # 1. Absent & empty backlog -> silent exit 0 under pure POSIX
+  # 1. Absent & empty backlog (non-git --repo) -> silent exit 0 under pure POSIX
   local out
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<"{\"stop_hook_active\":false}")"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<"{\"stop_hook_active\":false}")"
   [ -z "$out" ]
   : > "$sb_file"
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<"{\"stop_hook_active\":false}")"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<"{\"stop_hook_active\":false}")"
   [ -z "$out" ]
 
   # 2. 2 real entries + fenced fake headings (``` and ~~~) -> still 2 < 3 -> silent
@@ -2249,52 +2249,126 @@ PY
 ## [2026-11-23] Real Entry 2
 - Evidence 2
 MD
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<'{}')"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<'{}')"
   [ -z "$out" ]
 
   # 3. 4-space indented ``` does NOT open a fence (CommonMark); 3rd real entry triggers notify across plain / hook-stop / followup (pure POSIX)
   printf '\n    ```\n## [2026-11-24] Real Entry 3\n- Evidence 3\n' >> "$sb_file"
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --protocol plain <<<'{}')"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol plain <<<'{}')"
   grep -q '3 pending entries (threshold: 3)' <<<"$out"
 
   local hs_notify fu_notify fu_notify_err="$TEST_TMP/fu-notify.err" hs_evolve fu_evolve
-  hs_notify="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<'{"stop_hook_active":false}')"
+  hs_notify="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<'{"stop_hook_active":false}')"
   python3 -c 'import json, sys; d=json.loads(sys.argv[1]); assert "3 pending entries" in d["systemMessage"] and "decision" not in d' "$hs_notify"
 
-  fu_notify="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --protocol followup <<<'{"loop_count":0}' 2>"$fu_notify_err")"
+  fu_notify="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol followup <<<'{"loop_count":0}' 2>"$fu_notify_err")"
   python3 -c 'import json, sys; d=json.loads(sys.argv[1]); assert d == {}' "$fu_notify"
   grep -q '3 pending entries' "$fu_notify_err"
 
   # 4. Opt-in evolve mode emits decision=block (hook-stop) and followup_message (followup)
-  hs_evolve="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<'{"stop_hook_active":false}')"
+  hs_evolve="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<'{"stop_hook_active":false}')"
   python3 -c 'import json, sys; d=json.loads(sys.argv[1]); assert d["decision"] == "block" and "evolve-trunk" in d["reason"]' "$hs_evolve"
 
-  fu_evolve="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve sh "$STOP_BACKLOG_SH" --protocol followup <<<'{"loop_count":0}')"
+  fu_evolve="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol followup <<<'{"loop_count":0}')"
   python3 -c 'import json, sys; d=json.loads(sys.argv[1]); assert "evolve-trunk" in d["followup_message"]' "$fu_evolve"
 
   # 5. Loop guards: stop_hook_active: true, loop_count >= 1, and AGENT_TRUNK_STOP_HOOK_ACTIVE=1 -> silent exit 0
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<'{"stop_hook_active":true}')"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<'{"stop_hook_active":true}')"
   [ -z "$out" ]
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve sh "$STOP_BACKLOG_SH" --protocol followup <<<'{"loop_count":1}')"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol followup <<<'{"loop_count":1}')"
   [ -z "$out" ]
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve AGENT_TRUNK_STOP_HOOK_ACTIVE=1 sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<'{}')"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=evolve AGENT_TRUNK_STOP_HOOK_ACTIVE=1 sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<'{}')"
   [ -z "$out" ]
 
   # 6. config.json threshold override (5 > 3 -> silent) and invalid env fallback (warns, exits 0, falls back to 3)
   printf '{\n  "schemaVersion": 1,\n  "backlogThreshold": 5,\n  "backlogAutoTrigger": "notify"\n}\n' > "$sb_home/config.json"
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<'{}')"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<'{}')"
   [ -z "$out" ]
 
   local bad_err="$TEST_TMP/bad-stop.err"
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_THRESHOLD=zero AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=bogus sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<'{}' 2>"$bad_err")"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_THRESHOLD=zero AGENT_TRUNK_BACKLOG_AUTO_TRIGGER=bogus sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<'{}' 2>"$bad_err")"
   grep -q 'falling back to 3' "$bad_err"
   grep -q 'falling back to notify' "$bad_err"
   python3 -c 'import json, sys; d=json.loads(sys.argv[1]); assert "3 pending entries (threshold: 3)" in d["systemMessage"]' "$out"
 
   # 7. Consuming entries drops below threshold -> silent again
   printf '## [2026-11-24] Real Entry 3\n' > "$sb_file"
-  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_THRESHOLD=3 sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<'{}')"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$sb_home" AGENT_TRUNK_BACKLOG_THRESHOLD=3 sh "$STOP_BACKLOG_SH" --repo "$sb_home" --protocol hook-stop <<<'{}')"
   [ -z "$out" ]
+
+  # 7b. Cloud-safe Git first-parent cadence & opt-in repo backlog (.agents/evolution/backlog.md)
+  local cad_repo="$TEST_TMP/cadence-repo"
+  local cad_home="$TEST_TMP/cadence-home"
+  mkdir -p "$cad_repo" "$cad_home/evolution"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" init -q
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" config user.email "test@example.com"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" config user.name "Test User"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" config commit.gpgsign false
+  printf '# AGENTS\n' > "$cad_repo/AGENTS.md"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" add AGENTS.md
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" commit -q -m "init governance"
+
+  # 7 non-governance commits -> below default cadence (8) and no opt-in backlog created
+  local ci_idx
+  for ci_idx in 1 2 3 4 5 6 7; do
+    printf 'step %s\n' "$ci_idx" > "$cad_repo/app.txt"
+    GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" add app.txt
+    GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" commit -q -m "feat: step $ci_idx"
+  done
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" sh "$STOP_BACKLOG_SH" --repo "$cad_repo" --protocol hook-stop <<<'{}')"
+  [ -z "$out" ]
+  [ ! -e "$cad_repo/.agents/evolution/backlog.md" ]
+
+  # Opt-in repo backlog (.agents/evolution/backlog.md) combines with global backlog (1 global + 2 repo = 3)
+  printf '## [2026-11-25] Global 1\n' > "$cad_home/evolution/backlog.md"
+  mkdir -p "$cad_repo/.agents/evolution"
+  printf '## [2026-11-26] Repo 1\n## [2026-11-27] Repo 2\n' > "$cad_repo/.agents/evolution/backlog.md"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" sh "$STOP_BACKLOG_SH" --repo "$cad_repo" --protocol plain <<<'{}')"
+  grep -q '3 pending entries (threshold: 3)' <<<"$out"
+  # Deduplication when --backlog points to repo backlog directly (still 2 < 3 -> silent)
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" sh "$STOP_BACKLOG_SH" --repo "$cad_repo" --backlog "$cad_repo/.agents/evolution/backlog.md" --protocol plain <<<'{}')"
+  [ -z "$out" ]
+  rm -f "$cad_home/evolution/backlog.md" "$cad_repo/.agents/evolution/backlog.md"
+
+  # 8th non-governance commit -> triggers Git cadence even with 0 global backlog (via stdin cwd)
+  printf 'step 8\n' > "$cad_repo/app.txt"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" add app.txt
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" commit -q -m "feat: step 8"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" sh "$STOP_BACKLOG_SH" --protocol hook-stop <<<"{\"cwd\":\"$cad_repo\"}")"
+  python3 -c 'import json, sys; d=json.loads(sys.argv[1]); assert "8 first-parent commits" in d["systemMessage"] and "(cadence: 8)" in d["systemMessage"]' "$out"
+
+  # Precedence: reviewCadence in config.json (10 -> silent), env 0 disables, --cadence overrides env, invalid falls back to 8
+  printf '{\n  "schemaVersion": 1,\n  "reviewCadence": 10\n}\n' > "$cad_home/config.json"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" sh "$STOP_BACKLOG_SH" --repo "$cad_repo" --protocol hook-stop <<<'{}')"
+  [ -z "$out" ]
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" AGENT_TRUNK_REVIEW_CADENCE=0 sh "$STOP_BACKLOG_SH" --repo "$cad_repo" --protocol hook-stop <<<'{}')"
+  [ -z "$out" ]
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" AGENT_TRUNK_REVIEW_CADENCE=0 sh "$STOP_BACKLOG_SH" --repo "$cad_repo" --cadence 5 --protocol plain <<<'{}')"
+  grep -q '8 first-parent commits since last governance/Polar Star update (cadence: 5)' <<<"$out"
+  local bad_cad_err="$TEST_TMP/bad-cad.err"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" AGENT_TRUNK_REVIEW_CADENCE=bogus sh "$STOP_BACKLOG_SH" --repo "$cad_repo" --protocol plain <<<'{}' 2>"$bad_cad_err")"
+  grep -q 'falling back to 8' "$bad_cad_err"
+  grep -q '8 first-parent commits' <<<"$out"
+
+  # Regression: --no-ff merge commit updating .agents/rules/polar-star.md resets first-parent count to 0 (even at cadence=1)
+  local cad_default_branch
+  cad_default_branch="$(GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" rev-parse --abbrev-ref HEAD)"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" checkout -q -b feat/polar-star-pr
+  mkdir -p "$cad_repo/.agents/rules"
+  printf '# Polar Star\n' > "$cad_repo/.agents/rules/polar-star.md"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" add .agents/rules/polar-star.md
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" commit -q -m "docs: update polar star"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" checkout -q "$cad_default_branch"
+  GIT_CONFIG_NOSYSTEM=1 git -C "$cad_repo" merge -q --no-ff feat/polar-star-pr -m "Merge PR: update polar star"
+  out="$(PATH="$posix_bin" AGENT_TRUNK_HOME="$cad_home" sh "$STOP_BACKLOG_SH" --repo "$cad_repo" --cadence 1 --protocol hook-stop <<<'{}')"
+  [ -z "$out" ]
+
+  # Regression: save_trunk_config preserves user-configured reviewCadence (including 0) across python3 and pure-POSIX writers
+  printf '{\n  "schemaVersion": 1,\n  "reviewCadence": 0\n}\n' > "$cad_home/config.json"
+  bash -euo pipefail -c 'source "$1"; save_trunk_config "$2" "$3" "$4" "auto" "" 3 "notify"' _ "$COMMON_SH" "$cad_home" "$REPO_ROOT" "$REPO_ROOT/templates/generic"
+  assert_json_file "$cad_home/config.json" 'assert d["reviewCadence"] == 0, d'
+  PATH="$posix_bin" bash -euo pipefail -c 'source "$1"; save_trunk_config "$2" "$3" "$4" "auto" "" 3 "notify"' _ "$COMMON_SH" "$cad_home" "$REPO_ROOT" "$REPO_ROOT/templates/generic"
+  assert_json_file "$cad_home/config.json" 'assert d["reviewCadence"] == 0, d'
 
   # 8. guard-shell.sh --protocol hook-specific (tool_input.command deny JSON vs empty stdout on non-deny)
   local g_deny g_pass
