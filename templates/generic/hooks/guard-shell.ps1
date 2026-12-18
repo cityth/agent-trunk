@@ -9,6 +9,11 @@
 # ASCII-only: keeps PowerShell scripts safe across all code pages without BOM.
 # Simple param block (no [Parameter] attributes) captures any unexpected arguments
 # in the automatic $args variable for fail-closed handling.
+# Threat Model: Best-effort accidental-command guardrail for normal agent shell calls
+#   (blocks force/mirror/protected-ref-delete git pushes, git reset --hard, direct merges
+#   into main/master, plaintext .env access, and out-of-repo recursive force deletes).
+# Non-Goals: Not an adversarial shell sandbox or security isolation boundary; true OS,
+#   process, network, and credential isolation belongs to the host sandbox, container/VM, and branch protections.
 param(
     [string]$Protocol = 'decision'
 )
