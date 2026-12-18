@@ -2,6 +2,10 @@
 # Single-entry PR drift sensor for agent-trunk (Gardener Model Layer 1).
 # Enforces structural, neutrality, release-SSOT, PowerShell 7, skill,
 # docs inventory, BATS suites, and Pester suites in one fast pass.
+# Threat Model: Static repository PR drift sensor catching structural, neutrality,
+#   release-manifest, PS7 encoding, prompt-budget, and contract-sync regressions in agent-trunk.
+# Non-Goals: Not a runtime execution test, semantic proof, or security sandbox; true runtime
+#   behavior and OS/host isolation live in BATS/Pester suites and the host/CI sandbox.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -421,6 +425,8 @@ def check_generic_templates():
             "Turn-Yield Gate",
             "end your turn and wait for confirmation",
             "opt-in `<repo>/.agents/evolution/backlog.md` if present",
+            "Threat Model & Non-Goals",
+            "cannot close statically",
         ):
             check(needle in ptxt, f"missing {needle!r} in {rel(principles_path)}")
         for stale in ("`Single` [default]", "commander/references/swarm-routing.md", "9 Skills"):
@@ -491,6 +497,8 @@ def check_generic_templates():
                 ("Tier 2 row", r"Tier 2"),
                 ("R2+ Delta Re-check policy", r"Delta Re-check"),
                 ("R2+ Full Re-audit policy", r"Full Re-audit"),
+                ("R2+ minimal-fix brake", r"Minimal-Fix Brake"),
+                ("R2+ no unrequested defensive blacklists/hardening", r"never add unrequested defensive blacklists"),
             ):
                 check(
                     bool(re.search(pat, risk_sec, re.IGNORECASE)),
@@ -665,6 +673,9 @@ def check_generic_templates():
                 "Opt-In Repo Backlog (Cloud-Safe SSOT)",
                 "without double-counting",
                 "ephemeral on cloud VMs",
+                "Threat Model",
+                "Non-Goals",
+                "Minimal-Fix Brake",
             ):
                 check(needle in txt, f"missing {needle!r} in {rel(lamp_md)}")
             for stale in (
@@ -843,6 +854,18 @@ def check_generic_templates():
                     "StandardErrorEncoding = [System.Text.Encoding]::UTF8",
                 ):
                     check(enc_needle in hook_txt, f"missing {enc_needle!r} in templates/generic/hooks/{core_hook}")
+
+    for sensor_rel in (
+        "templates/generic/hooks/guard-shell.sh",
+        "templates/generic/hooks/guard-shell.ps1",
+        "scripts/check-drift.sh",
+    ):
+        sensor_full = os.path.join(repo_root, sensor_rel)
+        check(os.path.isfile(sensor_full), f"missing sensor/guard file: {sensor_rel}")
+        if os.path.isfile(sensor_full):
+            header_txt = "\n".join(read_text(sensor_full).splitlines()[:25])
+            for g_needle in ("# Threat Model:", "# Non-Goals:"):
+                check(g_needle in header_txt, f"missing {g_needle!r} in header of {sensor_rel}")
 
     # Scan ALL text files under templates/generic/ for editor-specific, personal, model, and CLI-pipe leaks
     generic_root = os.path.join(repo_root, "templates/generic")

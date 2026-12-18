@@ -273,13 +273,14 @@ PY
     cp -R "$item" "$neg_repo/"
   done
   mkdir -p "$neg_repo/templates/generic/presets"
-  python3 - "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" <<'PY'
+  python3 - "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" "$neg_repo/templates/generic/rules/principles.md" "$neg_repo/templates/generic/hooks/guard-shell.sh" "$neg_repo/scripts/check-drift.sh" <<'PY'
 import sys
 with open(sys.argv[1], "r", encoding="utf-8") as f:
     routing_txt = f.read()
 routing_txt = routing_txt.replace("<= 30` changed lines", "<= 10` changed lines", 1)
 routing_txt = routing_txt.replace("security/auth/secrets", "redacted-surface", 1)
 routing_txt = routing_txt.replace("**0 subagents** (0-failure unmodified Execution Proof is the gate)", "Internal `auditor` 1 pass", 1)
+routing_txt = routing_txt.replace("Minimal-Fix Brake", "Unbounded Fix Mode", 1)
 with open(sys.argv[1], "w", encoding="utf-8") as f:
     f.write(routing_txt + "\n### Model Strength Bands\n" + ("x" * 9000) + "\n")
 with open(sys.argv[2], "a", encoding="utf-8") as f:
@@ -326,6 +327,18 @@ with open(sys.argv[11], "r", encoding="utf-8") as f:
 roots_txt = roots_txt.replace("# Engineering Roots", "# Renamed Roots", 1)
 with open(sys.argv[11], "w", encoding="utf-8") as f:
     f.write(roots_txt + "\n<!-- BEGIN agent-trunk managed rules -->\n")
+with open(sys.argv[12], "r", encoding="utf-8") as f:
+    principles_txt = f.read()
+with open(sys.argv[12], "w", encoding="utf-8") as f:
+    f.write(principles_txt.replace("Threat Model & Non-Goals", "Removed Boundary Note", 1))
+with open(sys.argv[13], "r", encoding="utf-8") as f:
+    guard_sh_txt = f.read()
+with open(sys.argv[13], "w", encoding="utf-8") as f:
+    f.write(guard_sh_txt.replace("# Non-Goals:", "# Removed:", 1))
+with open(sys.argv[14], "r", encoding="utf-8") as f:
+    drift_sh_txt = f.read()
+with open(sys.argv[14], "w", encoding="utf-8") as f:
+    f.write(drift_sh_txt.replace("# Non-Goals:", "# Removed:", 1))
 PY
   printf -- '---\ntrigger: always_on\ndescription: extra\n---\n# Extra\n' > "$neg_repo/templates/generic/rules/extra.md"
   printf '<svg/>' > "$neg_repo/docs/assets/architecture.svg"
@@ -368,6 +381,10 @@ PY
   grep -qF "legacy roots.md public fallback when --extra-dir is absent must not remain in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
   grep -qF "legacy arbitrary public skill promotion target must not remain in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
   grep -qF "legacy unnumbered Project-Local Proposals block must not split project out of the unified approval flow in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
+  grep -qF "missing 'Threat Model & Non-Goals' in templates/generic/rules/principles.md" <<<"$output"
+  grep -qF "missing R2+ minimal-fix brake in External Audit Risk Tiers of templates/generic/rules/model-routing.md" <<<"$output"
+  grep -qF "missing '# Non-Goals:' in header of templates/generic/hooks/guard-shell.sh" <<<"$output"
+  grep -qF "missing '# Non-Goals:' in header of scripts/check-drift.sh" <<<"$output"
   grep -qF "[PASS] 9. Provider templates" <<<"$output"
   assert_not_grep_text "Traceback" "$output"
   assert_not_grep_text "UnboundLocalError" "$output"
