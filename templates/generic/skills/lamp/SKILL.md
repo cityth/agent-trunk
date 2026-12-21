@@ -68,7 +68,7 @@ If the user selected **Contract-only**, stop after Stage 1. Otherwise execute au
 - Run **once as a consolidated gate** after all implementation is integrated and primary verification passes:
   - **Tier 0** (incl. diffs confined to `AGENTS.md` `Audit-Exempt Paths`): **0 subagents** — 0-failure unmodified Execution Proof is the gate (zero wait, zero extra tokens).
   - **Tier 1 / Tier 2**: Launch **1 fresh, non-forked, 100% read-only auditor session strictly outside any shared host `/swarm` message board** using `AUDIT.md` (Criterion 5 covers surrounding code, callers, and doc alignment in 1 pass). Never self-audit.
-- **Sealed Backend Resolution (Zero Mid-Run Human Waiting)**: Auto-prefer **Cross-Vendor Sealed** whenever the host seamlessly connects to a distinct-vendor model (native multi-vendor subagents, ACP, or optional `auditModel` in `~/.agent-trunk/config.json`). On single-vendor or cloud hosts, never use grey-area CLI piping or manual copy-paste waiting — auto-complete via **Same-Vendor Sealed** (**Tier 1**: `light` / `flash` abstract tier; **Tier 2**: `inherit` / `heavy`) and record `Sealed Backend` in the Judge Report.
+- **Sealed Backend Resolution (Zero Mid-Run Human Waiting)**: Auto-prefer **Cross-Vendor Sealed** whenever the host seamlessly connects to a distinct-vendor model (native multi-vendor subagents, ACP, or optional `auditModel` in `~/.agent-trunk/config.json`). On single-vendor or cloud hosts, never use grey-area CLI piping or manual copy-paste waiting — auto-complete via **Same-Vendor Sealed** (**Tier 1**: `light` / `flash` abstract tier; **Tier 2**: `heavy` pinned explicitly per invocation — the host's top-tier model at max reasoning effort; `inherit` only if the session model is already top-tier, never a planner/executor executor model or an env-defaulted subagent model) and record `Sealed Backend` (actual model + reasoning effort) in the Judge Report; if the host cannot pin a top-tier model, record that limitation instead of silently downgrading.
 - **Rejections & R2+ Re-check (Minimal-Fix Brake)**: Fix every execution-proven defect (structured verdict-only with mandatory 1-line `Proof`) with the minimal fix for cited findings and a targeted same-PR regression test or static sensor — never add unrequested defensive blacklists or speculative hardening, and subtract or escalate to human `decide` when a requested check cannot close statically or expands the threat model. Re-run verification and re-audit in a brand-new non-forked session: localized fixes use **Delta Re-check** (`prior findings + fix-diff + unmodified Execution Proof`); contract/spec/wide-impact fixes require **Full Re-audit** (max 3 rounds; 2 consecutive same-category rejections or round-3 non-convergence escalate directly to human `decide`).
 
 ### Phase 3: Judge Report & Evolution Backlog
@@ -78,7 +78,7 @@ If the user selected **Contract-only**, stop after Stage 1. Otherwise execute au
 
 ## Goal & Gate Decisions
 - External Audit Tier: tier0_skip / tier1_budget / tier2_final
-- Sealed Backend: N/A (Tier 0) | cross-vendor (<model>) | same-vendor (<model>, Tier 1 light / Tier 2 heavy fallback)
+- Sealed Backend: N/A (Tier 0) | cross-vendor (<model>) | same-vendor (<actual model + reasoning effort>, Tier 1 light / Tier 2 pinned heavy; note any host pinning limitation)
 - R2+ Audit Mode: N/A (R1 pass) | delta-recheck | full-reaudit
 - Goal: ...
 - Dropped steps: ... (`None` if none)

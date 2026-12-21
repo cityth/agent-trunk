@@ -23,6 +23,12 @@ Notes on interactive handoff:
 - Host UI slash commands live in the host UI layer and cannot be invoked programmatically; `lamp` may suggest optional upstream entry commands once when appropriate, while Stage 1's portable **Auto Deep Interview** runs natively on every host without depending on host-specific interview commands, and ingests approved `/plan` or interview outputs directly into Stage 1.
 - Whenever a native question tool is absent, disabled by mode (e.g., Codex Default mode, Copilot `--no-ask-user`), or running in a headless/subagent surface, `lamp` applies the sequential 1-question-per-turn fallback or documents explicit assumptions / emits an async `STATE.md` `decide` packet.
 
+Notes on Tier 2 same-vendor `heavy` pinning (pin the top-tier model explicitly per audit invocation; never rely on implicit inheritance):
+- `antigravity`: launch the auditor subagent with the largest model option (`pro`), not `inherit` (under Orchestrator, `inherit` may resolve to the executor model).
+- `claude`: pass the top-tier model alias (e.g., `opus`) on the subagent invocation, keep reasoning effort at max (agent definition or session setting), and confirm no environment override (e.g., `CLAUDE_CODE_SUBAGENT_MODEL*`, effort-level variables) forces a lighter model or lower effort.
+- `codex`: use an audit agent under `~/.codex/agents/*.toml` that sets the top-tier `model` and `model_reasoning_effort = "high"` (or higher); omitted fields inherit from the parent thread, so also ensure the audit runs read-only (e.g., spawn it from a read-only session) rather than assuming the agent file enforces the sandbox.
+- Other hosts: use the host's explicit per-subagent model selector when available; otherwise run the audit in a fresh session switched to the top-tier model, and record any pinning limitation in the Judge Report `Sealed Backend` field.
+
 ## Trunk vs. Host Responsibility Matrix
 
 | Domain | Handled by Host | Owned by `agent-trunk` Trunk |

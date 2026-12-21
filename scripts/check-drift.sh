@@ -260,6 +260,11 @@ def check_audit_md():
                 ("zero mid-run human waiting", r"zero mid-run human waiting"),
                 ("Cross-Vendor Sealed auto-preferred", r"Cross-Vendor Sealed"),
                 ("Same-Vendor Sealed auto-completion fallback", r"Same-Vendor Sealed"),
+                # Tier 2 same-vendor audits must pin the top-tier model explicitly; implicit
+                # `inherit` can resolve to an orchestrator executor or env-default lighter model.
+                ("Tier 2 same-vendor pinned heavy", r"Tier 2: `heavy` pinned explicitly per invocation"),
+                ("never executor/env-default auditor", r"never an executor or env-default model"),
+                ("no silent Tier 2 downgrade", r"instead of silently downgrading"),
                 ("~/.agent-trunk/state/ read prohibition", r"~/\.agent-trunk/state/"),
                 ("R2+ Delta Re-check guidance", r"Delta Re-check"),
                 ("R2+ Full Re-audit guidance", r"Full Re-audit"),
@@ -491,7 +496,9 @@ def check_generic_templates():
                 ("Cross-Vendor Sealed priority", r"Cross-Vendor Sealed"),
                 ("Same-Vendor Sealed fallback", r"Same-Vendor Sealed"),
                 ("Tier 1 same-vendor light/flash fallback", r"Tier 1[^\n]*`light`\s*/\s*`flash`"),
-                ("Tier 2 same-vendor inherit/heavy fallback", r"Tier 2[^\n]*`inherit`\s*/\s*`heavy`"),
+                ("Tier 2 same-vendor pinned heavy", r"Tier 2[^\n]*Pin `heavy` explicitly per invocation"),
+                ("Sealed Backend actual model + effort", r"`Sealed Backend` \(actual model \+ effort\)"),
+                ("no silent Tier 2 downgrade", r"Tier 2[^\n]*instead of silently downgrading"),
                 ("Tier 0 row", r"Tier 0"),
                 ("Tier 1 row", r"Tier 1"),
                 ("Tier 2 row", r"Tier 2"),
@@ -504,6 +511,10 @@ def check_generic_templates():
                     bool(re.search(pat, risk_sec, re.IGNORECASE)),
                     f"missing {label} in External Audit Risk Tiers of {rel(routing_path)}",
                 )
+            check(
+                not re.search(r"`inherit`\s*/\s*`heavy`", risk_sec),
+                f"stale Tier 2 `inherit` / `heavy` fallback must not remain in {rel(routing_path)}",
+            )
 
             m_t0 = re.search(r"^\|\s*\*\*Tier 0[^\n]*$", risk_sec, re.MULTILINE)
             m_t1 = re.search(r"^\|\s*\*\*Tier 1[^\n]*$", risk_sec, re.MULTILINE)
@@ -684,6 +695,9 @@ def check_generic_templates():
                 "lists their count and reason",
                 "subagent availability alone never waives it",
                 "passes its scoped `check` before handing back",
+                "`heavy` pinned explicitly per invocation",
+                "actual model + reasoning effort",
+                "record that limitation instead of silently downgrading",
             ):
                 check(needle in txt, f"missing {needle!r} in {rel(lamp_md)}")
             for stale in (
@@ -693,6 +707,7 @@ def check_generic_templates():
                 "Single (default)",
                 "heavy net-new",
                 "single-PR comparison only when warranted",
+                "**Tier 2**: `inherit` / `heavy`",
             ):
                 check(
                     stale not in txt,
