@@ -28,7 +28,7 @@
 | 常见 Agent 配置中的 Token 浪费 | `agent-trunk` 的压缩手段 |
 | --- | --- |
 | **每轮都重复计费的臃肿常驻规则（`always_on`）** | 常驻规则通过 CI 严格限制行数与字符上限（`principles.md` 55 行以内、`model-routing.md` 55 行以内、`roots.md` 80 行以内、项目 `AGENTS.md` 40 行以内）。交互规范（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）、可选 `.agents/rules/polar-star.md` 与全部 4 个技能均采用按需加载，**调用前 0 Token**。 |
-| **日常小改动也拉起多代理协作**（`2–4` 倍 Token 开销） | `lamp` 默认在主会话交由宿主原生 Orchestrator（`host-default`）完成实现（仅大范围读取时按需派出 `0–1` 个轻量 `light`/`flash` 只读探索子代理），仅当 Stage 1 的 Auto Deep Interview 在 **Execution Topology** 中确认存在真正独立的工作流时才放行**宿主原生并行执行**（如宿主 `/swarm` 等），超大变更则通过 **PR Split Gate** 提前拆分。 |
+| **日常小改动也拉起多代理协作**（`2–4` 倍 Token 开销） | `lamp` 默认在主会话交由宿主原生 Orchestrator（`host-default`）完成实现（仅大范围读取时按需派出 `0–1` 个轻量 `light`/`flash` 只读探索子代理），仅当 Stage 1 的 Auto Deep Interview 在 **Execution Topology** 中确认存在真正独立的工作流时才放行**宿主原生并行执行**（如宿主 `/swarm` 等），超大变更则通过 **PR Split Gate** 选择拆分或单 PR＋宿主并行。 |
 | **每次都全量重扫上下文的过度审计循环** | 通过基础自动化检查（`0 failures`）的纯文档/微小修改以及声明在 `Audit-Exempt Paths` 中的变更，归入 `Tier 0` 直接放行（**0 子代理**）；`AGENTS.md` 的 Fast Path 还会在纯文档改动时跳过耗时测试套件。Tier 1/2 在**共享板外执行 1 次合并密封独立审计**（优先跨厂商；同厂商回退时 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）；局部修复后的 R2+ 只做轻量 **Delta Re-check**。 |
 | **用大模型做安全检查，或被冗长测试日志撑爆上下文** | 危险 Shell 命令拦截（`guard-shell`）、暂存区密钥扫描（`gitleaks`）与待办积压 + 云端适配的 Git first-parent 回顾周期统计（`stop-backlog`）全部交由 **0 Token 原生脚本**完成；同时配合 [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）压缩冗长的测试输出，并保留原始日志作为审计证据。 |
 
@@ -123,7 +123,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 ### Step 3 — 日常开发：只要呼唤魔法神灯 `/lamp`
 
 农园翻土完成后，日常开发只需一个动作——**像摩擦神灯一样输入 `/lamp <你想做的任何事>`**。无论是模糊想法、零散的小修改、Bug 排查还是已定稿的方案，它都会自动梳理并一跑到底：
-- **把零散想法梳理成清晰任务方案（Stage 1）**：用 1–3 句话复述真实目标（Goal），轻微歧义 1 轮确认，复杂设计或新增运行时/子系统时自动启动不绑定厂商的多轮 **Auto Deep Interview** 直至分支收敛（同步校验可选 `.agents/rules/polar-star.md` 并规划同 PR 地图与验证命令更新），评估 **Execution Topology**（单会话 vs 宿主并行）与 **PR Split Gate**（超过 `30` 个文件或涉及 `4` 个及以上独立模块），在动工前一次性确认一页 **Execution Brief**。
+- **把零散想法梳理成清晰任务方案（Stage 1）**：用 1–3 句话复述真实目标（Goal），轻微歧义 1 轮确认，复杂设计或新增运行时/子系统时自动启动不绑定厂商的多轮 **Auto Deep Interview** 直至分支收敛（同步校验可选 `.agents/rules/polar-star.md` 并规划同 PR 地图与验证命令更新），评估 **Execution Topology**（单会话 vs 宿主并行）与 **PR Split Gate**（主题混杂始终拆分；超过 `30` 个语义文件或涉及 `4` 个及以上独立模块时，在「拆分 / 单 PR＋宿主并行 / 单 PR」中选择），在动工前一次性确认一页 **Execution Brief**。
 - **与宿主命令及第三方技能无缝双向协作**：
   - *引导使用宿主规划命令*：遇到需求高度开放的大型架构难题时，`lamp` 会在入口一次性建议可选的宿主深度访谈或规划命令（`/grill-me`、`/plan`、Plan Mode 等）；即使不用，也能直接以 Stage 1 内置的 **Auto Deep Interview** 跨宿主深度访谈。
   - *直接承接已确认的计划*：已经跑完 `/plan` 或讨论完方案？直接交给 `lamp`——已敲定的决策会直接导入，跳过 Stage 1 重复确认，立刻动工。
@@ -180,14 +180,14 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ### 三明治执行流程：入口需求对齐 -> 宿主原生实现 -> 出口密封审计
 
-1. **入口（`lamp` Stage 1）**：轻微歧义 1 轮确认，复杂设计自动多轮 **Auto Deep Interview**（同步校验可选 `.agents/rules/polar-star.md`），动工前一次性确认 Goal、`scope`、`check`、`Todo (N items)`、**Execution Topology**（单会话 vs 宿主并行）与 PR 拆分门槛（超过 `30` 个文件或 `>= 4` 个独立模块）。
+1. **入口（`lamp` Stage 1）**：轻微歧义 1 轮确认，复杂设计自动多轮 **Auto Deep Interview**（同步校验可选 `.agents/rules/polar-star.md`），动工前一次性确认 Goal、`scope`、`check`、`Todo (N items)`、**Execution Topology**（单会话 vs 宿主并行）与 PR 拆分门槛（主题混杂始终拆分；超过 `30` 个语义文件或 `>= 4` 个独立模块时选择「拆分 / 单 PR＋宿主并行 / 单 PR」）。
 2. **中间（宿主原生实现）**：按已确认的 **Execution Topology** 执行——默认主会话交由宿主原生模型/Orchestrator（`host-default`），仅在 Stage 1 确认存在独立工作流时启用宿主原生并行工具（如 `/swarm` 等），遵守 `roots.md` 并运行 `AGENTS.md` 验证保留原始 Execution Proof。
 3. **出口（共享板外密封审计）**：Tier 0 零子代理直接放行；Tier 1/2 严格在共享板外运行单轮 `AUDIT.md`（优先跨厂商；同厂商回退时 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）并输出 Judge Report 与云端适配的回顾周期检查。
 
 ### 四大核心机制
 
 1. **入口对齐 + 宿主原生调度与并行委派**
-   未规划需求动工前必须通过 Stage 1（复杂设计自动跑 **Auto Deep Interview**）确认 Goal、`scope`、`check`、**Execution Topology** 与 PR 拆分门槛（超过 `30` 个文件或 `>= 4` 个独立模块），防止第 2 个 PR 起跳过确认的盲目自信，并为宿主 Orchestrator 划出清晰的「规划 -> 执行」边界。不再维护自建多代理 Swarm 引擎：日常在主会话执行，仅在 Stage 1 确认独立工作流后把并行能力交由宿主原生工具承接。
+   未规划需求动工前必须通过 Stage 1（复杂设计自动跑 **Auto Deep Interview**）确认 Goal、`scope`、`check`、**Execution Topology** 与 PR 拆分门槛（主题混杂始终拆分；超过 `30` 个语义文件或 `>= 4` 个独立模块时选择「拆分 / 单 PR＋宿主并行 / 单 PR」），防止第 2 个 PR 起跳过确认的盲目自信，并为宿主 Orchestrator 划出清晰的「规划 -> 执行」边界。不再维护自建多代理 Swarm 引擎：日常在主会话执行，仅在 Stage 1 确认独立工作流后把并行能力交由宿主原生工具承接。
 2. **零 Token 硬性护栏与同 PR 自动化闭环**
    - **Shell 硬性守卫（`guard-shell.{sh,ps1}`）**：直接拦截 `git push --force/-f`、`git reset --hard`、直接合并到 `main`/`master`、读取明文 `.env`（放行 `.env.example`）以及仓库外的 `rm -rf` / `Remove-Item -Recurse -Force`；并在校验前自动识别并剥离 `rtk` 包装前缀（`rtk --tee`、`rtk proxy`、`rtk exec --` 等）。
    - **零 Token 待办积压与云端 Git 周期钩子（`stop-backlog.{sh,ps1}`）**：用纯 POSIX `sh`/`awk` 或 PowerShell 7 以零 Token 成本运行，满足以下任一条件即触发提醒：① 全局 `~/.agent-trunk/evolution/backlog.md` 与仓库已启用的 `<repo>/.agents/evolution/backlog.md` 合并条目数达到 `backlogThreshold`（默认 `3`），**或** ② 距离上次治理/Polar Star 提交（`AGENTS.md`、`AUDIT.md`、`.agents/rules`）的 Git first-parent 提交数达到 `reviewCadence`（默认 `8`，`0` 关闭），确保临时云端 VM 也能稳定触发定期回顾（内置防死循环保护）。
