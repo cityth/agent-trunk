@@ -1,6 +1,6 @@
 # Host Interoperability & Cloud Bootstrap Reference (SSOT)
 
-Authoritative cross-host capability reference for all 10 targets declared in [`scripts/targets/targets.tsv`](../scripts/targets/targets.tsv). Concrete host names, native tool names, slash commands, and cloud bootstrap entrypoints live here so `templates/generic/` stays 100% editor-neutral and model-agnostic. For the abstract, host-neutral Stage 1 protocol executed by `lamp`, see [`templates/generic/skills/lamp/references/stage1-interop.md`](../templates/generic/skills/lamp/references/stage1-interop.md).
+Authoritative cross-host capability reference for all 10 targets declared in [`scripts/targets/targets.tsv`](../scripts/targets/targets.tsv). Concrete host names, native tool names, slash commands, and cloud bootstrap entrypoints live here so `templates/generic/` stays 100% editor-neutral and model-agnostic. For the abstract, host-neutral Stage 1 protocol executed by `lamp`, see [`templates/generic/skills/lamp/references/stage1-interop.md`](../templates/generic/skills/lamp/references/stage1-interop.md). Write host notes at the capability level; cite official host docs before adding version-specific env vars, flags, or sandbox semantics.
 
 ## 10-Target Capability Matrix
 
