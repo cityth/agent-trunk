@@ -34,7 +34,7 @@ Deep requirements alignment is self-contained inside Stage 1 so it works identic
   - Polar Star is a living map, not a rigid ban: when a change intentionally expands architecture or shifts direction, include same-PR updates to the Polar Star and `AGENTS.md` verification commands in the Execution Brief to prevent silent drift.
 - **Convergence, Topology Sizing & Single Entry Gate**:
   - Exit the interview loop once no material unresolved branches remain, or immediately when the user signals to proceed.
-  - Use the resolved boundaries and dependency graph to decide both the **PR Split Gate** and **Execution Topology** (`single-session (default)` vs. `host-native parallel (<independent workstreams>)`, warranted only when independent write surfaces are confirmed).
+  - Use the resolved boundaries and dependency graph to decide both the **PR Split Gate** and **Execution Topology** (`single-session (default)` vs. `host-native parallel (<independent workstreams>)`, warranted only when independent write surfaces are confirmed). Theme triggers default to a split; a size-only signal becomes a 3-option human decision (split / single PR + host-native parallel / single PR), where the parallel option needs disjoint write surfaces and a parent-fixed shared contract.
   - Keep Stage 1 strictly **read-only** and **end the turn to wait for user confirmation** after presenting **one** consolidated Execution Brief — never combine Stage 1 questions or Brief output with file edits or host planner/executor handoff in the same turn. Multi-turn questioning stays strictly inside Stage 1 so Stage 2 preserves **No Mid-Run Human Bottleneck**.
 
 ## Bidirectional UI Command Handoff

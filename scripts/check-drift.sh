@@ -676,6 +676,14 @@ def check_generic_templates():
                 "Threat Model",
                 "Non-Goals",
                 "Minimal-Fix Brake",
+                # PR Split Gate contract: theme triggers stay splits, size is a 3-option decision,
+                # mechanical exclusions must be disclosed, and parallel needs a parent-fixed contract.
+                "Theme Triggers (split stays default)",
+                "Size Signal (3-option decision, not a hard cap)",
+                "single PR + host-native parallel workstreams",
+                "lists their count and reason",
+                "subagent availability alone never waives it",
+                "passes its scoped `check` before handing back",
             ):
                 check(needle in txt, f"missing {needle!r} in {rel(lamp_md)}")
             for stale in (
@@ -684,6 +692,7 @@ def check_generic_templates():
                 "handoff.md",
                 "Single (default)",
                 "heavy net-new",
+                "single-PR comparison only when warranted",
             ):
                 check(
                     stale not in txt,

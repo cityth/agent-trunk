@@ -28,7 +28,7 @@
 | 常見 Agent 架構的 Token 浪費來源 | `agent-trunk` 的精簡對策 |
 | --- | --- |
 | **每回合重複計費的臃腫常駐規則（`always_on`）** | 常駐規則透過 CI 嚴格限制行數與字元上限（`principles.md` 55 行以內、`model-routing.md` 55 行以內、`roots.md` 80 行以內、專案 `AGENTS.md` 40 行以內）。互動規範（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）、選用 `.agents/rules/polar-star.md` 與全部 4 個技能皆為按需載入，**呼叫前 0 Token**。 |
-| **日常小幅修改也啟動多代理協作**（`2–4` 倍 Token 開銷） | `lamp` 預設在主工作階段交由宿主原生 Orchestrator（`host-default`）完成實作（僅大範圍探索時按需派出 `0–1` 個輕量 `light`/`flash` 唯讀探索子代理），僅當 Stage 1 的 Auto Deep Interview 在 **Execution Topology** 中確認存在真正獨立的工作流時才啟用**宿主原生平行執行**（如宿主 `/swarm` 等），超大規模變更則由 **PR Split Gate** 提前拆分。 |
+| **日常小幅修改也啟動多代理協作**（`2–4` 倍 Token 開銷） | `lamp` 預設在主工作階段交由宿主原生 Orchestrator（`host-default`）完成實作（僅大範圍探索時按需派出 `0–1` 個輕量 `light`/`flash` 唯讀探索子代理），僅當 Stage 1 的 Auto Deep Interview 在 **Execution Topology** 中確認存在真正獨立的工作流時才啟用**宿主原生平行執行**（如宿主 `/swarm` 等），超大規模變更則由 **PR Split Gate** 選擇拆分或單 PR＋宿主平行。 |
 | **每次都全量重掃上下文的過度審查迴圈** | 通過基礎自動化檢查（`0 failures`）的純文件/微小變更以及宣告在 `Audit-Exempt Paths` 中的異動，歸入 `Tier 0` 直接結案（**0 子代理**）；`AGENTS.md` 的 Fast Path 也會在純文件變更時跳過耗時測試套件。Tier 1/2 於**共享板外執行 1 次合併密封獨立稽核**（優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）；局部修正後的 R2+ 只跑輕量 **Delta Re-check**。 |
 | **用大型語言模型把關安全指令，或被冗長測試日誌塞爆上下文** | 危險 Shell 指令阻擋（`guard-shell`）、暫存區機密掃描（`gitleaks`）與待辦積壓＋雲端適配的 Git first-parent 回顧週期統計（`stop-backlog`）全部交由 **0 Token 原生腳本**處理；並整合 [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）壓縮冗長的測試輸出，同時保留原始日誌紀錄作為稽核佐證。 |
 
@@ -123,7 +123,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 ### Step 3 — 日常開發：只要呼喚魔法神燈 `/lamp`
 
 農園整地完成後，日常開發只需一個動作——**像摩擦神燈一樣輸入 `/lamp <任何想做的事>`**。無論是模糊構想、零散修改、Bug 追查還是已定案的規劃，它都會自動梳理並一路跑到完成：
-- **將零散想法整理成明確任務方案（Stage 1）**：用 1–3 句話重述真實目標（Goal），輕微歧義 1 回合確認，複雜設計或新增執行期/子系統時自動啟動不綁定廠商的多回合 **Auto Deep Interview** 直到分支收斂（同步校對選用 `.agents/rules/polar-star.md` 並規劃同 PR 地圖與驗證指令更新），評估 **Execution Topology**（單工作階段 vs 宿主平行）與 **PR Split Gate**（超過 `30` 個檔案或跨 `4` 個以上獨立模組），在動工前一次性確認一頁 **Execution Brief**。
+- **將零散想法整理成明確任務方案（Stage 1）**：用 1–3 句話重述真實目標（Goal），輕微歧義 1 回合確認，複雜設計或新增執行期/子系統時自動啟動不綁定廠商的多回合 **Auto Deep Interview** 直到分支收斂（同步校對選用 `.agents/rules/polar-star.md` 並規劃同 PR 地圖與驗證指令更新），評估 **Execution Topology**（單工作階段 vs 宿主平行）與 **PR Split Gate**（主題混雜一律拆分；超過 `30` 個語意檔案或跨 `4` 個以上獨立模組時，在「拆分 / 單 PR＋宿主平行 / 單 PR」中選擇），在動工前一次性確認一頁 **Execution Brief**。
 - **與宿主指令及第三方技能無縫雙向協作**：
   - *引導使用宿主規劃指令*：遇到需求高度開放的大型架構難題時，`lamp` 會在入口一次性建議可選的宿主深度訪談或規劃指令（`/grill-me`、`/plan`、Plan Mode 等）；即使不用，也能直接透過 Stage 1 內建的 **Auto Deep Interview** 跨宿主深度訪談。
   - *直接銜接已確認的計畫*：已經跑完 `/plan` 或討論完方案？直接交給 `lamp`——已拍板的決策會直接帶入並略過 Stage 1 重複確認，立即動工。
@@ -180,14 +180,14 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ### 三明治執行流程：入口需求對齊 -> 宿主原生實作 -> 出口密封稽核
 
-1. **入口（`lamp` Stage 1）**：輕微歧義 1 回合確認，複雜設計自動多回合 **Auto Deep Interview**（同步校對選用 `.agents/rules/polar-star.md`），動工前一次性確認 Goal、`scope`、`check`、`Todo (N items)`、**Execution Topology**（單工作階段 vs 宿主平行）與 PR 拆分門檻（超過 `30` 個檔案或 `>= 4` 個獨立模組）。
+1. **入口（`lamp` Stage 1）**：輕微歧義 1 回合確認，複雜設計自動多回合 **Auto Deep Interview**（同步校對選用 `.agents/rules/polar-star.md`），動工前一次性確認 Goal、`scope`、`check`、`Todo (N items)`、**Execution Topology**（單工作階段 vs 宿主平行）與 PR 拆分門檻（主題混雜一律拆分；超過 `30` 個語意檔案或 `>= 4` 個獨立模組時選擇「拆分 / 單 PR＋宿主平行 / 單 PR」）。
 2. **中間（宿主原生實作）**：依已確認的 **Execution Topology** 執行——預設主工作階段交由宿主原生模型/Orchestrator（`host-default`），僅在 Stage 1 確認存在獨立工作流時啟用宿主原生平行工具（如 `/swarm` 等），遵守 `roots.md` 並執行 `AGENTS.md` 驗證保留原始 Execution Proof。
 3. **出口（共享板外密封稽核）**：Tier 0 零子代理直接結案；Tier 1/2 嚴格於共享板外執行單回合 `AUDIT.md`（優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）並輸出 Judge Report 與雲端適配的回顧週期檢查。
 
 ### 四大核心機制
 
 1. **入口對齊＋宿主原生調度與平行委派**
-   未規劃需求動工前必須透過 Stage 1（複雜設計自動跑 **Auto Deep Interview**）確認 Goal、`scope`、`check`、**Execution Topology** 與 PR 拆分門檻（超過 `30` 個檔案或 `>= 4` 個獨立模組），避免第 2 個 PR 起跳過確認的盲目自信，並為宿主 Orchestrator 劃出清楚的「規劃 -> 執行」切換邊界。不再維護自建多代理 Swarm 引擎：日常於主工作階段實作，僅在 Stage 1 確認獨立工作流後將平行能力交由宿主原生工具承接。
+   未規劃需求動工前必須透過 Stage 1（複雜設計自動跑 **Auto Deep Interview**）確認 Goal、`scope`、`check`、**Execution Topology** 與 PR 拆分門檻（主題混雜一律拆分；超過 `30` 個語意檔案或 `>= 4` 個獨立模組時選擇「拆分 / 單 PR＋宿主平行 / 單 PR」），避免第 2 個 PR 起跳過確認的盲目自信，並為宿主 Orchestrator 劃出清楚的「規劃 -> 執行」切換邊界。不再維護自建多代理 Swarm 引擎：日常於主工作階段實作，僅在 Stage 1 確認獨立工作流後將平行能力交由宿主原生工具承接。
 2. **零 Token 硬性護欄與同 PR 自動化收斂**
    - **Shell 硬性守衛（`guard-shell.{sh,ps1}`）**：直接攔截 `git push --force/-f`、`git reset --hard`、直接合併進 `main`/`master`、存取明文 `.env`（放行 `.env.example`）與儲存庫外的 `rm -rf` / `Remove-Item -Recurse -Force`；並在判定前自動辨識與剝離 `rtk` 包裝前綴（`rtk --tee`、`rtk proxy`、`rtk exec --` 等）。
    - **零 Token 待辦積壓與雲端 Git 週期 Hook（`stop-backlog.{sh,ps1}`）**：以純 POSIX `sh`/`awk` 或 PowerShell 7 零 Token 執行，符合以下任一條件即提醒：① 全域 `~/.agent-trunk/evolution/backlog.md` 與儲存庫已啟用的 `<repo>/.agents/evolution/backlog.md` 合併條目數達 `backlogThreshold`（預設 `3`），**或** ② 距離上次治理/Polar Star 提交（`AGENTS.md`、`AUDIT.md`、`.agents/rules`）的 Git first-parent 提交數達 `reviewCadence`（預設 `8`，`0` 停用），確保臨時雲端 VM 也能穩定觸發定期回顧（內建防無窮迴圈保護）。
