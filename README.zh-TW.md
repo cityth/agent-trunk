@@ -27,18 +27,18 @@
 
 | 常見 Agent 架構的 Token 浪費來源 | `agent-trunk` 的精簡對策 |
 | --- | --- |
-| **每回合重複計費的臃腫常駐規則（`always_on`）** | 常駐規則透過 CI 嚴格限制行數與字元上限（`principles.md` 55 行以內、`model-routing.md` 55 行以內、`roots.md` 80 行以內、專案 `AGENTS.md` 40 行以內）。互動規範（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）、選用 `.agents/rules/polar-star.md` 與全部 4 個技能皆為按需載入，**呼叫前 0 Token**。 |
+| **每回合重複計費的臃腫常駐規則（`always_on`）** | 常駐規則透過 CI 嚴格限制行數與字元上限（`principles.md` 55 行以內、`model-routing.md` 55 行以內、`roots.md` 80 行以內、專案 `AGENTS.md` 40 行以內）。互動規範（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）、一致性前置閘門（[`consistency-audit.md`](./templates/generic/skills/lamp/references/consistency-audit.md)）、選用 `.agents/rules/polar-star.md` 與全部 4 個技能皆為按需載入，**呼叫前 0 Token**。 |
 | **日常小幅修改也啟動多代理協作**（`2–4` 倍 Token 開銷） | `lamp` 預設在主工作階段交由宿主原生 Orchestrator（`host-default`）完成實作（僅大範圍探索時按需派出 `0–1` 個輕量 `light`/`flash` 唯讀探索子代理），僅當 Stage 1 的 Auto Deep Interview 在 **Execution Topology** 中確認存在真正獨立的工作流時才啟用**宿主原生平行執行**（如宿主 `/swarm` 等），超大規模變更則由 **PR Split Gate** 提前拆分。 |
-| **每次都全量重掃上下文的過度審查迴圈** | 通過基礎自動化檢查（`0 failures`）的純文件/微小變更以及宣告在 `Audit-Exempt Paths` 中的異動，歸入 `Tier 0` 直接結案（**0 子代理**）；`AGENTS.md` 的 Fast Path 也會在純文件變更時跳過耗時測試套件。Tier 1/2 於**共享板外執行 1 次合併密封獨立稽核**（優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）；局部修正後的 R2+ 只跑輕量 **Delta Re-check**。 |
+| **每次都全量重掃上下文的過度審查迴圈** | 通過基礎自動化檢查（`0 failures`）的純文件/微小變更以及宣告在 `Audit-Exempt Paths` 中的異動，歸入 `Tier 0` 直接結案（**0 子代理**）；`AGENTS.md` 的 Fast Path 也會在純文件變更時跳過耗時測試套件。遇到 Tier 2、Auto Deep Interview 或契約/文件異動時，先由條件觸發的 **Gate 2a（`consistency-audit.md`）** 檢核目標達成與範圍外一致性，再執行 Gate 2b 的**共享板外單回合密封獨立稽核**（`AUDIT.md`：優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）；局部修正後的 R2+ 若前輪已 `CONSISTENT` 且未觸及 Goal/契約/文件則跳過 Gate 2a 並只跑輕量 **Delta Re-check**。 |
 | **用大型語言模型把關安全指令，或被冗長測試日誌塞爆上下文** | 危險 Shell 指令阻擋（`guard-shell`）、暫存區機密掃描（`gitleaks`）與待辦積壓＋雲端適配的 Git first-parent 回顧週期統計（`stop-backlog`）全部交由 **0 Token 原生腳本**處理；並整合 [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）壓縮冗長的測試輸出，同時保留原始日誌紀錄作為稽核佐證。 |
 
 ### 本儲存庫實測數據：每回合固定上下文佔用
 
 | 層級 | 包含檔案數 | 總行數 | 估算 Token（`chars / 4`） | 是否每回合計費 |
 | --- | :---: | :---: | :---: | :---: |
-| **常駐主幹 + 專案地圖**（`AGENTS.md`、`principles.md`、`model-routing.md`、`roots.md`） | 4 | 159 | **約 4,576** | 是 |
-| **按需載入層：技能、規範與稽核**（4 個 `SKILL.md`、`stage1-interop.md`、`AUDIT.md`、`.agents/rules/installer-invariants.md`） | 7 | 528 | **約 16,667** | **否（呼叫前 0 Token）** |
-| **若全數改為每回合常駐的總計佔用** | 11 | 687 | 約 21,243 | **每回合省下約 78% 固定上下文開銷**（20 回合對話約節省 33 萬 input tokens） |
+| **常駐主幹 + 專案地圖**（`AGENTS.md`、`principles.md`、`model-routing.md`、`roots.md`） | 4 | 160 | **約 4,737** | 是 |
+| **按需載入層：技能、規範與稽核**（4 個 `SKILL.md`、`stage1-interop.md`、`consistency-audit.md`、`AUDIT.md`、`.agents/rules/installer-invariants.md`） | 8 | 581 | **約 18,542** | **否（呼叫前 0 Token）** |
+| **若全數改為每回合常駐的總計佔用** | 12 | 741 | 約 23,279 | **每回合省下約 80% 固定上下文開銷**（20 回合對話約節省 37 萬 input tokens） |
 
 > **真實應用基準測試（Track A 連續 4 PR 對比 `heavy` 常駐多代理 + Track C Sequence v2：3 款前沿模型 × `N = 3` = 54 個 PR）**：
 > - **對比 `heavy` 常駐多代理**（[`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)）：`heavy` 光是 **PR 1 就膨脹到 `+1,656` 行 / 15 個檔案且超過 21 分鐘仍未完成**；而 `agent-trunk` 以 **19 分 45 秒、累積 `+855` 行** 跑完全部 4 個 PR，其中 **PR 2 純文件變更僅花 60 秒且 0 子代理**（`Fast Path` + `Tier 0`），並於 **PR 3 中由 Tier 2 密封稽核在提交前實際揪出明文 Token 外洩**。
@@ -170,19 +170,19 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ### 橫跨 3 個生命週期階段的 4 個農園技能
 
-各項詳細規則與契約分別維護在對應的權威文件（SSOT）中：[`principles.md`](./templates/generic/rules/principles.md)、[`model-routing.md`](./templates/generic/rules/model-routing.md)、[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md) 與 [`AUDIT.md`](./AUDIT.md)。
+各項詳細規則與契約分別維護在對應的權威文件（SSOT）中：[`principles.md`](./templates/generic/rules/principles.md)、[`model-routing.md`](./templates/generic/rules/model-routing.md)、[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)、[`consistency-audit.md`](./templates/generic/skills/lamp/references/consistency-audit.md) 與 [`AUDIT.md`](./AUDIT.md)。
 
 | 農園階段 | 技能 | 核心職責與協作邊界 |
 | --- | --- | --- |
 | **Before · 翻土整地（`0 -> 1`）** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | 專案級首次初始化：分析技術堆疊與目錄邊界，實際執行並確認驗證指令可用後，填入 `AGENTS.md`（40 行以內，含 `Fast Path` 與 `Audit Scope`）及 `.agents/rules/*.md`（可選 `.agents/rules/polar-star.md` 錨點），建立最基礎的零 Token 靜態檢查。 |
-| **During · 呼喚神燈（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（三明治交付入口）* | 承接隨口提出的構想或宿主 `/plan` 方案，複雜設計自動執行不綁定廠商的 **Auto Deep Interview**，在入口確認含 `Todo (N items)`、**Execution Topology**、可選 Polar Star 同步與 PR 拆分門檻的 **Execution Brief**；進入 Stage 2 後持續輸出 **Progress Heartbeat**（`[Progress k/N]`），將實作、模型路由與按需平行交給宿主原生能力，守住 `roots.md` 與原始執行佐證（Execution Proof），在同一 PR 內補齊防回歸測試/檢查並完成**共享板外密封獨立稽核**，將可重複利用改進記進已啟用的儲存庫內 `.agents/evolution/backlog.md`（否則寫入 `~/.agent-trunk/evolution/backlog.md`）並執行雲端回顧週期提醒。 |
+| **During · 呼喚神燈（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（三明治交付入口）* | 承接隨口提出的構想或宿主 `/plan` 方案，複雜設計自動執行不綁定廠商的 **Auto Deep Interview**，在入口確認含 `Todo (N items)`、**Execution Topology**、可選 Polar Star 同步與 PR 拆分門檻的 **Execution Brief**；進入 Stage 2 後持續輸出 **Progress Heartbeat**（`[Progress k/N]`），將實作、模型路由與按需平行交給宿主原生能力，守住 `roots.md` 與原始執行佐證（Execution Proof），在同一 PR 內補齊防回歸測試/檢查、執行條件觸發的 **Gate 2a（`consistency-audit.md`）** -> **Gate 2b 共享板外密封獨立稽核**，將可重複利用改進記進已啟用的儲存庫內 `.agents/evolution/backlog.md`（否則寫入 `~/.agent-trunk/evolution/backlog.md`）並執行雲端回顧週期提醒。 |
 | **After · 扎根壯幹（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利式農園養護：`evolve-trunk` 消化全域與儲存庫內 `evolution/backlog.md`，對照選用 Polar Star 診斷整倉架構漂移（熱點檔案、SSOT 分裂、可刪減舊路徑，對缺失的 `polar-star.md` / `.agents/evolution/backlog.md` 提供需核准的導入提案，必要時可執行 1 回合唯讀密封稽核）並將教訓轉化為零 Token 檢查；`grow-roots` 從真實程式碼萃取工程判斷準則更新 `roots.md`。 |
 
-### 三明治執行流程：入口需求對齊 -> 宿主原生實作 -> 出口密封稽核
+### 三明治執行流程：入口需求對齊 -> 宿主原生實作 -> 出口閘門
 
 1. **入口（`lamp` Stage 1）**：輕微歧義 1 回合確認，複雜設計自動多回合 **Auto Deep Interview**（同步校對選用 `.agents/rules/polar-star.md`），動工前一次性確認 Goal、`scope`、`check`、`Todo (N items)`、**Execution Topology**（單工作階段 vs 宿主平行）與 PR 拆分門檻（超過 `30` 個檔案或 `>= 4` 個獨立模組）。
 2. **中間（宿主原生實作）**：依已確認的 **Execution Topology** 執行——預設主工作階段交由宿主原生模型/Orchestrator（`host-default`），僅在 Stage 1 確認存在獨立工作流時啟用宿主原生平行工具（如 `/swarm` 等），遵守 `roots.md` 並執行 `AGENTS.md` 驗證保留原始 Execution Proof。
-3. **出口（共享板外密封稽核）**：Tier 0 零子代理直接結案；Tier 1/2 嚴格於共享板外執行單回合 `AUDIT.md`（優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`）並輸出 Judge Report 與雲端適配的回顧週期檢查。
+3. **出口（條件 Gate 2a -> 共享板外 Gate 2b）**：Tier 0 零子代理直接結案；遇到 Tier 2、Auto Deep Interview 或契約/文件異動時，先由 **Gate 2a（`consistency-audit.md`）** 以雙原文引用檢核 Stage 1 `Goal`/設計達成與範圍外一致性，再於共享板外執行單回合 **Gate 2b（`AUDIT.md`）**（優先跨廠商；同廠商回退時 Tier 1 用 `light`/`flash`、Tier 2 用 `inherit`/`heavy`），最後輸出 Judge Report 與雲端適配的回顧週期檢查。
 
 ### 四大核心機制
 
@@ -194,7 +194,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
    - **同 PR 防回歸原則**：凡驗證或稽核揪出的缺陷，皆須在同一 PR 內透過型別約束、回歸測試或靜態檢查徹底封堵，而非只在提示詞裡越寫越長地加「注意事項」。
 3. **密封獨立稽核（`AUDIT.md` —— 上下文隔離 + 資訊最小化）**
    - 依據 [`model-routing.md`](./templates/generic/rules/model-routing.md) 中的真實風險分級執行：通過自動化驗證的純文件/微小修改走 `Tier 0 — skip` 直接略過；一般異動走 `Tier 1 — budget audit`；涉及安全/驗證/機密、計費、破壞性操作、Hook/守衛、破壞性介面變更、大規模執行期異動或重複失敗的變更，一律進入 `Tier 2 — final gate`。Criterion 1 同時檢查相對選用 Polar Star 的靜默偏離、邊界違規，以及新增執行期/子系統時是否遺漏同步地圖與 `AGENTS.md` 驗證指令。
-   - **硬性隔離要求**：於全新且獨立的工作階段（非分支延續）執行，嚴格位於宿主 `/swarm` 共享訊息板之外，徹底隔絕實作對話紀錄與 `~/.agent-trunk/state/`，僅提供 `AUDIT.md`、`git diff HEAD`（先執行 `git add -N .`）與未刪改的執行佐證（Execution Proof）。無缺陷時只輸出單行 `LGTM`，有缺陷時只輸出 `[path:line] 缺陷與觸發情境 | Proof: <1行重現條件>`。
+   - **硬性隔離要求**：於全新且獨立的工作階段（非分支延續）執行，嚴格位於宿主 `/swarm` 共享訊息板之外，徹底隔絕實作對話紀錄與 `~/.agent-trunk/state/`，僅提供 Stage 1 `Goal` 與已確認設計決策（Execution Brief）、`AUDIT.md`（以及條件 Gate 2a 的 `consistency-audit.md`）、`git diff HEAD`（先執行 `git add -N .`）與未刪改的執行佐證（Execution Proof）。無缺陷時只輸出單行 `LGTM`，有缺陷時只輸出 `[path:line] 缺陷與觸發情境 | Proof: <1行重現條件>`（Gate 2a 輸出 `CONSISTENT` 或雙原文引用）。
    - **依環境能力自動適配，全程零人工等待**：在具備原生跨廠商子代理或 **ACP（Agent Client Protocol）** 的工具上，自動優先採用 **Cross-Vendor Sealed**；於單一廠商或雲端環境則自動以 **Same-Vendor Sealed**（Tier 1 用 `light`/`flash`，Tier 2 用 `inherit`/`heavy`）跑完全程，不依賴 CLI 管線拼湊或人工複製貼上。
 4. **只在頭尾引入人工決策（`No Mid-Run Human Bottleneck`）**
    人工介入嚴格限定於**入口**（Stage 1 Auto Deep Interview、執行方案與 PR 拆分）與**出口**（審閱 Judge Report 與核准 PR）。當反覆卡關（累計嘗試 `attempts >= 5`）或遇到無法自行解除的阻塞時，會將目前狀態非同步寫入 `STATE.md` 並乾淨暫停。
@@ -226,13 +226,13 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ---
 
-## 為何移除模型預設矩陣與自建 Swarm（v0.3–v0.5）與 CLI 參數參考
+## 為何移除模型預設矩陣與自建 Swarm（v0.3–v0.6）與 CLI 參數參考
 
 告別 v0.2 裡那張依角色劃分的模型成本矩陣與自建多代理狀態機難免有些不捨，但**把編排與平行統一交給宿主後，反而更省錢、更快也更俐落**：
 
 - **交給宿主原生的 Orchestrator 與平行工具更合理**：現今各大 IDE / CLI 已原生提供規劃與實作分層模型路由及平行能力（`host-default`、宿主 `/swarm`、`/fleet` 等）。框架不再維護重複的狀態機與價格表，而是透過 Stage 1 **Auto Deep Interview** 判定 **Execution Topology** 交由宿主執行，同時確保出口 **密封獨立稽核** 始終位於共享板外。
 - **真實基準測試驗證（`agent-trunk-bench` Suite 2，共 39 個 PR）**：只保留入口需求對齊（Execution Brief）與出口密封獨立稽核的輕量化三明治結構，把實作交由單一宿主 Orchestrator 執行後，達成了 **9/9（100%）一次通過、0 重工、總耗時降低 39.6%（29.8 分鐘）、測試程式碼量減少 48.9%、主工作階段輸入 Token 減少 26.3%**——靠消除重工省下的費用遠勝於手動斤斤計較角色價格表。
-- **保留真正有價值的能力（`auditModel` + v0.4–v0.5 強化）**：跨廠商獨立稽核依然極具價值，因此 `v0.3` 將模型設定收斂為 `~/.agent-trunk/config.json` 中唯一的選填欄位 `auditModel`（`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`；留空預設「優先跨廠商 -> 同廠商分級回退：Tier 1=`light`/`flash`、Tier 2=`inherit`/`heavy`」）。`v0.4`–`v0.5` 進一步加入不綁定廠商的 **Auto Deep Interview**、**Execution Topology**、選用 `.agents/rules/polar-star.md`、儲存庫選用 `.agents/evolution/backlog.md` 及雲端適配的 Git first-parent `reviewCadence`。*（舊版 v0.2 多代理 Swarm 與預設表已透過 `v0.2.3` 標籤封存保留。）*
+- **保留真正有價值的能力（`auditModel` + v0.4–v0.6 強化）**：跨廠商獨立稽核依然極具價值，因此 `v0.3` 將模型設定收斂為 `~/.agent-trunk/config.json` 中唯一的選填欄位 `auditModel`（`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`；留空預設「優先跨廠商 -> 同廠商分級回退：Tier 1=`light`/`flash`、Tier 2=`inherit`/`heavy`」）。`v0.4`–`v0.6` 進一步加入不綁定廠商的 **Auto Deep Interview**、**Execution Topology**、選用 `.agents/rules/polar-star.md`、儲存庫選用 `.agents/evolution/backlog.md`、雲端適配的 Git first-parent `reviewCadence`，以及在 `AUDIT.md` 之前檢核目標達成與範圍外一致性的條件 **Gate 2a（`consistency-audit.md`）** 與 Stage 1 `Goal`/設計交接。*（舊版 v0.2 多代理 Swarm 與預設表已透過 `v0.2.3` 標籤封存保留。）*
 
 ### 常用安裝參數與環境變數（`install.sh` / `install.ps1`）
 

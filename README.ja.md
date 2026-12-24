@@ -27,18 +27,18 @@
 
 | 一般的なエージェント構成で起きるトークン浪費 | `agent-trunk` の削減アプローチ |
 | --- | --- |
-| **毎ターン課金される肥大化した常駐ルール** | 常駐ルールは 3 ファイル（`principles.md` 55 行以内、`model-routing.md` 55 行以内、`roots.md` 80 行以内、各リポジトリ `AGENTS.md` 40 行以内）に CI で物理制限。対話仕様（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）・任意の `.agents/rules/polar-star.md`・全 4 スキルは**使う瞬間まで 0 トークン（遅延ロード）**。 |
+| **毎ターン課金される肥大化した常駐ルール** | 常駐ルールは 3 ファイル（`principles.md` 55 行以内、`model-routing.md` 55 行以内、`roots.md` 80 行以内、各リポジトリ `AGENTS.md` 40 行以内）に CI で物理制限。対話仕様（[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)）・一貫性事前ゲート（[`consistency-audit.md`](./templates/generic/skills/lamp/references/consistency-audit.md)）・任意の `.agents/rules/polar-star.md`・全 4 スキルは**使う瞬間まで 0 トークン（遅延ロード）**。 |
 | **日常作業での過剰なマルチエージェント並列**（`2〜4 倍` のトークン消費） | `lamp` は既定で親セッション単体＋ホスト標準の Orchestrator（`host-default`）で完走し（広域探索のみ `light`/`flash` を最大 1 体）、**Stage 1 の Auto Deep Interview で独立ワークストリームが確認された場合のみ `Execution Topology` でホスト標準の並列実行（`/swarm` 等）を解禁**します。過大な作業は入口の **PR Split Gate** で事前分割します。 |
-| **毎回フルコンテキストを舐める過剰な監査ループ** | 一次検証（0 failures）を通過した純ドキュメント・軽微変更・宣言済み `Audit-Exempt Paths` は `Tier 0` で **サブエージェント 0** のまま完了し、`AGENTS.md` の Fast Path でドキュメントのみの変更は重いテストスイートもスキップ。Tier 1/2 は **ボード外の封印独立監査を 1 パス実行**（別ベンダー優先、同一ベンダー時は Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）、局所修正後の再監査（R2+）も差分だけの軽量 **Delta Re-check** で完結。 |
+| **毎回フルコンテキストを舐める過剰な監査ループ** | 一次検証（0 failures）を通過した純ドキュメント・軽微変更・宣言済み `Audit-Exempt Paths` は `Tier 0` で **サブエージェント 0** のまま完了し、`AGENTS.md` の Fast Path でドキュメントのみの変更は重いテストスイートもスキップ。Tier 2 や Auto Deep Interview 実施・契約/ドキュメント変更時は、条件付きの **Gate 2a（`consistency-audit.md`）** で設計目的未達と周辺矛盾を先に潰してから Gate 2b の **ボード外封印独立監査**（`AUDIT.md`：別ベンダー優先、同一ベンダー時は Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）を 1 パス実行。局所修正後の R2+ は前回 `CONSISTENT` かつ Goal/契約/ドキュメント未変更なら Gate 2a をスキップし軽量 **Delta Re-check** で完結。 |
 | **安全確認や長大なテストログによるコンテキスト圧迫** | 危険コマンド遮断（`guard-shell`）・秘密情報検査（`gitleaks`）・バックログ＆クラウド対応 Git first-parent 振り返り周期検知（`stop-backlog`）は **LLM を呼ばない 0 トークンスクリプト** で処理。さらに [`rtk`](https://github.com/rtk-ai/rtk)（`rtk --tee`）連携で生ログ証拠を残したまま標準出力トークンを圧縮。 |
 
 ### 実リポジトリ計測値：毎ターンの固定コンテキスト消費
 
 | レイヤー | 対象ファイル数 | 合計行数 | 推定トークン（`chars / 4`） | 毎ターン課金 |
 | --- | :---: | :---: | :---: | :---: |
-| **常駐する幹＋プロジェクト地図**（`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`） | 4 | 159 | **約 4,576** | 毎ターン |
-| **オンデマンド分離層**（全 4 `SKILL.md`, `stage1-interop.md`, `AUDIT.md`, `.agents/rules/installer-invariants.md`） | 7 | 528 | **約 16,667** | **使う瞬間まで 0** |
-| **全ファイルを毎ターン常駐させた場合との比較** | 11 | 687 | 約 21,243 | **毎ターン約 78% 削減**（20 ターンで約 33 万 input tokens 節約） |
+| **常駐する幹＋プロジェクト地図**（`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`） | 4 | 160 | **約 4,737** | 毎ターン |
+| **オンデマンド分離層**（全 4 `SKILL.md`, `stage1-interop.md`, `consistency-audit.md`, `AUDIT.md`, `.agents/rules/installer-invariants.md`） | 8 | 581 | **約 18,542** | **使う瞬間まで 0** |
+| **全ファイルを毎ターン常駐させた場合との比較** | 12 | 741 | 約 23,279 | **毎ターン約 80% 削減**（20 ターンで約 37 万 input tokens 節約） |
 
 > **実アプリベンチマーク（Track A 4 連続 PR 対 `heavy` Swarm ＋ Track C Sequence v2：3 フロンティアモデル × `N = 3` = 計 54 PR）**：
 > - **対 `heavy` 常駐マルチエージェント**（[`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)）：`heavy` が **PR 1 単体で `+1,656` 行・15 ファイル・21 分超未完** まで肥大化した一方、`agent-trunk` は **全 4 PR を 19 分 45 秒・合計 `+855` 行** で完走、PR 2（ドキュメント）は **`Fast Path`＋`Tier 0` で 60 秒・0 サブエージェント**、PR 3（認証）では **Tier 2 封印監査が生トークン漏洩をコミット前に実検出**。
@@ -170,19 +170,19 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ### 農園ライフサイクルの 4 スキル構成
 
-詳細な仕様・契約はそれぞれの単一正本を参照してください：[`principles.md`](./templates/generic/rules/principles.md)、[`model-routing.md`](./templates/generic/rules/model-routing.md)、[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)、[`AUDIT.md`](./AUDIT.md)。
+詳細な仕様・契約はそれぞれの単一正本を参照してください：[`principles.md`](./templates/generic/rules/principles.md)、[`model-routing.md`](./templates/generic/rules/model-routing.md)、[`stage1-interop.md`](./templates/generic/skills/lamp/references/stage1-interop.md)、[`consistency-audit.md`](./templates/generic/skills/lamp/references/consistency-audit.md)、[`AUDIT.md`](./AUDIT.md)。
 
 | 農園ステージ | スキル | 役割と受け渡し境界 |
 | --- | --- | --- |
 | **Before · 土を耕す（`0 -> 1`）** | [`till-repo`](./templates/generic/skills/till-repo/SKILL.md) | リポジトリごとの初回整備：技術スタック・境界を調べ、実走確認済みの `AGENTS.md`（40 行以内・`Fast Path` / `Audit Scope` 含む）・`.agents/rules/*.md`（任意で `.agents/rules/polar-star.md` 羅針盤）・最小の 0 トークンチェックを整える。 |
-| **During · 魔法のランプをこする（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（サンドイッチ型窓口）* | 雑多な願いやホスト `/plan` を受け、設計が重い依頼はベンダー非依存の **Auto Deep Interview** で深掘りして入口で **Execution Brief**（`Todo (N items)`・**Execution Topology**・任意 Polar Star 同期・PR 分割ゲート）を合意。Stage 2 では **Progress Heartbeat**（`[Progress k/N]`）を出しつつ実装・モデル切替および必要時の並列実行をホスト標準機能へ委譲し、`roots.md` 準拠・未加工 Execution Proof・同一 PR の回帰柵・**ボード外の封印独立監査**まで完走する（改善候補はオプトイン `.agents/evolution/backlog.md` があればそちら単一へ、無ければ `~/.agent-trunk/evolution/backlog.md` へ記録し、クラウド対応の周期リマインダーも実行）。 |
+| **During · 魔法のランプをこする（`In-PR`）** | [`lamp`](./templates/generic/skills/lamp/SKILL.md) *（サンドイッチ型窓口）* | 雑多な願いやホスト `/plan` を受け、設計が重い依頼はベンダー非依存の **Auto Deep Interview** で深掘りして入口で **Execution Brief**（`Todo (N items)`・**Execution Topology**・任意 Polar Star 同期・PR 分割ゲート）を合意。Stage 2 では **Progress Heartbeat**（`[Progress k/N]`）を出しつつ実装・モデル切替および必要時の並列実行をホスト標準機能へ委譲し、`roots.md` 準拠・未加工 Execution Proof・同一 PR の回帰柵・条件付き **Gate 2a（`consistency-audit.md`）** → **Gate 2b ボード外の封印独立監査**まで完走する（改善候補はオプトイン `.agents/evolution/backlog.md` があればそちら単一へ、無ければ `~/.agent-trunk/evolution/backlog.md` へ記録し、クラウド対応の周期リマインダーも実行）。 |
 | **After · 根を張り幹を育てる（`1 -> N`）** | [`evolve-trunk`](./templates/generic/skills/evolve-trunk/SKILL.md), [`grow-roots`](./templates/generic/skills/grow-roots/SKILL.md) | 複利の農園メンテナンス：`evolve-trunk` はグローバル＋オプトインリポの `evolution/backlog.md` を消化しつつ、リポ全体の Polar Star・アーキテクチャドリフト（ホットスポット・SSOT 分裂・引き算候補・未導入の `polar-star.md` / `.agents/evolution/backlog.md` への承認付き導入提案、必要時 read-only 封印監査 1 パス任意実行）と監査履歴を 0 トークン決定論チェックへ置き換え、`grow-roots` は実コードから自分の設計判断基準を抽出して `roots.md` を育てる。 |
 
-### サンドイッチ型実行フロー：入口の要件合意 → ホスト委譲実装 → 出口の封印監査
+### サンドイッチ型実行フロー：入口の要件合意 → ホスト委譲実装 → 出口ゲート
 
 1. **入口（`lamp` Stage 1）**：軽微な確認は 1 ラウンド、重い設計では反復 **Auto Deep Interview**（任意の `.agents/rules/polar-star.md` 照合含む）を行い、Goal・`scope`・`check`・`Todo (N items)`・**Execution Topology**（単一実行 vs ホスト並列）・PR 分割ゲート（`> 30` ファイル / `>= 4` 領域）を一度だけ合意。
 2. **中身（ホスト委譲実装）**：合意した **Execution Topology** に従い、既定は親セッション＋ホスト標準の Orchestrator（`host-default`）、Stage 1 で独立ワークストリームを確認したときのみホスト標準の並列実行（`/swarm` 等）へ委譲し、`roots.md` 準拠と `AGENTS.md` 検証（未加工 Execution Proof）を実行。
-3. **出口（ボード外封印監査）**：Tier 0 はサブエージェント 0 で完了、Tier 1/2 は共有ボード外で 1 パス `AUDIT.md`（別ベンダー優先、同一ベンダー時は Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）を実行し Judge Report とクラウド対応の振り返り周期確認を出力。
+3. **出口（条件付き Gate 2a → ボード外 Gate 2b）**：Tier 0 はサブエージェント 0 で完了。Tier 2 や Auto Deep Interview 実施・契約/ドキュメント変更時は、まず条件付き **Gate 2a（`consistency-audit.md`）** で Stage 1 の `Goal`/設計達成とスコープ外一貫性を 2 箇所引用で検証してから、共有ボード外で **Gate 2b（`AUDIT.md`）**（別ベンダー優先、同一ベンダー時は Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）を 1 パス実行し、Judge Report とクラウド対応の振り返り周期確認を出力。
 
 ### 4 つの作用機序
 
@@ -194,7 +194,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
    - **同一 PR 回帰チェック原則**：検証や監査で見つかった欠陥は、プロンプトの注意書きを増やすのではなく同一 PR 内で型・テスト・静的チェックへ落とし込みます。
 3. **封印独立監査（`AUDIT.md` — 文脈独立性 ＋ 情報制限）**
    - [`model-routing.md`](./templates/generic/rules/model-routing.md) の実リスク重視ティア（機械検証済みの純ドキュメント・軽微修正は `Tier 0 — skip`、`Tier 1 — budget audit`、認証・秘密情報・課金・破壊的操作・フック/ガード・破壊的契約変更等は `Tier 2 — final gate`）に従って実行します。Criterion 1 では任意の Polar Star に対する無断逸脱・境界違反、および新ランタイム／サブシステム追加時の地図と `AGENTS.md` 検証コマンドの未同期も検出します。
-   - **必須不変条件**：実装セッション・`~/.agent-trunk/state/`・ホスト `/swarm` の共有メッセージボードから完全に隔離された**新規・非フォークセッション**に、`AUDIT.md`・`git diff HEAD`（事前に `git add -N .`）・未加工 Execution Proof のみを渡します。欠陥ゼロなら単一行 `LGTM`、欠陥があれば `[path:line] 欠陥と壊れるシナリオ | Proof: <1行再現条件>` のみを返します。
+   - **必須不変条件**：実装セッション・`~/.agent-trunk/state/`・ホスト `/swarm` の共有メッセージボードから完全に隔離された**新規・非フォークセッション**に、Stage 1 `Goal`・設計合意（Execution Brief）、`AUDIT.md`（および条件付き Gate 2a の `consistency-audit.md`）、`git diff HEAD`（事前に `git add -N .`）、未加工 Execution Proof のみを渡します。欠陥ゼロなら単一行 `LGTM`、欠陥があれば `[path:line] 欠陥と壊れるシナリオ | Proof: <1行再現条件>`（Gate 2a は `CONSISTENT` または 2 箇所引用）のみを返します。
    - **人待ちゼロの環境能力別バックエンド解決**：マルチベンダーサブエージェントや **ACP（Agent Client Protocol）** 等で他社モデルへシームレス接続できるホストでは **Cross-Vendor Sealed** を自動優先し、クラウドや単一ベンダー環境ではグレーな CLI パイプ渡しや手動コピペ待ちをせず **Same-Vendor Sealed**（Tier 1 は `light`/`flash`、Tier 2 は `inherit`/`heavy`）で自動完走します。
 4. **人間判断の前後集約（`No Mid-Run Human Bottleneck`）**
    人間の介入は入口（Stage 1 Auto Deep Interview・実行契約・PR 分割ゲート）と出口（Judge Report・PR 承認）のみに限定し、反復詰まり（`attempts >= 5`）や解消不能なブロッカー時は `STATE.md` へ非同期停止パケットを出力して綺麗に停止します。
@@ -226,13 +226,13 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File "$HOME\agent-trunk\setup.ps1" C:\p
 
 ---
 
-## なぜコスト振り分け表・自前 Swarm を廃止したのか（v0.3–v0.5）と CLI リファレンス
+## なぜコスト振り分け表・自前 Swarm を廃止したのか（v0.3–v0.6）と CLI リファレンス
 
 v0.2 系にあった役割別のコスト振り分け表（モデルプリセットマトリクス）や自前マルチエージェント機構が消えるのは少し名残惜しいものの、**オーケストレーションと並列実行をホスト側へ統合委譲した方が、お金も時間もかからず綺麗になりました**：
 
 - **ホスト標準の Orchestrator・並列機能へ統合する方が合理的**：最近の IDE / CLI は計画と実装のモデル切替や並列実行（`/swarm`, `/fleet` 等）を標準機能として持つようになりました。ハーネス側で自前 Swarm 状態機械や定価表を抱え込む代わりに、Stage 1 の **Auto Deep Interview** で **Execution Topology** を判定してホスト側へ任せ、出口の **封印独立監査** だけは共有ボード外で厳密に担保します。
 - **実アプリベンチマークでも裏付け（`agent-trunk-bench` Suite 2・計 39 PR）**：入口の要件確認（Execution Brief）と出口の封印独立監査だけの薄いサンドイッチ構成でホストの Orchestrator へ委ねた結果、**9/9 PR 一発通過・手戻り 0 回・総時間 -39.6%（29.8 分）・テストコード量 -48.9%・親入力トークン -26.3%** を達成。複雑なモデル配役表で節約するより、手戻りをゼロにする方がトータル課金はずっと安上がりでした。
-- **残すべき 1 点（`auditModel`）＋ v0.4–v0.5 の強化**：実装のモデル選択は `host-default` へ委ね、別ベンダー監査だけ `~/.agent-trunk/config.json` の `auditModel`（`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`、既定 `""`＝別ベンダー優先 → 同一ベンダー階層フォールバック：Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）に一本化。さらに `v0.4`–`v0.5` でベンダー非依存の **Auto Deep Interview**・**Execution Topology**・任意の `.agents/rules/polar-star.md`・オプトイン `.agents/evolution/backlog.md`・クラウド対応 Git first-parent `reviewCadence` を追加しました。（※旧 v0.2 系の自前 Swarm・プリセット表構成は `v0.2.3` タグとしてアーカイブ保持しています。）
+- **残すべき 1 点（`auditModel`）＋ v0.4–v0.6 の強化**：実装のモデル選択は `host-default` へ委ね、別ベンダー監査だけ `~/.agent-trunk/config.json` の `auditModel`（`--audit-model <model|auto>` / `-AuditModel <model|auto>` / `AGENT_TRUNK_AUDIT_MODEL`、既定 `""`＝別ベンダー優先 → 同一ベンダー階層フォールバック：Tier 1=`light`/`flash`・Tier 2=`inherit`/`heavy`）に一本化。さらに `v0.4`–`v0.6` でベンダー非依存の **Auto Deep Interview**・**Execution Topology**・任意の `.agents/rules/polar-star.md`・オプトイン `.agents/evolution/backlog.md`・クラウド対応 Git first-parent `reviewCadence`、そして `AUDIT.md` の直前で目的達成と周辺整合を検証する条件付き **Gate 2a（`consistency-audit.md`）**＋Stage 1 `Goal`/設計合意ハンドオフを追加しました。（※旧 v0.2 系の自前 Swarm・プリセット表構成は `v0.2.3` タグとしてアーカイブ保持しています。）
 
 ### 主要 CLI オプション ＆ 環境変数一覧（`install.sh` / `install.ps1`）
 

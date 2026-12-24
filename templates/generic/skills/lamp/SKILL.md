@@ -5,7 +5,7 @@ description: Default entry skill for code, config, and docs implementation, refa
 
 # lamp
 
-**Sandwich Task Delivery Hub** (the **During / In-PR** layer of the 4-skill lifecycle: `till-repo` [Before] -> `lamp` [During] -> `evolve-trunk` / `grow-roots` [After / Periodic]). `lamp` locks the **entry** (requirements alignment and PR split) and **exit** (deterministic verification + board-external Sealed Independent Audit), while delegating implementation model routing and optional parallelism to the active host. Follow global Rules (`principles.md`, `model-routing.md`, `roots.md`), `references/stage1-interop.md` (Stage 1 host-native interoperability SSOT), and optional `auditModel` in `~/.agent-trunk/config.json`.
+**Sandwich Task Delivery Hub** (the **During / In-PR** layer of the 4-skill lifecycle: `till-repo` [Before] -> `lamp` [During] -> `evolve-trunk` / `grow-roots` [After / Periodic]). `lamp` locks the **entry** (requirements alignment and PR split) and **exit** (deterministic verification + conditional Goal & Consistency pre-gate + board-external Sealed Independent Audit), while delegating implementation model routing and optional parallelism to the active host. Follow global Rules (`principles.md`, `model-routing.md`, `roots.md`), `references/stage1-interop.md` (Stage 1 host-native interoperability SSOT), `references/consistency-audit.md` (Gate 2a Goal & Consistency pre-gate), and optional `auditModel` in `~/.agent-trunk/config.json`.
 
 ## Entry Modes & Overrides
 
@@ -59,13 +59,14 @@ If the user selected **Contract-only**, stop after Stage 1. Otherwise execute au
 - **End-to-End Ownership & Roots**: Follow `roots.md` (including Testing Discipline — execute the Stage 1 minimal test plan and avoid redundant tests) and `principles.md` End-to-End Output Ownership & Mechanical Resolution.
 - **Phased Verification & Same-PR Mechanical Resolution**: Run **full `AGENTS.md` verification** (lightweight -> heavyweight; a declared `Fast Path` legitimately skips heavy suites only when every changed path stays within its paths) after implementation and again before final gate convergence. During intermediate fix loops, run fast static checks + impacted `check` commands (hard cap `attempts >= 5`; zero suppression). Whenever fixing an audit finding or recurring bug, add a deterministic regression test or static sensor in the same PR. Retain unmodified Execution Proof (`rtk --tee` when RTK is installed).
 
-### Phase 2: Consolidated Board-External Sealed Independent Audit
+### Phase 2: Sequential Exit Gates — Gate 2a (Goal & Consistency) -> Gate 2b (Sealed Independent Audit)
 
-- Prepare a compact read-only handoff: in Git repos run `git add -N .` and supply `git diff --stat`, the changed file list, `git diff HEAD`, `scope` / `check`, and unmodified Execution Proof (in non-Git repos supply a read-only file-list & before/after diff snapshot + Execution Proof) so the auditor starts directly on changed surfaces and impacted callers/docs.
+- Prepare a compact read-only handoff: always include **Stage 1 `Goal` & settled design decisions (Execution Brief)**, `scope` / `check`, unmodified Execution Proof, and in Git repos run `git add -N .` to supply `git diff --stat`, the changed file list, and `git diff HEAD` (in non-Git repos supply a read-only file-list & before/after diff snapshot) so both gates verify intent fidelity and changed surfaces directly.
 - Re-evaluate `externalAuditTier` monotonically upward per `model-routing.md` if diff size, risk surface, or failure loops escalate risk.
-- Run **once as a consolidated gate** after all implementation is integrated and primary verification passes:
-  - **Tier 0** (incl. diffs confined to `AGENTS.md` `Audit-Exempt Paths`): **0 subagents** — 0-failure unmodified Execution Proof is the gate (zero wait, zero extra tokens).
-  - **Tier 1 / Tier 2**: Launch **1 fresh, non-forked, 100% read-only auditor session strictly outside any shared host `/swarm` message board** using `AUDIT.md` (Criterion 5 covers surrounding code, callers, and doc alignment in 1 pass). Never self-audit.
+- Run sequentially after all implementation is integrated and primary verification passes:
+  - **Tier 0** (incl. diffs confined to `AGENTS.md` `Audit-Exempt Paths`): **0 subagents** — skip both Gate 2a and Gate 2b; 0-failure unmodified Execution Proof is the gate (zero wait, zero extra tokens).
+  - **Gate 2a — Conditional Goal & Consistency Pre-Gate (`references/consistency-audit.md`)**: Run **before** Gate 2b whenever `externalAuditTier == tier2_final`, Stage 1 ran **Auto Deep Interview**, OR the diff affects contracts, specs, schemas, config, public interfaces, ADRs, Polar Star, or docs. Launch **1 fresh, non-forked, 100% read-only verifier strictly outside any shared host `/swarm` message board** (`light` / `flash` on Tier 1; `medium` / `inherit` on Tier 2). If it reports any Goal gap or outside-`scope` contradiction (mandatory 2-quote proof), fix, re-verify, and re-run Gate 2a **before** spending Gate 2b audit budget. Skip on R2+ when Gate 2a already returned `CONSISTENT` and subsequent Gate 2b fixes left `Goal`, design, contracts, specs, schemas, config, public interfaces, and docs untouched.
+  - **Gate 2b — Sealed Independent Audit (`AUDIT.md`)**: Run once after Gate 2a returns `CONSISTENT` (or directly on routine Tier 1 without Gate 2a triggers) in **1 fresh, non-forked, 100% read-only auditor session strictly outside any shared host `/swarm` message board**. Never self-audit.
 - **Sealed Backend Resolution (Zero Mid-Run Human Waiting)**: Auto-prefer **Cross-Vendor Sealed** whenever the host seamlessly connects to a distinct-vendor model (native multi-vendor subagents, ACP, or optional `auditModel` in `~/.agent-trunk/config.json`). On single-vendor or cloud hosts, never use grey-area CLI piping or manual copy-paste waiting — auto-complete via **Same-Vendor Sealed** (**Tier 1**: `light` / `flash` abstract tier; **Tier 2**: `inherit` / `heavy`) and record `Sealed Backend` in the Judge Report.
 - **Rejections & R2+ Re-check**: Fix every execution-proven defect (structured verdict-only with mandatory 1-line `Proof`), include a same-PR regression test or static sensor, re-run verification, and re-audit in a brand-new non-forked session: localized fixes use **Delta Re-check** (`prior findings + fix-diff + unmodified Execution Proof`); contract/spec/wide-impact fixes require **Full Re-audit** (max 3 rounds; 2 consecutive same-category rejections or round-3 non-convergence escalate directly to human `decide`).
 
@@ -87,7 +88,8 @@ If the user selected **Contract-only**, stop after Stage 1. Otherwise execute au
 ## Verification Results (Unmodified Execution Proof)
 - Command, exit code, and raw trailing output lines (`rtk --tee` or direct raw output)
 - Unverified Paths / Pre-Existing Out-of-Scope Debt: ... (`None` if none)
-- Sealed Independent Audit (`AUDIT.md`): tier, `Sealed Backend`, verdict (or `Skipped (Tier 0, 0 subagents)`)
+- Goal & Consistency Pre-Gate (Gate 2a): `CONSISTENT` | `Skipped (Tier 0 / no trigger)`
+- Sealed Independent Audit (`AUDIT.md`, Gate 2b): tier, `Sealed Backend`, verdict (or `Skipped (Tier 0, 0 subagents)`)
 
 ## Gardener / Sensor-First Patch & Trunk Candidates (`evolve-trunk` Handoff)
 - In-PR mechanical fix / regression test / sensor added: ... (`None` if not applicable)

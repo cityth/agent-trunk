@@ -69,7 +69,7 @@ Approve by item numbers (e.g., `1,3`, `all`, `none`), optionally with scope over
 2. **Apply & Verify Per Repository in Gravity Order** (deduplicate verification/audit if `project` resolves to the same repository root as `private` or `public`):
    - **`project`**: Apply approved project edits/sensors -> run the project's `AGENTS.md` primary verification and Sealed Independent Audit per risk tier.
    - **`private` (`<extra-dir>`)**: Apply approved overlay edits without touching `public` -> run the overlay's verification/audit if defined (or inspect `git -C <extra-dir> diff` cleanly).
-   - **`public` (`agent-trunk`)**: Apply only approved universal-skeleton or subtraction edits; keep root `AUDIT.md` byte-identical when editing `templates/generic/AUDIT.md`, and sync `README*.md` / `principles.md` if structure changed -> run full `agent-trunk` primary verification and consolidated Sealed Independent Audit per risk tier.
+   - **`public` (`agent-trunk`)**: Apply only approved universal-skeleton or subtraction edits; keep root `AUDIT.md` byte-identical when editing `templates/generic/AUDIT.md`, and sync `README*.md` / `principles.md` if structure changed -> run full `agent-trunk` primary verification and sequential exit gates (Gate 2a -> Gate 2b) per risk tier.
 3. **Backlog Consumption Rule**: After items sourced from `<AGENT_TRUNK_HOME>/evolution/backlog.md` or opt-in `<repo>/.agents/evolution/backlog.md` are applied or explicitly rejected by the user, consume (remove the entire `## [YYYY-MM-DD] ...` section for) those resolved entries from the corresponding backlog file(s) while retaining deferred or unreviewed entries untouched so `stop-backlog.{sh,ps1}` counts stay accurate.
 
 ### Phase 4: Post-Apply Guidance
