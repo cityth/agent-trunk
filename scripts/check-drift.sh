@@ -246,6 +246,14 @@ def check_audit_md():
             "Silent Polar Star / architecture drift" in audit_text,
             "AUDIT.md Criterion 1 must include optional Polar Star / architecture drift check",
         )
+        check(
+            "Unfulfilled Stage 1 `Goal` or settled design decisions" in audit_text,
+            "AUDIT.md Criterion 1 must check Stage 1 Goal and settled design decisions",
+        )
+        check(
+            "When Gate 2a (`consistency-audit.md`) ran beforehand" in audit_text,
+            "AUDIT.md protocol must document Gate 2a handoff and standalone usage",
+        )
         check("Sealed Independent Audit" in audit_text, "missing 'Sealed Independent Audit' in AUDIT.md")
         m_proto = re.search(
             r"^## Sealed Independent Audit Protocol\n(.*?)(?=^## |\Z)",
@@ -334,6 +342,7 @@ RULE_CHAR_CAPS = {
 }
 DEFAULT_RULE_CHAR_CAP = 12000
 STAGE1_INTEROP_LINE_CAP = 110
+CONSISTENCY_AUDIT_LINE_CAP = 75
 HOST_INTEROP_DOC_LINE_CAP = 160
 CONCRETE_HOST_NAME_RE = re.compile(
     r"\b(?:antigravity|cursor|claude|codex|opencode|copilot|gemini|qwen|kimi|kiro)\b",
@@ -430,6 +439,7 @@ def check_generic_templates():
             "Turn-Yield Gate",
             "end your turn and wait for confirmation",
             "opt-in `<repo>/.agents/evolution/backlog.md` if present",
+            "consistency-audit.md",
             "Threat Model & Non-Goals",
             "cannot close statically",
         ):
@@ -502,6 +512,7 @@ def check_generic_templates():
                 ("Tier 0 row", r"Tier 0"),
                 ("Tier 1 row", r"Tier 1"),
                 ("Tier 2 row", r"Tier 2"),
+                ("Conditional Gate 2a pre-gate policy", r"Conditional Gate 2a[^\n]*consistency-audit\.md"),
                 ("R2+ Delta Re-check policy", r"Delta Re-check"),
                 ("R2+ Full Re-audit policy", r"Full Re-audit"),
                 ("R2+ minimal-fix brake", r"Minimal-Fix Brake"),
@@ -684,6 +695,10 @@ def check_generic_templates():
                 "Opt-In Repo Backlog (Cloud-Safe SSOT)",
                 "without double-counting",
                 "ephemeral on cloud VMs",
+                "references/consistency-audit.md",
+                "Gate 2a — Conditional Goal & Consistency Pre-Gate",
+                "Gate 2b — Sealed Independent Audit",
+                "Goal & Consistency Pre-Gate (Gate 2a):",
                 "Threat Model",
                 "Non-Goals",
                 "Minimal-Fix Brake",
@@ -766,6 +781,7 @@ def check_generic_templates():
                 "without vendor lock-in",
                 "Trunk Invariants Remain Non-Negotiable",
                 "end the turn to wait for user confirmation",
+                "consistency-audit.md",
             ):
                 check(
                     needle in si_txt,
@@ -780,6 +796,55 @@ def check_generic_templates():
             check(
                 not m_si_vcmd,
                 f"vendor-specific command ({m_si_vcmd.group(0) if m_si_vcmd else ''}) forbidden in {rel(stage1_interop_path)}",
+            )
+
+        consistency_audit_path = os.path.join(
+            skills_dir, "lamp", "references", "consistency-audit.md"
+        )
+        check(
+            os.path.isfile(consistency_audit_path),
+            f"missing {rel(consistency_audit_path)}",
+        )
+        if os.path.isfile(consistency_audit_path):
+            ca_txt = read_text(consistency_audit_path)
+            ca_lines = len(ca_txt.splitlines())
+            check(
+                ca_lines <= CONSISTENCY_AUDIT_LINE_CAP,
+                f"{rel(consistency_audit_path)} exceeds line-count budget ({ca_lines} > {CONSISTENCY_AUDIT_LINE_CAP} lines)",
+            )
+            for h2 in (
+                "## Conditional Trigger & R2+ Skip Rules",
+                "## Strict Rules",
+                "## Audit Lenses (Focus strictly on these 2 areas)",
+                "## Input Handoff",
+                "## Output Format (Strict)",
+            ):
+                check(
+                    bool(re.search(rf"^{re.escape(h2)}$", ca_txt, re.MULTILINE)),
+                    f"missing {h2!r} in {rel(consistency_audit_path)}",
+                )
+            for needle in (
+                "CONSISTENT",
+                "Two-Quote Contradiction Proof",
+                "Source A",
+                "Source B",
+                "MUST NOT Do Local Bug / Style Deep-Dives",
+                "Stage 1 Goal & Design Fidelity",
+                "Outside-`scope` Cross-Cutting Consistency",
+            ):
+                check(
+                    needle in ca_txt,
+                    f"missing {needle!r} in {rel(consistency_audit_path)}",
+                )
+            m_ca_host = CONCRETE_HOST_NAME_RE.search(ca_txt)
+            check(
+                not m_ca_host,
+                f"concrete host/editor name ({m_ca_host.group(0) if m_ca_host else ''}) forbidden in {rel(consistency_audit_path)}",
+            )
+            m_ca_vcmd = VENDOR_SLASH_CMD_RE.search(ca_txt)
+            check(
+                not m_ca_vcmd,
+                f"vendor-specific command ({m_ca_vcmd.group(0) if m_ca_vcmd else ''}) forbidden in {rel(consistency_audit_path)}",
             )
 
         evolve_md = os.path.join(skills_dir, "evolve-trunk", "SKILL.md")
@@ -800,6 +865,7 @@ def check_generic_templates():
                 "re-verify the Public Bar",
                 "missing optional governance anchors",
                 "never auto-create without approval",
+                "Gate 2a -> Gate 2b",
             ):
                 check(needle in evo_txt, f"missing {needle!r} in {rel(evolve_md)}")
             for label, pat in (
@@ -1360,6 +1426,7 @@ def check_docs_and_config_invariants():
         "Progress Heartbeat",
         "evolution/backlog.md",
         "stage1-interop.md",
+        "consistency-audit.md",
         "auditModel",
         "--audit-model",
         "AGENT_TRUNK_AUDIT_MODEL",
