@@ -2,6 +2,10 @@
 # Single-entry PR drift sensor for agent-trunk (Gardener Model Layer 1).
 # Enforces structural, neutrality, release-SSOT, PowerShell 7, skill,
 # docs inventory, BATS suites, and Pester suites in one fast pass.
+# Threat Model: Static repository PR drift sensor catching structural, neutrality,
+#   release-manifest, PS7 encoding, prompt-budget, and contract-sync regressions in agent-trunk.
+# Non-Goals: Not a runtime execution test, semantic proof, or security sandbox; true runtime
+#   behavior and OS/host isolation live in BATS/Pester suites and the host/CI sandbox.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -264,6 +268,11 @@ def check_audit_md():
                 ("zero mid-run human waiting", r"zero mid-run human waiting"),
                 ("Cross-Vendor Sealed auto-preferred", r"Cross-Vendor Sealed"),
                 ("Same-Vendor Sealed auto-completion fallback", r"Same-Vendor Sealed"),
+                # Tier 2 same-vendor audits must pin the top-tier model explicitly; implicit
+                # `inherit` can resolve to an orchestrator executor or env-default lighter model.
+                ("Tier 2 same-vendor pinned heavy", r"Tier 2: `heavy` pinned explicitly per invocation"),
+                ("never executor/env-default auditor", r"never an executor or env-default model"),
+                ("no silent Tier 2 downgrade", r"instead of silently downgrading"),
                 ("~/.agent-trunk/state/ read prohibition", r"~/\.agent-trunk/state/"),
                 ("R2+ Delta Re-check guidance", r"Delta Re-check"),
                 ("R2+ Full Re-audit guidance", r"Full Re-audit"),
@@ -431,6 +440,8 @@ def check_generic_templates():
             "end your turn and wait for confirmation",
             "opt-in `<repo>/.agents/evolution/backlog.md` if present",
             "consistency-audit.md",
+            "Threat Model & Non-Goals",
+            "cannot close statically",
         ):
             check(needle in ptxt, f"missing {needle!r} in {rel(principles_path)}")
         for stale in ("`Single` [default]", "commander/references/swarm-routing.md", "9 Skills"):
@@ -495,18 +506,26 @@ def check_generic_templates():
                 ("Cross-Vendor Sealed priority", r"Cross-Vendor Sealed"),
                 ("Same-Vendor Sealed fallback", r"Same-Vendor Sealed"),
                 ("Tier 1 same-vendor light/flash fallback", r"Tier 1[^\n]*`light`\s*/\s*`flash`"),
-                ("Tier 2 same-vendor inherit/heavy fallback", r"Tier 2[^\n]*`inherit`\s*/\s*`heavy`"),
+                ("Tier 2 same-vendor pinned heavy", r"Tier 2[^\n]*Pin `heavy` explicitly per invocation"),
+                ("Sealed Backend actual model + effort", r"`Sealed Backend` \(actual model \+ effort\)"),
+                ("no silent Tier 2 downgrade", r"Tier 2[^\n]*instead of silently downgrading"),
                 ("Tier 0 row", r"Tier 0"),
                 ("Tier 1 row", r"Tier 1"),
                 ("Tier 2 row", r"Tier 2"),
                 ("Conditional Gate 2a pre-gate policy", r"Conditional Gate 2a[^\n]*consistency-audit\.md"),
                 ("R2+ Delta Re-check policy", r"Delta Re-check"),
                 ("R2+ Full Re-audit policy", r"Full Re-audit"),
+                ("R2+ minimal-fix brake", r"Minimal-Fix Brake"),
+                ("R2+ no unrequested defensive blacklists/hardening", r"never add unrequested defensive blacklists"),
             ):
                 check(
                     bool(re.search(pat, risk_sec, re.IGNORECASE)),
                     f"missing {label} in External Audit Risk Tiers of {rel(routing_path)}",
                 )
+            check(
+                not re.search(r"`inherit`\s*/\s*`heavy`", risk_sec),
+                f"stale Tier 2 `inherit` / `heavy` fallback must not remain in {rel(routing_path)}",
+            )
 
             m_t0 = re.search(r"^\|\s*\*\*Tier 0[^\n]*$", risk_sec, re.MULTILINE)
             m_t1 = re.search(r"^\|\s*\*\*Tier 1[^\n]*$", risk_sec, re.MULTILINE)
@@ -680,6 +699,20 @@ def check_generic_templates():
                 "Gate 2a — Conditional Goal & Consistency Pre-Gate",
                 "Gate 2b — Sealed Independent Audit",
                 "Goal & Consistency Pre-Gate (Gate 2a):",
+                "Threat Model",
+                "Non-Goals",
+                "Minimal-Fix Brake",
+                # PR Split Gate contract: theme triggers stay splits, size is a 3-option decision,
+                # mechanical exclusions must be disclosed, and parallel needs a parent-fixed contract.
+                "Theme Triggers (split stays default)",
+                "Size Signal (3-option decision, not a hard cap)",
+                "single PR + host-native parallel workstreams",
+                "lists their count and reason",
+                "subagent availability alone never waives it",
+                "passes its scoped `check` before handing back",
+                "`heavy` pinned explicitly per invocation",
+                "actual model + reasoning effort",
+                "record that limitation instead of silently downgrading",
             ):
                 check(needle in txt, f"missing {needle!r} in {rel(lamp_md)}")
             for stale in (
@@ -688,6 +721,8 @@ def check_generic_templates():
                 "handoff.md",
                 "Single (default)",
                 "heavy net-new",
+                "single-PR comparison only when warranted",
+                "**Tier 2**: `inherit` / `heavy`",
             ):
                 check(
                     stale not in txt,
@@ -909,6 +944,18 @@ def check_generic_templates():
                     "StandardErrorEncoding = [System.Text.Encoding]::UTF8",
                 ):
                     check(enc_needle in hook_txt, f"missing {enc_needle!r} in templates/generic/hooks/{core_hook}")
+
+    for sensor_rel in (
+        "templates/generic/hooks/guard-shell.sh",
+        "templates/generic/hooks/guard-shell.ps1",
+        "scripts/check-drift.sh",
+    ):
+        sensor_full = os.path.join(repo_root, sensor_rel)
+        check(os.path.isfile(sensor_full), f"missing sensor/guard file: {sensor_rel}")
+        if os.path.isfile(sensor_full):
+            header_txt = "\n".join(read_text(sensor_full).splitlines()[:25])
+            for g_needle in ("# Threat Model:", "# Non-Goals:"):
+                check(g_needle in header_txt, f"missing {g_needle!r} in header of {sensor_rel}")
 
     # Scan ALL text files under templates/generic/ for editor-specific, personal, model, and CLI-pipe leaks
     generic_root = os.path.join(repo_root, "templates/generic")

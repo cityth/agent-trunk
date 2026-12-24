@@ -7,6 +7,11 @@
 # Non-denied commands in decision mode return "ask" (respecting Always-Allow cache
 # without escalating permissions to auto-allow).
 # Uses python3 from the standard library because hooks start before uv is available.
+# Threat Model: Best-effort accidental-command guardrail for normal agent shell calls
+#   (blocks force/mirror/protected-ref-delete git pushes, git reset --hard, direct merges
+#   into main/master, plaintext .env access, and out-of-repo recursive force deletes).
+# Non-Goals: Not an adversarial shell sandbox or security isolation boundary; true OS,
+#   process, network, and credential isolation belongs to the host sandbox, container/VM, and branch protections.
 protocol="decision"
 bad_arg=0
 while [ "$#" -gt 0 ]; do
