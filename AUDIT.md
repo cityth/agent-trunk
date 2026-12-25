@@ -19,12 +19,12 @@ Start from the provided Stage 1 `Goal` & settled design decisions, `git diff --s
    - Silent Polar Star / architecture drift: when the repository includes a Polar Star / architecture map (e.g., `.agents/rules/polar-star.md` or a map linked from `AGENTS.md`), flag unannounced non-goal creep, component-boundary violations, or newly added runtimes/subsystems missing same-PR updates to that map and `AGENTS.md` verification commands.
 2. **Missing Edge Cases**
    - Boundary values (empty arrays/strings, `0`, negative/max/huge inputs), `null` / `undefined` / zero values.
-   - Failure paths (timeouts, partial failures, swallowed exceptions, leaked resources, partial state corruption).
+   - Failure paths (timeouts, partial failures, swallowed exceptions, leaked resources, partial state corruption); confirm length/control-character sanitization applies at the output boundary on both success and error-reporting paths without corrupting internal ID hashes or symbol resolution.
    - Async race conditions (missing `await`, unhandled rejections, ordering dependencies, lifecycle mismatches).
 3. **Idempotency and Security Defects**
-   - Duplicate creation or data corruption on retries, re-runs, double submissions, or concurrent execution; check-then-act races.
+   - Duplicate creation or data corruption on retries, re-runs, double submissions, or concurrent execution; check-then-act races; migration squashes breaking existing DB timestamp/journal watermark continuity or failing to no-op skip on already-migrated DBs.
    - Missing auth/authorization (IDOR, privilege escalation) and injection vulnerabilities (SQL, shell, XSS, path traversal, SSRF).
-   - Missing input validation at external boundaries; exposure or logging of secrets, PII, or plaintext `.env` values.
+   - Missing input validation at external boundaries; exposure or logging of secrets, PII, or plaintext `.env` values — verify URL credential scrubbing covers all RFC 3986 schemes and full authority-bounded userinfo (`[^\s/?#]+@`) rather than only `https?://` or single-`@` assumptions.
 4. **Framework Anti-Patterns and Bad Habits**
    - Premature abstraction, single-use redundant wrappers, and unnecessary boilerplate.
    - Broken Single Source of Truth, implicit side effects, bidirectional dependencies, `any`, unjustified `as` casts, `@ts-ignore`, or swallowed errors.
@@ -32,6 +32,7 @@ Start from the provided Stage 1 `Goal` & settled design decisions, `git diff --s
 5. **Consistency with Surrounding Code & Callers (DRY / SSOT)**
    - Directly check callers, type definitions, dependent modules, and related specs/docs affected by the diff.
    - Detect signature or API contract mismatches, duplicate type/schema definitions, DRY violations, layer boundary violations, and missed caller or doc updates.
+   - Dual-table / legacy-fallback drift: when a primary registry table coexists with a legacy fallback table, verify disabled or deleted records cannot survive or resurface through the fallback path.
 6. **Execution Proof & Regression Sensor Verification**
    - Confirm unmodified raw logs (exact command, exit code, trailing output lines) for all required verification commands (typecheck, lint, test, build, etc.).
    - Flag missing verification runs, missing logs, assumed-passing results, non-zero exit mismatches, or suppression (`.skip`, `#[ignore]`, `any`, `@ts-ignore`, `eslint-disable`).

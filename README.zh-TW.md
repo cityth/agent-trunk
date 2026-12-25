@@ -36,9 +36,9 @@
 
 | 層級 | 包含檔案數 | 總行數 | 估算 Token（`chars / 4`） | 是否每回合計費 |
 | --- | :---: | :---: | :---: | :---: |
-| **常駐主幹 + 專案地圖**（`AGENTS.md`、`principles.md`、`model-routing.md`、`roots.md`） | 4 | 161 | **約 4,584** | 是 |
-| **按需載入層：技能、規範與稽核**（4 個 `SKILL.md`、`stage1-interop.md`、`consistency-audit.md`、`AUDIT.md`、`.agents/rules/installer-invariants.md`） | 8 | 583 | **約 19,230** | **否（呼叫前 0 Token）** |
-| **若全數改為每回合常駐的總計佔用** | 12 | 744 | 約 23,814 | **每回合省下約 81% 固定上下文開銷**（20 回合對話約節省 38 萬 input tokens） |
+| **常駐主幹 + 專案地圖**（`AGENTS.md`、`principles.md`、`model-routing.md`、`roots.md`） | 4 | 161 | **約 4,609** | 是 |
+| **按需載入層：技能、規範與稽核**（4 個 `SKILL.md`、`stage1-interop.md`、`consistency-audit.md`、`AUDIT.md`、`.agents/rules/installer-invariants.md`） | 8 | 585 | **約 19,818** | **否（呼叫前 0 Token）** |
+| **若全數改為每回合常駐的總計佔用** | 12 | 746 | 約 24,427 | **每回合省下約 81% 固定上下文開銷**（20 回合對話約節省 39.6 萬 input tokens） |
 
 > **真實應用基準測試（Track A 連續 4 PR 對比 `heavy` 常駐多代理 + Track C Sequence v2：3 款前沿模型 × `N = 3` = 54 個 PR）**：
 > - **對比 `heavy` 常駐多代理**（[`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)）：`heavy` 光是 **PR 1 就膨脹到 `+1,656` 行 / 15 個檔案且超過 21 分鐘仍未完成**；而 `agent-trunk` 以 **19 分 45 秒、累積 `+855` 行** 跑完全部 4 個 PR，其中 **PR 2 純文件變更僅花 60 秒且 0 子代理**（`Fast Path` + `Tier 0`），並於 **PR 3 中由 Tier 2 密封稽核在提交前實際揪出明文 Token 外洩**。
