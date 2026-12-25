@@ -742,8 +742,43 @@ def check_generic_templates():
         grow_roots_md = os.path.join(skills_dir, "grow-roots", "SKILL.md")
         if os.path.isfile(grow_roots_md):
             gr_txt = read_text(grow_roots_md)
-            for needle in ("exact 8 sections", "`## Testing Discipline`"):
+            for needle in (
+                "exact 8 sections",
+                "`## Testing Discipline`",
+                ".agents/rules/roots.md",
+                "Evidence-Backed Single Approval Gate",
+                "Never auto-create `.agents/rules/roots.md` without approval",
+                "roots.proposed.md",
+                "scope overrides",
+            ):
                 check(needle in gr_txt, f"missing {needle!r} in {rel(grow_roots_md)}")
+            for label, pat in (
+                (
+                    "gravity scoping order (project -> private)",
+                    r"project`?\s*->\s*`?private`?",
+                ),
+                (
+                    "no --extra-dir fallback into public",
+                    r"never fall back to `?public`?",
+                ),
+            ):
+                check(
+                    bool(re.search(pat, gr_txt, re.IGNORECASE)),
+                    f"missing {label} in {rel(grow_roots_md)}",
+                )
+            m_gr_proj = re.search(r"^\|\s*\d+\s*\|\s*project\s*\|", gr_txt, re.MULTILINE)
+            m_gr_priv = re.search(r"^\|\s*\d+\s*\|\s*private\s*\|", gr_txt, re.MULTILINE)
+            check(
+                bool(m_gr_proj and m_gr_priv) and m_gr_proj.start() < m_gr_priv.start(),
+                f"unified numbered proposal table must list project -> private rows in order in {rel(grow_roots_md)}",
+            )
+            check(
+                not re.search(
+                    r"baseGenericDir|<baseRepo>/templates/generic/rules/roots\.md|~/agent-trunk/templates/generic/rules/roots\.md",
+                    gr_txt,
+                ),
+                f"legacy public roots.md fallback when --extra-dir is absent must not remain in {rel(grow_roots_md)}",
+            )
 
         stage1_interop_path = os.path.join(
             skills_dir, "lamp", "references", "stage1-interop.md"
