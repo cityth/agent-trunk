@@ -273,7 +273,7 @@ PY
     cp -R "$item" "$neg_repo/"
   done
   mkdir -p "$neg_repo/templates/generic/presets"
-  python3 - "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" "$neg_repo/templates/generic/rules/principles.md" "$neg_repo/templates/generic/hooks/guard-shell.sh" "$neg_repo/scripts/check-drift.sh" <<'PY'
+  python3 - "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" "$neg_repo/templates/generic/rules/principles.md" "$neg_repo/templates/generic/hooks/guard-shell.sh" "$neg_repo/scripts/check-drift.sh" "$neg_repo/templates/generic/skills/grow-roots/SKILL.md" <<'PY'
 import sys
 with open(sys.argv[1], "r", encoding="utf-8") as f:
     routing_txt = f.read()
@@ -339,6 +339,14 @@ with open(sys.argv[14], "r", encoding="utf-8") as f:
     drift_sh_txt = f.read()
 with open(sys.argv[14], "w", encoding="utf-8") as f:
     f.write(drift_sh_txt.replace("# Non-Goals:", "# Removed:", 1))
+with open(sys.argv[15], "r", encoding="utf-8") as f:
+    gr_txt = f.read()
+gr_txt = gr_txt.replace("Evidence-Backed Single Approval Gate", "Legacy Auto Write", 1)
+gr_txt = gr_txt.replace("| 1 | project |", "| 1 | private |", 1)
+gr_txt = gr_txt.replace("| 2 | private |", "| 2 | project |", 1)
+gr_txt += "\nFallback: <baseRepo>/templates/generic/rules/roots.md\n"
+with open(sys.argv[15], "w", encoding="utf-8") as f:
+    f.write(gr_txt)
 PY
   printf -- '---\ntrigger: always_on\ndescription: extra\n---\n# Extra\n' > "$neg_repo/templates/generic/rules/extra.md"
   printf '<svg/>' > "$neg_repo/docs/assets/architecture.svg"
@@ -385,6 +393,9 @@ PY
   grep -qF "missing R2+ minimal-fix brake in External Audit Risk Tiers of templates/generic/rules/model-routing.md" <<<"$output"
   grep -qF "missing '# Non-Goals:' in header of templates/generic/hooks/guard-shell.sh" <<<"$output"
   grep -qF "missing '# Non-Goals:' in header of scripts/check-drift.sh" <<<"$output"
+  grep -qF "missing 'Evidence-Backed Single Approval Gate' in templates/generic/skills/grow-roots/SKILL.md" <<<"$output"
+  grep -qF "unified numbered proposal table must list project -> private rows in order in templates/generic/skills/grow-roots/SKILL.md" <<<"$output"
+  grep -qF "legacy public roots.md fallback when --extra-dir is absent must not remain in templates/generic/skills/grow-roots/SKILL.md" <<<"$output"
   grep -qF "[PASS] 9. Provider templates" <<<"$output"
   assert_not_grep_text "Traceback" "$output"
   assert_not_grep_text "UnboundLocalError" "$output"
