@@ -254,6 +254,22 @@ def check_audit_md():
             "When Gate 2a (`consistency-audit.md`) ran beforehand" in audit_text,
             "AUDIT.md protocol must document Gate 2a handoff and standalone usage",
         )
+        check(
+            "output boundary on both success and error-reporting paths" in audit_text,
+            "AUDIT.md Criterion 2 must require output-boundary sanitization on both success and error-reporting paths",
+        )
+        check(
+            "timestamp/journal watermark continuity" in audit_text,
+            "AUDIT.md Criterion 3 must check migration squash watermark continuity and no-op skip",
+        )
+        check(
+            r"RFC 3986 schemes and full authority-bounded userinfo (`[^\s/?#]+@`)" in audit_text,
+            "AUDIT.md Criterion 3 must require RFC 3986 scheme-agnostic authority-bounded URL credential scrubbing",
+        )
+        check(
+            "coexists with a legacy fallback table" in audit_text,
+            "AUDIT.md Criterion 5 must check dual-table / legacy-fallback invalidation",
+        )
         check("Sealed Independent Audit" in audit_text, "missing 'Sealed Independent Audit' in AUDIT.md")
         m_proto = re.search(
             r"^## Sealed Independent Audit Protocol\n(.*?)(?=^## |\Z)",
@@ -513,6 +529,7 @@ def check_generic_templates():
                 ("Tier 1 row", r"Tier 1"),
                 ("Tier 2 row", r"Tier 2"),
                 ("Conditional Gate 2a pre-gate policy", r"Conditional Gate 2a[^\n]*consistency-audit\.md"),
+                ("Gate 2a standalone medium-pin absence recording", r"standalone `medium` pin[^\n]*`Sealed Backend`"),
                 ("R2+ Delta Re-check policy", r"Delta Re-check"),
                 ("R2+ Full Re-audit policy", r"Full Re-audit"),
                 ("R2+ minimal-fix brake", r"Minimal-Fix Brake"),
@@ -728,16 +745,6 @@ def check_generic_templates():
                     stale not in txt,
                     f"stale {stale!r} must not remain in {rel(lamp_md)}",
                 )
-            m_lamp_host = CONCRETE_HOST_NAME_RE.search(txt)
-            check(
-                not m_lamp_host,
-                f"concrete host/editor name ({m_lamp_host.group(0) if m_lamp_host else ''}) forbidden in {rel(lamp_md)}",
-            )
-            m_lamp_vcmd = VENDOR_SLASH_CMD_RE.search(txt)
-            check(
-                not m_lamp_vcmd,
-                f"vendor-specific command ({m_lamp_vcmd.group(0) if m_lamp_vcmd else ''}) forbidden in {rel(lamp_md)}",
-            )
 
         grow_roots_md = os.path.join(skills_dir, "grow-roots", "SKILL.md")
         if os.path.isfile(grow_roots_md):
@@ -822,16 +829,6 @@ def check_generic_templates():
                     needle in si_txt,
                     f"missing {needle!r} in {rel(stage1_interop_path)}",
                 )
-            m_host = CONCRETE_HOST_NAME_RE.search(si_txt)
-            check(
-                not m_host,
-                f"concrete host/editor name ({m_host.group(0) if m_host else ''}) forbidden in {rel(stage1_interop_path)}",
-            )
-            m_si_vcmd = VENDOR_SLASH_CMD_RE.search(si_txt)
-            check(
-                not m_si_vcmd,
-                f"vendor-specific command ({m_si_vcmd.group(0) if m_si_vcmd else ''}) forbidden in {rel(stage1_interop_path)}",
-            )
 
         consistency_audit_path = os.path.join(
             skills_dir, "lamp", "references", "consistency-audit.md"
@@ -866,21 +863,13 @@ def check_generic_templates():
                 "MUST NOT Do Local Bug / Style Deep-Dives",
                 "Stage 1 Goal & Design Fidelity",
                 "Outside-`scope` Cross-Cutting Consistency",
+                "standalone `medium` pin",
+                "Sealed Backend",
             ):
                 check(
                     needle in ca_txt,
                     f"missing {needle!r} in {rel(consistency_audit_path)}",
                 )
-            m_ca_host = CONCRETE_HOST_NAME_RE.search(ca_txt)
-            check(
-                not m_ca_host,
-                f"concrete host/editor name ({m_ca_host.group(0) if m_ca_host else ''}) forbidden in {rel(consistency_audit_path)}",
-            )
-            m_ca_vcmd = VENDOR_SLASH_CMD_RE.search(ca_txt)
-            check(
-                not m_ca_vcmd,
-                f"vendor-specific command ({m_ca_vcmd.group(0) if m_ca_vcmd else ''}) forbidden in {rel(consistency_audit_path)}",
-            )
 
         evolve_md = os.path.join(skills_dir, "evolve-trunk", "SKILL.md")
         if os.path.isfile(evolve_md):
@@ -901,6 +890,9 @@ def check_generic_templates():
                 "missing optional governance anchors",
                 "never auto-create without approval",
                 "Gate 2a -> Gate 2b",
+                "zero-exemption 2D",
+                "zero grandfathered exemptions",
+                "Threat Model / Explicit Non-Goals / True Runtime Boundary",
             ):
                 check(needle in evo_txt, f"missing {needle!r} in {rel(evolve_md)}")
             for label, pat in (
@@ -964,6 +956,18 @@ def check_generic_templates():
                 f"legacy unnumbered Project-Local Proposals block must not split project out of the unified approval flow in {rel(evolve_md)}",
             )
 
+        till_repo_md = os.path.join(skills_dir, "till-repo", "SKILL.md")
+        if os.path.isfile(till_repo_md):
+            tr_txt = read_text(till_repo_md)
+            for needle in (
+                "zero-exemption 2D entropy & boundary ratchet",
+                "zero grandfathered exemptions",
+                "comment-trivia",
+                "Threat Model / Explicit Non-Goals / True Runtime Boundary",
+                "reverse imports",
+            ):
+                check(needle in tr_txt, f"missing {needle!r} in {rel(till_repo_md)}")
+
     for core_hook in ("stop-backlog.sh", "stop-backlog.ps1"):
         hook_full = os.path.join(repo_root, "templates/generic/hooks", core_hook)
         check(os.path.isfile(hook_full), f"missing shared Stop hook core: templates/generic/hooks/{core_hook}")
@@ -1005,6 +1009,16 @@ def check_generic_templates():
             check(
                 not EDITOR_LEAK_RE.search(txt),
                 f"editor-specific reference leaked into {rpath}",
+            )
+            m_host = CONCRETE_HOST_NAME_RE.search(txt)
+            check(
+                not m_host,
+                f"concrete host/editor name ({m_host.group(0) if m_host else ''}) forbidden in {rpath}",
+            )
+            m_vcmd = VENDOR_SLASH_CMD_RE.search(txt)
+            check(
+                not m_vcmd,
+                f"vendor-specific command ({m_vcmd.group(0) if m_vcmd else ''}) forbidden in {rpath}",
             )
             m_pipe = CLI_PIPE_RE.search(txt)
             check(
@@ -1069,6 +1083,16 @@ def check_generic_templates():
         check(
             not m_model,
             f"concrete vendor model name ({m_model.group(0) if m_model else ''}) leaked into AUDIT.md",
+        )
+        m_audit_host = CONCRETE_HOST_NAME_RE.search(audit_txt)
+        check(
+            not m_audit_host,
+            f"concrete host/editor name ({m_audit_host.group(0) if m_audit_host else ''}) forbidden in AUDIT.md",
+        )
+        m_audit_vcmd = VENDOR_SLASH_CMD_RE.search(audit_txt)
+        check(
+            not m_audit_vcmd,
+            f"vendor-specific command ({m_audit_vcmd.group(0) if m_audit_vcmd else ''}) forbidden in AUDIT.md",
         )
         check(
             "model-map.md" not in audit_txt,

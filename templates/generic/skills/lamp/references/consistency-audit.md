@@ -10,7 +10,7 @@ Your sole focus is verifying **Stage 1 Goal & design fidelity** and **outside-`s
   2. Stage 1 executed **Auto Deep Interview**, OR
   3. The diff touches or affects contracts, specifications, schemas, public APIs/interfaces, config/CLI options, ADRs, Polar Star, or documentation.
 - **Skip Gate 2a** on `tier0_skip`, on routine localized `tier1_budget` changes outside the triggers above (Gate 2b `AUDIT.md` covers them in one pass), OR on R2+ re-audits when Gate 2a already returned `CONSISTENT` and subsequent Gate 2b fixes left `Goal`, design decisions, contracts, specs, schemas, config, public interfaces, and docs completely untouched.
-- **Read-Only Tiering**: On `tier1_budget` use `light` / `flash`; on `tier2_final` use `medium` (reserving pinned `heavy` for Gate 2b; avoid implicit `inherit` that may resolve to an executor or top-tier model; still strictly read-only, fresh, non-forked, and board-external).
+- **Read-Only Tiering**: On `tier1_budget` use `light` / `flash`; on `tier2_final` use `medium` (reserving pinned `heavy` for Gate 2b; avoid implicit `inherit` that may resolve to an executor or top-tier model; if the host lacks a standalone `medium` pin, use the nearest non-`heavy` read-only tier and record the actual tier/model + effort in `Sealed Backend`; still strictly read-only, fresh, non-forked, and board-external).
 
 ## Strict Rules
 

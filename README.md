@@ -36,9 +36,9 @@ A low-token, model-agnostic **Garden Trunk** unifying fragmented **AI coding IDE
 
 | Layer | Tracked Files | Total Lines | Est. Tokens (`chars / 4`) | Billed Every Turn? |
 | --- | :---: | :---: | :---: | :---: |
-| **Always-on Trunk + Project Map** (`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`) | 4 | 161 | **~4,584** | Yes |
-| **On-demand Skills, References & Audit** (4 `SKILL.md`, `stage1-interop.md`, `consistency-audit.md`, `AUDIT.md`, `.agents/rules/installer-invariants.md`) | 8 | 583 | **~19,230** | **No (0 tokens until loaded)** |
-| **Total if loaded eagerly every turn** | 12 | 744 | ~23,814 | **~81% fixed-context cut / turn** (~385k input tokens saved per 20-turn session) |
+| **Always-on Trunk + Project Map** (`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`) | 4 | 161 | **~4,609** | Yes |
+| **On-demand Skills, References & Audit** (4 `SKILL.md`, `stage1-interop.md`, `consistency-audit.md`, `AUDIT.md`, `.agents/rules/installer-invariants.md`) | 8 | 585 | **~19,818** | **No (0 tokens until loaded)** |
+| **Total if loaded eagerly every turn** | 12 | 746 | ~24,427 | **~81% fixed-context cut / turn** (~396k input tokens saved per 20-turn session) |
 
 > **Real-App Benchmarks (Track A 4-PR vs. `heavy` Swarm + Track C Sequence v2 across 3 Frontier Models × `N = 3` = 54 PRs)**:
 > - **vs. `heavy` always-on swarm** ([`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)): `heavy` bloated PR 1 alone to **`+1,656` lines across 15 files (>21 min, incomplete)** while `agent-trunk` finished **all 4 PRs in 19m 45s with `+855` total lines**, ran PR 2 docs in **60s with 0 subagents** (`Fast Path` + `Tier 0`), and caught a **real secret-token leak in PR 3** before commit via Tier 2 Sealed Audit.

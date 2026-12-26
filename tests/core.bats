@@ -273,7 +273,7 @@ PY
     cp -R "$item" "$neg_repo/"
   done
   mkdir -p "$neg_repo/templates/generic/presets"
-  python3 - "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" "$neg_repo/templates/generic/rules/principles.md" "$neg_repo/templates/generic/hooks/guard-shell.sh" "$neg_repo/scripts/check-drift.sh" "$neg_repo/templates/generic/skills/grow-roots/SKILL.md" <<'PY'
+  python3 - "$neg_repo/templates/generic/rules/model-routing.md" "$neg_repo/README.md" "$neg_repo/README.ja.md" "$neg_repo/AUDIT.md" "$neg_repo/AGENTS.md" "$neg_repo/templates/generic/skills/lamp/SKILL.md" "$neg_repo/templates/generic/AGENTS.md" "$neg_repo/templates/generic/AUDIT.md" "$neg_repo/README.zh-CN.md" "$neg_repo/templates/generic/skills/evolve-trunk/SKILL.md" "$neg_repo/templates/generic/rules/roots.md" "$neg_repo/templates/generic/rules/principles.md" "$neg_repo/templates/generic/hooks/guard-shell.sh" "$neg_repo/scripts/check-drift.sh" "$neg_repo/templates/generic/skills/grow-roots/SKILL.md" "$neg_repo/templates/generic/skills/till-repo/SKILL.md" "$neg_repo/templates/generic/skills/lamp/references/consistency-audit.md" <<'PY'
 import sys
 with open(sys.argv[1], "r", encoding="utf-8") as f:
     routing_txt = f.read()
@@ -281,6 +281,7 @@ routing_txt = routing_txt.replace("<= 30` changed lines", "<= 10` changed lines"
 routing_txt = routing_txt.replace("security/auth/secrets", "redacted-surface", 1)
 routing_txt = routing_txt.replace("**0 subagents** (0-failure unmodified Execution Proof is the gate)", "Internal `auditor` 1 pass", 1)
 routing_txt = routing_txt.replace("Minimal-Fix Brake", "Unbounded Fix Mode", 1)
+routing_txt = routing_txt.replace("standalone `medium` pin", "standalone tier pin", 1)
 with open(sys.argv[1], "w", encoding="utf-8") as f:
     f.write(routing_txt + "\n### Model Strength Bands\n" + ("x" * 9000) + "\n")
 with open(sys.argv[2], "a", encoding="utf-8") as f:
@@ -291,8 +292,11 @@ with open(sys.argv[4], "a", encoding="utf-8") as f:
     f.write("\n重複閾値: `<= 300` 変更行以下\n")
 with open(sys.argv[8], "r", encoding="utf-8") as f:
     tmpl_audit = f.read()
+tmpl_audit = tmpl_audit.replace("Treat path-conditioned skips declared in `AGENTS.md`", "Treat skips", 1)
+tmpl_audit = tmpl_audit.replace("RFC 3986 schemes and full authority-bounded userinfo", "https URLs", 1)
+tmpl_audit = tmpl_audit.replace("coexists with a legacy fallback table", "coexists with another table", 1)
 with open(sys.argv[8], "w", encoding="utf-8") as f:
-    f.write(tmpl_audit.replace("Treat path-conditioned skips declared in `AGENTS.md`", "Treat skips", 1))
+    f.write(tmpl_audit)
 with open(sys.argv[5], "r", encoding="utf-8") as f:
     agents_txt = f.read()
 agents_txt = agents_txt.replace("`README.ja.md`, `README.zh-CN.md`, `README.zh-TW.md`, `docs/**`; mirrors", "`README.zh-CN.md`, `README.zh-TW.md`, `docs/**`; mirrors", 1)
@@ -315,6 +319,7 @@ with open(sys.argv[10], "r", encoding="utf-8") as f:
 evo_txt = evo_txt.replace("Approval-Time Apply Flow", "Legacy Apply Notes")
 evo_txt = evo_txt.replace("| 1 | project |", "| 1 | public |", 1)
 evo_txt = evo_txt.replace("| 3 | public |", "| 3 | project |", 1)
+evo_txt = evo_txt.replace("zero grandfathered exemptions", "manual exemptions", 1)
 evo_txt += (
     "\n[public] templates/generic/rules/roots.md if no overlay\n"
     "templates/generic/skills/xxx/\n"
@@ -347,6 +352,17 @@ gr_txt = gr_txt.replace("| 2 | private |", "| 2 | project |", 1)
 gr_txt += "\nFallback: <baseRepo>/templates/generic/rules/roots.md\n"
 with open(sys.argv[15], "w", encoding="utf-8") as f:
     f.write(gr_txt)
+with open(sys.argv[16], "r", encoding="utf-8") as f:
+    tr_txt = f.read()
+tr_txt = tr_txt.replace("zero-exemption 2D entropy & boundary ratchet", "optional ratchet", 1)
+tr_txt += "\nUse /grill-me on cursor.\n"
+with open(sys.argv[16], "w", encoding="utf-8") as f:
+    f.write(tr_txt)
+with open(sys.argv[17], "r", encoding="utf-8") as f:
+    ca_txt = f.read()
+ca_txt = ca_txt.replace("standalone `medium` pin", "standalone tier pin", 1)
+with open(sys.argv[17], "w", encoding="utf-8") as f:
+    f.write(ca_txt)
 PY
   printf -- '---\ntrigger: always_on\ndescription: extra\n---\n# Extra\n' > "$neg_repo/templates/generic/rules/extra.md"
   printf '<svg/>' > "$neg_repo/docs/assets/architecture.svg"
@@ -366,6 +382,8 @@ PY
   grep -qF "missing 0 subagents economy gate in Tier 0 row" <<<"$output"
   grep -qF "legacy economy 'Internal \`auditor\` 1 pass' must not remain in Tier 0 row" <<<"$output"
   grep -qF "AUDIT.md Criterion 6 must treat AGENTS.md path-conditioned skips as legitimate verification" <<<"$output"
+  grep -qF "AUDIT.md Criterion 3 must require RFC 3986 scheme-agnostic authority-bounded URL credential scrubbing" <<<"$output"
+  grep -qF "AUDIT.md Criterion 5 must check dual-table / legacy-fallback invalidation" <<<"$output"
   grep -qF "root AGENTS.md Fast Path paths ['README.md', 'README.zh-CN.md', 'README.zh-TW.md', 'docs/**'] must mirror ci.yml doc-only skip" <<<"$output"
   grep -qF "root AGENTS.md Prompt/Drift Fast Path paths" <<<"$output"
   grep -qF "must mirror ci.yml prompt/drift scope" <<<"$output"
@@ -385,17 +403,23 @@ PY
   grep -qF "docs/assets/architecture.drawio.png must be a valid PNG with IHDR" <<<"$output"
   grep -qF "README.zh-CN.md missing language switcher link to ./README.zh-TW.md" <<<"$output"
   grep -qF "missing 'Approval-Time Apply Flow' in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
+  grep -qF "missing 'zero grandfathered exemptions' in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
   grep -qF "unified numbered proposal table must list project -> private -> public rows in order in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
   grep -qF "legacy roots.md public fallback when --extra-dir is absent must not remain in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
   grep -qF "legacy arbitrary public skill promotion target must not remain in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
   grep -qF "legacy unnumbered Project-Local Proposals block must not split project out of the unified approval flow in templates/generic/skills/evolve-trunk/SKILL.md" <<<"$output"
   grep -qF "missing 'Threat Model & Non-Goals' in templates/generic/rules/principles.md" <<<"$output"
   grep -qF "missing R2+ minimal-fix brake in External Audit Risk Tiers of templates/generic/rules/model-routing.md" <<<"$output"
+  grep -qF "missing Gate 2a standalone medium-pin absence recording in External Audit Risk Tiers of templates/generic/rules/model-routing.md" <<<"$output"
   grep -qF "missing '# Non-Goals:' in header of templates/generic/hooks/guard-shell.sh" <<<"$output"
   grep -qF "missing '# Non-Goals:' in header of scripts/check-drift.sh" <<<"$output"
   grep -qF "missing 'Evidence-Backed Single Approval Gate' in templates/generic/skills/grow-roots/SKILL.md" <<<"$output"
   grep -qF "unified numbered proposal table must list project -> private rows in order in templates/generic/skills/grow-roots/SKILL.md" <<<"$output"
   grep -qF "legacy public roots.md fallback when --extra-dir is absent must not remain in templates/generic/skills/grow-roots/SKILL.md" <<<"$output"
+  grep -qF "missing 'zero-exemption 2D entropy & boundary ratchet' in templates/generic/skills/till-repo/SKILL.md" <<<"$output"
+  grep -qF "concrete host/editor name (cursor) forbidden in templates/generic/skills/till-repo/SKILL.md" <<<"$output"
+  grep -qF "vendor-specific command (/grill-me) forbidden in templates/generic/skills/till-repo/SKILL.md" <<<"$output"
+  grep -qF "missing 'standalone \`medium\` pin' in templates/generic/skills/lamp/references/consistency-audit.md" <<<"$output"
   grep -qF "[PASS] 9. Provider templates" <<<"$output"
   assert_not_grep_text "Traceback" "$output"
   assert_not_grep_text "UnboundLocalError" "$output"

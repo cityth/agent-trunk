@@ -36,9 +36,9 @@
 
 | レイヤー | 対象ファイル数 | 合計行数 | 推定トークン（`chars / 4`） | 毎ターン課金 |
 | --- | :---: | :---: | :---: | :---: |
-| **常駐する幹＋プロジェクト地図**（`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`） | 4 | 161 | **約 4,584** | 毎ターン |
-| **オンデマンド分離層**（全 4 `SKILL.md`, `stage1-interop.md`, `consistency-audit.md`, `AUDIT.md`, `.agents/rules/installer-invariants.md`） | 8 | 583 | **約 19,230** | **使う瞬間まで 0** |
-| **全ファイルを毎ターン常駐させた場合との比較** | 12 | 744 | 約 23,814 | **毎ターン約 81% 削減**（20 ターンで約 38 万 input tokens 節約） |
+| **常駐する幹＋プロジェクト地図**（`AGENTS.md`, `principles.md`, `model-routing.md`, `roots.md`） | 4 | 161 | **約 4,609** | 毎ターン |
+| **オンデマンド分離層**（全 4 `SKILL.md`, `stage1-interop.md`, `consistency-audit.md`, `AUDIT.md`, `.agents/rules/installer-invariants.md`） | 8 | 585 | **約 19,818** | **使う瞬間まで 0** |
+| **全ファイルを毎ターン常駐させた場合との比較** | 12 | 746 | 約 24,427 | **毎ターン約 81% 削減**（20 ターンで約 39.6 万 input tokens 節約） |
 
 > **実アプリベンチマーク（Track A 4 連続 PR 対 `heavy` Swarm ＋ Track C Sequence v2：3 フロンティアモデル × `N = 3` = 計 54 PR）**：
 > - **対 `heavy` 常駐マルチエージェント**（[`docs/benchmarks/chronological-4pr.md`](./docs/benchmarks/chronological-4pr.md)）：`heavy` が **PR 1 単体で `+1,656` 行・15 ファイル・21 分超未完** まで肥大化した一方、`agent-trunk` は **全 4 PR を 19 分 45 秒・合計 `+855` 行** で完走、PR 2（ドキュメント）は **`Fast Path`＋`Tier 0` で 60 秒・0 サブエージェント**、PR 3（認証）では **Tier 2 封印監査が生トークン漏洩をコミット前に実検出**。

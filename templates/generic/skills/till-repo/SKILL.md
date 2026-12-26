@@ -28,10 +28,7 @@ Investigate the 4 angles below (in parallel where supported) and record findings
 Synthesize findings to identify rework-prone areas and gaps lacking mechanical verification.
 
 ### Phase 2: One-Question-at-a-Time Interview (Tacit Knowledge Only)
-Ask only when code and configuration cannot determine a decision criterion that affects absolute rules or project conventions.
-
-- Ask **only 1 question per stop**, paired with 2 concrete options ("option A or B").
-- Never ask about verification commands, directory paths, or existing terminology already determinable from the repository.
+Ask only when code/config cannot determine an absolute rule or convention: **1 question per stop** with 2 concrete options ("option A or B").
 
 ### Phase 3: Rules and Deterministic Sensor Harness Setup
 
@@ -47,7 +44,11 @@ Ask only when code and configuration cannot determine a decision criterion that 
    - Optionally create or update a concise 1-page `.agents/rules/polar-star.md` (`Goal`, `Non-Goals`, `Component Boundaries`, `SSOT Map`) and link it under `AGENTS.md` `## References` as a living repository anchor (never mandatory; update it alongside `AGENTS.md` verification commands whenever new runtimes or subsystems are added). For cloud-first private repos wanting repo-local backlog persistence across ephemeral VMs, optionally propose opting into `.agents/evolution/backlog.md` in the completion report.
    - Omit generic advice (that belongs in global rules / `AGENTS.md`); write only real paths, commands, and domain terms backed by evidence.
 3. **Minimal deterministic sensor harness (Gardener Layer 1)**
-   - Following `principles.md` (Gardener Model), prefer deterministic per-change PR sensors (lint, static invariant checks, smoke tests) built using existing dependencies only. Propose Layer 2/3 sweeps (full mutation runs, dead-code checks) or new external dependencies as recommendations only.
+   - Prefer zero-token per-change PR sensors built with existing dependencies only (propose Layer 2/3 sweeps or new external dependencies as recommendations only).
+   - Lock structural invariants with a **zero-exemption 2D entropy & boundary ratchet** where the toolchain supports it:
+     - **2D size caps**: bound both vertical size (lines per source file and per test file) and horizontal density (direct files per directory) with **zero grandfathered exemptions**.
+     - **Self-scanning AST checks**: prefer stdlib/compiler AST or comment-trivia scanners over ad-hoc regexes, and include sensor, helper, and config scripts in the scan scope.
+     - **Naming, dependency & header invariants**: forbid history-strata or numbered-split filenames (`phase*`, `track_*`, `_partN`, `*_1.*`), block reverse imports from pure lower-layer packages to upper layers / DB / HTTP, and require a `Threat Model / Explicit Non-Goals / True Runtime Boundary` header on every sensor or guard.
 
 ### Phase 4: Primary Verification and Completion Report
 Execute the configured verification commands and report unmodified Execution Proof (command, exit code, trailing output) along with the summary below.
